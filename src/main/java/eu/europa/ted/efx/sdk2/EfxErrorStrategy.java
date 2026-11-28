@@ -450,8 +450,10 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
         final Token previous = before >= 0 ? recognizer.getTokenStream().get(before) : null;
         final boolean display = found.getType() == DISPLAY || previous != null
                 && (previous.getType() == DISPLAY || previous.getType() == OTHERWISE && !invoke);
-        // A line that displays a part of the header cannot invoke a template at all.
-        if (isTemplateLine(line) && (invoke && readingDisplay || display && readingInvoke)) {
+        // No line of the header section can invoke a template, so the advice is not given there.
+        if (isTemplateLine(line)
+                && !inHeaderSection(recognizer.getTokenStream(), found.getTokenIndex())
+                && (invoke && readingDisplay || display && readingInvoke)) {
             return " " + DISPLAY_AND_INVOKE_MIXED;
         }
         return "";

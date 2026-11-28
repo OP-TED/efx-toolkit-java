@@ -3199,6 +3199,19 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testHeaderSection_LineWithAnAlternativeThatInvokes_IsASyntaxErrorWithoutAdvice() {
+    // No line of the header section can invoke a template, so the message gives no advice on it.
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "DISPLAY Main;", "--- HEADER ---", "WHEN TRUE INVOKE t();")));
+    assertEquals("line 6:10 Syntax error: unexpected 'INVOKE' in display clause; expected 'DISPLAY'.", exception.getMessage());
+    exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "DISPLAY Main;", "--- HEADER ---", "WHEN TRUE DISPLAY a OTHERWISE INVOKE t();")));
+    assertEquals("line 6:30 Syntax error: unexpected 'INVOKE' in otherwise clause.", exception.getMessage());
+  }
+
+  @Test
   void testHeaderSection_HeadingOrInvokingLineAlone_IsASyntaxError() {
     assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '#info' in header section.", "#info DISPLAY x;");
     assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '1' in header section.", "1 DISPLAY x;");
