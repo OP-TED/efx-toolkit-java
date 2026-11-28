@@ -137,6 +137,9 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             // Template structure
             Map.entry(RULE_templateFile, "template"),
             Map.entry(RULE_templateLine, "template line"),
+            Map.entry(RULE_headingLine, "template line"),
+            Map.entry(RULE_normalLine, "template line"),
+            Map.entry(RULE_invokingLine, "template line"),
             Map.entry(RULE_templateBody, "template"),
             Map.entry(RULE_templateSection, "template section"),
             Map.entry(RULE_parametersDeclaration, "parameters declaration"),
@@ -406,7 +409,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
         // A template line, or the lines of a header section.
         ParserRuleContext line = null;
         for (RuleContext above = context; above != null && line == null; above = above.parent) {
-            if (above instanceof TemplateLineContext || above instanceof HeaderSectionLinesContext) {
+            if (isTemplateLine(above) || above instanceof HeaderSectionLinesContext) {
                 line = (ParserRuleContext) above;
             }
         }
@@ -414,11 +417,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             return "";
         }
         final boolean invoke = found.getType() == INVOKE;
-        final boolean marked = line instanceof TemplateLineContext
-                && (((TemplateLineContext) line).OutlineNumber() != null
-                        || ((TemplateLineContext) line).AutoOutlineNumber() != null
-                        || ((TemplateLineContext) line).NoOutlineNumber() != null
-                        || ((TemplateLineContext) line).OutlineTag() != null);
+        final boolean marked = line instanceof HeadingLineContext;
         // Only where a template could be invoked or displayed: an INVOKE where the line or a display
         // clause is read, or a DISPLAY where an invoke clause is read. An error inside a condition,
         // an argument list or a template keeps its own message.
@@ -428,7 +427,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
                 || context instanceof OtherwiseHeadingTemplateContext
                 || context instanceof ChooseNormalTemplateContext
                 || context instanceof ChooseHeadingTemplateContext;
-        if (invoke && marked && (readingDisplay || context instanceof TemplateLineContext)) {
+        if (invoke && marked && (readingDisplay || isTemplateLine(context))) {
             return " " + HEADING_INVOKES;
         }
         // A colon where a template is read, or right after one: a colon that is text must be escaped.
@@ -452,11 +451,21 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
         final boolean display = found.getType() == DISPLAY || previous != null
                 && (previous.getType() == DISPLAY || previous.getType() == OTHERWISE && !invoke);
         // A line that displays a part of the header cannot invoke a template at all.
-        if (line instanceof TemplateLineContext
-                && (invoke && readingDisplay || display && readingInvoke)) {
+        if (isTemplateLine(line) && (invoke && readingDisplay || display && readingInvoke)) {
             return " " + DISPLAY_AND_INVOKE_MIXED;
         }
         return "";
+    }
+
+    /**
+     * @return whether the context is a template line: a heading, a normal line or a line that invokes
+     *         a template, or the rule that reads one of them
+     */
+    private static boolean isTemplateLine(final RuleContext context) {
+        return context instanceof TemplateLineContext
+                || context instanceof HeadingLineContext
+                || context instanceof NormalLineContext
+                || context instanceof InvokingLineContext;
     }
 
     /**

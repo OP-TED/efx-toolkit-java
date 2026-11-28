@@ -3041,7 +3041,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "TEMPLATES:",
             "let body01() -> { text('Main') }",
             "let header01() -> { text('x') }",
-            "let header02() -> { #1: text('y')",
+            "let header02() -> { text('y')",
             "for-each(.).call(header0201()) }",
             "let header0201() -> { text('z') }",
             "MAIN:",
@@ -3051,7 +3051,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "HEADER:",
             "header { ; lines: for-each(/*).call(header01()), for-each(/*).call(header02()) }"),
         translateTemplate(lines(
-            "DISPLAY Main;", "--- HEADER ---", "DISPLAY x;", "1 DISPLAY y;", "\tDISPLAY z;")));
+            "DISPLAY Main;", "--- HEADER ---", "DISPLAY x;", "DISPLAY y;", "\tDISPLAY z;")));
   }
 
   @Test
@@ -3159,7 +3159,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testHeaderSection_IndentedPartUnderALine_IsASyntaxError() {
     assertHeaderSyntaxError(
-        "line 4:0 Syntax error: unexpected '\\t#TITLE' in template line. " + HEADER_PART_ORDER,
+        "line 4:1 Syntax error: unexpected '#TITLE' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'. " + HEADER_PART_ORDER,
         "DISPLAY x;", "\t#TITLE DISPLAY t;");
   }
 
@@ -3177,6 +3177,37 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
             "DISPLAY Main;", "--- HEADER ---", "#TITLE WHEN TRUE INVOKE t();")));
     assertEquals("line 6:17 Syntax error: unexpected 'INVOKE' in display clause; expected 'DISPLAY'.", exception.getMessage());
+  }
+
+  @Test
+  void testHeaderSection_HeadingOrInvokingLineAfterTheParts_IsASyntaxError() {
+    // After the parts, the header section holds normal lines only.
+    assertHeaderSyntaxError("line 4:0 Syntax error: unexpected '#info' in template; expected end of input.",
+        "#TITLE DISPLAY t;", "#info DISPLAY x;");
+    assertHeaderSyntaxError("line 4:0 Syntax error: unexpected '1' in template; expected end of input.",
+        "#TITLE DISPLAY t;", "1 DISPLAY x;");
+    assertHeaderSyntaxError("line 4:0 Syntax error: unexpected '#' in template; expected end of input.",
+        "#TITLE DISPLAY t;", "# DISPLAY x;");
+    assertHeaderSyntaxError("line 4:0 Syntax error: unexpected '?' in template; expected end of input.",
+        "#TITLE DISPLAY t;", "? DISPLAY x;");
+    assertHeaderSyntaxError("line 5:0 Syntax error: unexpected '1' in template; expected end of input.",
+        "#TITLE DISPLAY t;", "DISPLAY y;", "1 DISPLAY x;");
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "DISPLAY Main;", "--- HEADER ---", "#TITLE DISPLAY t;", "INVOKE t();")));
+    assertEquals("line 7:0 Syntax error: unexpected 'INVOKE' in template; expected end of input.", exception.getMessage());
+  }
+
+  @Test
+  void testHeaderSection_HeadingOrInvokingLineAlone_IsASyntaxError() {
+    assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '#info' in header section.", "#info DISPLAY x;");
+    assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '1' in header section.", "1 DISPLAY x;");
+    assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '#' in header section.", "# DISPLAY x;");
+    assertHeaderSyntaxError("line 3:0 Syntax error: unexpected '?' in header section.", "? DISPLAY x;");
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "DISPLAY Main;", "--- HEADER ---", "INVOKE t();")));
+    assertEquals("line 6:0 Syntax error: unexpected 'INVOKE' in header section.", exception.getMessage());
   }
 
   @Test

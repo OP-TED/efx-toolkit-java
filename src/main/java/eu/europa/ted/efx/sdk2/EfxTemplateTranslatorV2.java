@@ -1756,19 +1756,57 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   // #region Template lines  --------------------------------------------------
 
   @Override
-  public void enterTemplateLine(TemplateLineContext ctx) {
+  public void enterHeadingLine(HeadingLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), true);
+  }
+
+  @Override
+  public void exitHeadingLine(HeadingLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), this.outlineNumberOf(ctx), outlineMarkerOf(ctx));
+  }
+
+  @Override
+  public void enterNormalLine(NormalLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), false);
+  }
+
+  @Override
+  public void exitNormalLine(NormalLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0, OutlineMarker.NONE);
+  }
+
+  @Override
+  public void enterInvokingLine(InvokingLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), false);
+  }
+
+  @Override
+  public void exitInvokingLine(InvokingLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0, OutlineMarker.NONE);
+  }
+
+  /**
+   * Opens a template line: a heading, a normal line or a line that invokes a template.
+   *
+   * @param ctx the line
+   * @param indentation the indentation of the line, or {@code null}
+   * @param contextDeclaration the context the line declares after WITH, or {@code null}
+   * @param marked whether the line starts with an outline marker
+   */
+  private void enterLine(final ParserRuleContext ctx, final IndentationContext indentation,
+      final ContextDeclarationBlockContext contextDeclaration, final boolean marked) {
     if (this.undeclaredTemplateSection != null) {
       this.declareTemplateOfSection();
     }
-    final int indentLevel = this.getIndentLevel(ctx.indentation());
+    final int indentLevel = this.getIndentLevel(indentation);
     final boolean atSectionTop = this.sectionLevels > 0 && indentLevel == this.sectionLevels;
-    if (atSectionTop && (!this.isFirstLineOfSection() || ctx.contextDeclarationBlock() != null
-        || hasOutlineMarker(ctx))) {
+    if (atSectionTop && (!this.isFirstLineOfSection() || contextDeclaration != null
+        || marked)) {
       this.singleLineWithoutContext = false;
     }
     this.enterTemplateLine(ctx, indentLevel);
     this.blockAbove = this.blockStack.blockAtLevel(indentLevel - 1);
-    if (ctx.contextDeclarationBlock() == null) {
+    if (contextDeclaration == null) {
       if (atSectionTop) {
         // At the top of a template section, a line that declares no context is displayed in the
         // context the template is invoked in.
@@ -1829,10 +1867,18 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     return this.blockAbove != null ? this.blockAbove.getContext() : null;
   }
 
-  @Override
-  public void exitTemplateLine(TemplateLineContext ctx) {
+  /**
+   * Closes a template line: adds its block where its indentation places it.
+   *
+   * @param ctx the line
+   * @param indentation the indentation of the line, or {@code null}
+   * @param outlineNumber the outline number of the line, as {@link #outlineNumberOf} reads it
+   * @param marker the outline marker the line starts with, or {@link OutlineMarker#NONE}
+   */
+  private void exitLine(final ParserRuleContext ctx, final IndentationContext indentation,
+      final int outlineNumber, final OutlineMarker marker) {
     final Context lineContext = this.translation.efxContext().pop();
-    final int indentLevel = this.getIndentLevel(ctx.indentation());
+    final int indentLevel = this.getIndentLevel(indentation);
     final int indentChange = indentLevel - this.blockStack.currentIndentationLevel();
     // What the line displays is on the stack in order: a content template for each WHEN alternative,
     // then the one displayed otherwise.
@@ -1841,9 +1887,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       contentTemplates.addFirst(this.translation.stack().pop(ContentTemplate.class));
     }
     final Variables variables = this.translation.stack().pop(Variables.class);
-    final int outlineNumber = this.outlineNumberOf(ctx);
     // A line with an outline marker is a heading.
-    final OutlineMarker marker = outlineMarkerOf(ctx);
     if (marker.getTag().equals(RESERVED_TAG)) {
       throw InvalidUsageException.tagReserved(marker.getToken(), RESERVED_TAG);
     }
@@ -1937,18 +1981,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * @return whether the line starts with a marker of its outline number: a number, '?', '#' or a
-   *         tag
-   */
-  private static boolean hasOutlineMarker(TemplateLineContext ctx) {
-    return outlineMarkerOf(ctx) != OutlineMarker.NONE;
-  }
-
-  /**
    * @return the marker of its outline number that the line starts with: a number, '?', '#' or '#'
    *         followed by a tag; or {@link OutlineMarker#NONE} when it starts with none
    */
-  private static OutlineMarker outlineMarkerOf(TemplateLineContext ctx) {
+  private static OutlineMarker outlineMarkerOf(HeadingLineContext ctx) {
     if (ctx.OutlineTag() != null) {
       return new OutlineMarker(ctx.OutlineTag().getSymbol(),
           ctx.OutlineTag().getText().substring(1));
@@ -1966,7 +2002,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * @return the outline number of the line
    * @throws InvalidUsageException if the number is larger than the largest {@code int}
    */
-  private int outlineNumberOf(TemplateLineContext ctx) {
+  private int outlineNumberOf(HeadingLineContext ctx) {
     if (ctx.AutoOutlineNumber() != null) {
       return -1;
     }
