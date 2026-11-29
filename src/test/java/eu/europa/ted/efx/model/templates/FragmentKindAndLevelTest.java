@@ -98,6 +98,18 @@ class FragmentKindAndLevelTest {
   }
 
   @Test
+  void testEfx2_ABulletMakesABulletedLine() throws Exception {
+    assertEquals(String.join("\n",
+        "body01: NORMAL 1 0",
+        "body0101: BULLETED 2 0",
+        "body010101: NORMAL 3 0"),
+        linesOf("eforms-sdk-2.0",
+            "WITH BT-00-Text DISPLAY normal:;",
+            "\t* WITH BT-00-Text DISPLAY item;",
+            "\t\tWITH BT-00-Text DISPLAY nested;"));
+  }
+
+  @Test
   void testEfx2_AMarkerMakesAHeading() throws Exception {
     assertEquals(String.join("\n",
         "body01: HEADING 1 1",

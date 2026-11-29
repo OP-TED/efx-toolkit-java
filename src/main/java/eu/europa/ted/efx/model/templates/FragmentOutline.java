@@ -62,6 +62,16 @@ public final class FragmentOutline {
 
   /**
    * @param nestingLevel the nesting level of the line, 1 or more
+   * @return the outline of a bulleted line, which has no outline number, heading level 0 and no
+   *         navigation id body
+   */
+  public static FragmentOutline bulletedLine(final int nestingLevel) {
+    requireLineLevel(nestingLevel);
+    return new FragmentOutline(FragmentKind.BULLETED, "", nestingLevel, 0, "");
+  }
+
+  /**
+   * @param nestingLevel the nesting level of the line, 1 or more
    * @return the outline of a line that invokes a template in each of its alternatives, which has no
    *         outline number, heading level 0 and no navigation id body
    */

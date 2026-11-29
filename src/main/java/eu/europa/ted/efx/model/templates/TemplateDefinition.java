@@ -10,7 +10,7 @@ import eu.europa.ted.efx.model.identifiers.ParsedParameters;
  * A template is declared by a template section:
  * <pre>
  * --- TEMPLATE template-name ---
- * PARAMETERS text:$param1, ...;
+ * LET text:$param1, ...;
  * template-lines
  * </pre>
  * 
@@ -33,7 +33,7 @@ public class TemplateDefinition extends ContentBlock {
    */
   public TemplateDefinition(final ContentBlock parent, final String name,
       final List<ContentTemplate> contentTemplates, ParsedParameters parameters) {
-    super(parent, name, 0, OutlineMarker.NONE, 0, contentTemplates, null, parameters,
+    super(parent, name, 0, LineMarker.NONE, 0, contentTemplates, null, parameters,
         parameters.toArguments());
     this.holdsLines = true;
   }
@@ -50,7 +50,7 @@ public class TemplateDefinition extends ContentBlock {
   public TemplateDefinition(final ContentBlock parent, final String name,
       final List<ContentTemplate> contentTemplates, ParsedParameters parameters,
       final int nestingLevel) {
-    super(parent, name, 0, OutlineMarker.NONE, nestingLevel, contentTemplates, null, parameters,
+    super(parent, name, 0, LineMarker.NONE, nestingLevel, contentTemplates, null, parameters,
         parameters.toArguments());
     this.holdsLines = false;
   }

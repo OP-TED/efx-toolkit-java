@@ -31,7 +31,7 @@ public class ContentBlockStack extends Stack<ContentBlock> {
    * @param variables      the variables of the child block.
    * @param contentTemplates what the child block displays.
    */
-  public void pushChild(final int number, final OutlineMarker marker,
+  public void pushChild(final int number, final LineMarker marker,
       final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
     this.push(this.peek().addChild(number, marker, context, variables, contentTemplates));
@@ -60,7 +60,7 @@ public class ContentBlockStack extends Stack<ContentBlock> {
    * @param variables the variables of the sibling block.
    * @param contentTemplates what the sibling block displays.
    */
-  public void pushSibling(final int number, final OutlineMarker marker,
+  public void pushSibling(final int number, final LineMarker marker,
       Context context, final Variables variables, final List<ContentTemplate> contentTemplates) {
     this.push(this.pop().addSibling(number, marker, context, variables, contentTemplates));
   }

@@ -138,6 +138,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(RULE_templateFile, "template"),
             Map.entry(RULE_templateLine, "template line"),
             Map.entry(RULE_headingLine, "template line"),
+            Map.entry(RULE_bulletedLine, "template line"),
             Map.entry(RULE_normalLine, "template line"),
             Map.entry(RULE_invokingLine, "template line"),
             Map.entry(RULE_templateBody, "template"),
@@ -220,6 +221,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.AutoOutlineNumber, "'?'"),
             Map.entry(EfxLexer.NoOutlineNumber, "'#'"),
             Map.entry(EfxLexer.OutlineTag, "a tag"),
+            Map.entry(EfxLexer.Bullet, "'*'"),
 
             // Headers and directives
             Map.entry(EfxLexer.TemplateSectionHeaderStart, "a template section header"),
@@ -242,7 +244,6 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.OTHERWISE, "'OTHERWISE'"),
             Map.entry(EfxLexer.DISPLAY, "'DISPLAY'"),
             Map.entry(EfxLexer.INVOKE, "'INVOKE'"),
-            Map.entry(EfxLexer.PARAMETERS, "'PARAMETERS'"),
             Map.entry(EfxLexer.INDEX, "'INDEX'"),
             Map.entry(EfxLexer.BY, "'BY'"),
             Map.entry(EfxLexer.ASSERT, "'ASSERT'"),
@@ -450,8 +451,9 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
         final Token previous = before >= 0 ? recognizer.getTokenStream().get(before) : null;
         final boolean display = found.getType() == DISPLAY || previous != null
                 && (previous.getType() == DISPLAY || previous.getType() == OTHERWISE && !invoke);
-        // No line of the header section can invoke a template, so the advice is not given there.
-        if (isTemplateLine(line)
+        // No line of the header section, and no bulleted line, can invoke a template, so the advice is
+        // not given for them.
+        if (isTemplateLine(line) && !(line instanceof BulletedLineContext)
                 && !inHeaderSection(recognizer.getTokenStream(), found.getTokenIndex())
                 && (invoke && readingDisplay || display && readingInvoke)) {
             return " " + DISPLAY_AND_INVOKE_MIXED;
@@ -460,12 +462,13 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
     }
 
     /**
-     * @return whether the context is a template line: a heading, a normal line or a line that invokes
-     *         a template, or the rule that reads one of them
+     * @return whether the context is a template line: a heading, a bulleted line, a normal line or a
+     *         line that invokes a template, or the rule that reads one of them
      */
     private static boolean isTemplateLine(final RuleContext context) {
         return context instanceof TemplateLineContext
                 || context instanceof HeadingLineContext
+                || context instanceof BulletedLineContext
                 || context instanceof NormalLineContext
                 || context instanceof InvokingLineContext;
     }
