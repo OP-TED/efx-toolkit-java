@@ -510,7 +510,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * Declares the template of a template section, with the parameters of its PARAMETERS line, before
+   * Declares the template of a template section, with the parameters of its LET line, before
    * its first line, so that its lines can invoke it. Its lines are nested in it.
    */
   private void declareTemplateOfSection() {

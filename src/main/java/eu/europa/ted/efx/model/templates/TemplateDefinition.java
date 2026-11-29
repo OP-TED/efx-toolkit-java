@@ -10,7 +10,7 @@ import eu.europa.ted.efx.model.identifiers.ParsedParameters;
  * A template is declared by a template section:
  * <pre>
  * --- TEMPLATE template-name ---
- * PARAMETERS text:$param1, ...;
+ * LET text:$param1, ...;
  * template-lines
  * </pre>
  * 

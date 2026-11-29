@@ -94,7 +94,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE some-template ---", "PARAMETERS text:$content;", "DISPLAY Content\\: ${$content};",
+            "--- TEMPLATE some-template ---", "LET text:$content;", "DISPLAY Content\\: ${$content};",
             "--- MAIN ---", "INVOKE some-template('test');")));
   }
 
@@ -109,8 +109,8 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE other-template ---", "PARAMETERS text:$value;", "DISPLAY Value\\: ${$value};",
-            "--- TEMPLATE invoke-template ---", "PARAMETERS text:$param;", "INVOKE other-template($param);",
+            "--- TEMPLATE other-template ---", "LET text:$value;", "DISPLAY Value\\: ${$value};",
+            "--- TEMPLATE invoke-template ---", "LET text:$param;", "INVOKE other-template($param);",
             "--- MAIN ---", "INVOKE invoke-template('test');")));
   }
 
@@ -124,7 +124,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE conditional-template ---", "PARAMETERS indicator:$condition, text:$value;",
+            "--- TEMPLATE conditional-template ---", "LET indicator:$condition, text:$value;",
             "WHEN $condition DISPLAY Condition met\\: ${$value}",
             "WHEN $condition == FALSE DISPLAY Condition not met",
             "OTHERWISE DISPLAY Unknown condition\\: ${$condition};",
@@ -141,7 +141,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE param-validation-template ---", "PARAMETERS text:$param1, number:$param2;", "DISPLAY Valid parameters;",
+            "--- TEMPLATE param-validation-template ---", "LET text:$param1, number:$param2;", "DISPLAY Valid parameters;",
             "--- MAIN ---", "INVOKE param-validation-template('test', 42);")));
   }
 
@@ -173,7 +173,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE greeting-template ---", "PARAMETERS text:$name;", "DISPLAY Hello ${$name};",
+            "--- TEMPLATE greeting-template ---", "LET text:$name;", "DISPLAY Hello ${$name};",
             "--- MAIN ---", "INVOKE greeting-template('World');")));
   }
 
@@ -187,7 +187,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE complex-template ---", "PARAMETERS text:$first, number:$second, indicator:$third;", "DISPLAY Values\\: ${$first}, ${$second}, ${$third};",
+            "--- TEMPLATE complex-template ---", "LET text:$first, number:$second, indicator:$third;", "DISPLAY Values\\: ${$first}, ${$second}, ${$third};",
             "--- MAIN ---", "INVOKE complex-template('test', 42, TRUE);")));
   }
 
@@ -201,7 +201,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE all-types-template ---", "PARAMETERS text:$str, number:$num, indicator:$bool, date:$dt, time:$tm, duration:$dur;", "DISPLAY Params\\: ${$str}, ${$num}, ${$bool}, ${$dt}, ${$tm}, ${$dur};",
+            "--- TEMPLATE all-types-template ---", "LET text:$str, number:$num, indicator:$bool, date:$dt, time:$tm, duration:$dur;", "DISPLAY Params\\: ${$str}, ${$num}, ${$bool}, ${$dt}, ${$tm}, ${$dur};",
             "--- MAIN ---", "INVOKE all-types-template('text', 123, TRUE, date('2023-01-01'), time('12:00:00'), day-time-duration('P1D'));")));
   }
 
@@ -215,7 +215,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE template-with-dashes ---", "PARAMETERS text:$param;", "DISPLAY Template\\: ${$param};",
+            "--- TEMPLATE template-with-dashes ---", "LET text:$param;", "DISPLAY Template\\: ${$param};",
             "--- MAIN ---", "INVOKE template-with-dashes('test');")));
   }
 
@@ -238,7 +238,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "--- TEMPLATE two-lines ---",
-            "PARAMETERS text:$name;",
+            "LET text:$name;",
             "DISPLAY Hello ${$name};",
             "DISPLAY Goodbye ${$name};",
             "--- MAIN ---",
@@ -258,7 +258,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "--- TEMPLATE texts ---",
-            "PARAMETERS text:$prefix;",
+            "LET text:$prefix;",
             "WITH BT-00-Text DISPLAY ${$prefix} ${BT-00-Text};",
             "--- MAIN ---",
             "WITH ND-Root INVOKE texts('Text:');")));
@@ -277,7 +277,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "--- TEMPLATE nested ---",
-            "PARAMETERS text:$p;",
+            "LET text:$p;",
             "DISPLAY Top ${$p};",
             "  WITH BT-00-Text DISPLAY Nested ${$p};",
             "--- MAIN ---",
@@ -340,7 +340,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "--- TEMPLATE inner ---",
-            "PARAMETERS text:$v;",
+            "LET text:$v;",
             "DISPLAY ${$v};",
             "--- TEMPLATE outer ---",
             "INVOKE inner('a');",
@@ -353,7 +353,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testTemplateSection_ParametersAreNotVisibleOutside() {
     assertThrows(InvalidIdentifierException.class, () -> translateTemplate(lines(
         "--- TEMPLATE t ---",
-        "PARAMETERS text:$p;",
+        "LET text:$p;",
         "DISPLAY ${$p};",
         "--- MAIN ---",
         "DISPLAY ${$p};")));
@@ -383,7 +383,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testTemplateSection_WithoutLines_IsSyntaxError() {
     assertSyntaxError(() -> translateTemplate(lines(
         "--- TEMPLATE t ---",
-        "PARAMETERS text:$p;",
+        "LET text:$p;",
         "--- MAIN ---",
         "DISPLAY x;")));
   }
@@ -393,7 +393,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertSyntaxError(() -> translateTemplate(lines(
         "--- TEMPLATE t ---",
         "DISPLAY x;",
-        "PARAMETERS text:$p;",
+        "LET text:$p;",
         "--- MAIN ---",
         "INVOKE t();")));
   }
@@ -481,7 +481,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     final EfxTemplateTranslator translator = EfxTranslatorFactory
         .getEfxTemplateTranslator(this.getSdkVersion(), DependencyFactoryMock.INSTANCE, DEFAULT_OPTIONS);
     assertThrows(InvalidIdentifierException.class, () -> translator.renderTemplate(
-        lines("--- TEMPLATE t ---", "PARAMETERS text:$p, text:$p;", "DISPLAY x;", "--- MAIN ---",
+        lines("--- TEMPLATE t ---", "LET text:$p, text:$p;", "DISPLAY x;", "--- MAIN ---",
             "INVOKE t('a', 'b');") + "\n",
         DEFAULT_OPTIONS));
     assertEquals(translateTemplate("DISPLAY ok;"),
@@ -663,7 +663,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE with-caption ---", "PARAMETERS text:$content;", "DISPLAY Content: ${$content};", "--- MAIN ---", "INVOKE with-caption('test');")));
+            "--- TEMPLATE with-caption ---", "LET text:$content;", "DISPLAY Content: ${$content};", "--- MAIN ---", "INVOKE with-caption('test');")));
   }
 
   @Test
@@ -909,7 +909,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE complex-template ---", "PARAMETERS text:$field;", "DISPLAY name ${$field} label #{field|name|${$field}};",
+            "--- TEMPLATE complex-template ---", "LET text:$field;", "DISPLAY name ${$field} label #{field|name|${$field}};",
             "--- MAIN ---", "INVOKE complex-template('BT-00-Text');")));
   }
 
@@ -996,7 +996,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "LET text:?test(text:$p1, number:$p2) = concat($p1, $t1);",
             "LET number:$n2 = $n1 + 1;",
             "LET text:$t4= ?test($t3, 22);",
-            "--- TEMPLATE some-template ---", "PARAMETERS text:$text1, text:$text2;", "DISPLAY ${BT-00-Text} dokimi&#59; ${$text2} &#59;;",
+            "--- TEMPLATE some-template ---", "LET text:$text1, text:$text2;", "DISPLAY ${BT-00-Text} dokimi&#59; ${$text2} &#59;;",
             "  WITH BT-00-Number DISPLAY ${BT-00-Text};",
             "--- MAIN ---", "2 WITH context:$ctx2=BT-00-Text DISPLAY ${BT-00-Text} lala;",
             "  3 WITH context:$ctx3=BT-00-Number DISPLAY ${BT-00-Text};",
@@ -1107,7 +1107,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // The template takes the place of the line that invokes it, so nothing can be nested in it.
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
         () -> translateTemplate(lines(
-            "--- TEMPLATE some-template ---", "PARAMETERS text:$t;", "DISPLAY --${$t}--;",
+            "--- TEMPLATE some-template ---", "LET text:$t;", "DISPLAY --${$t}--;",
             "--- MAIN ---", "WITH context:$ctx1 = BT-00-Text, text:$tx='++' INVOKE some-template($tx);",
             "  WITH BT-00-StartDate DISPLAY Nested content;")));
     assertEquals(InvalidUsageException.ErrorCode.LINES_NESTED_IN_INVOCATION,
@@ -1445,7 +1445,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines("LET text:?a(text:$x) = $x;",
-            "--- TEMPLATE t ---", "PARAMETERS text:$x;", "DISPLAY ${$x};", "--- MAIN ---", "INVOKE t('c');")));
+            "--- TEMPLATE t ---", "LET text:$x;", "DISPLAY ${$x};", "--- MAIN ---", "INVOKE t('c');")));
   }
 
   @Test
@@ -1945,7 +1945,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // The context uses the parameter, so each call can display the heading for another element.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE info ---",
-        "PARAMETERS text:$lot;",
+        "LET text:$lot;",
         "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot ${BT-00-Text};",
         "--- MAIN ---",
         "WITH ND-Root INVOKE info('LOT-0001');",
@@ -1958,7 +1958,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
         () -> translateTemplate(lines(
             "--- TEMPLATE info ---",
-            "PARAMETERS text:$lot;",
+            "LET text:$lot;",
             "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot ${BT-00-Text};",
             "--- MAIN ---",
             "WITH ND-Root INVOKE info('LOT-0001');",
@@ -1974,10 +1974,10 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
         () -> translateTemplate(lines(
             "--- TEMPLATE info ---",
-            "PARAMETERS text:$lot;",
+            "LET text:$lot;",
             "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot;",
             "--- TEMPLATE pair ---",
-            "PARAMETERS text:$id;",
+            "LET text:$id;",
             "INVOKE info($id);",
             "INVOKE info($id);",
             "--- MAIN ---",
@@ -1991,10 +1991,10 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // $b in the argument is the parameter of outer, not the second parameter of info.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE info ---",
-        "PARAMETERS text:$a, text:$b;",
+        "LET text:$a, text:$b;",
         "#details WITH BT-00-Text[BT-00-Text == $a] DISPLAY Lot;",
         "--- TEMPLATE outer ---",
-        "PARAMETERS text:$b;",
+        "LET text:$b;",
         "INVOKE info($b, 'fixed');",
         "--- MAIN ---",
         "WITH ND-Root INVOKE outer('A');",
@@ -2006,7 +2006,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // The same argument is evaluated for different elements, so it can have different values.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE info ---",
-        "PARAMETERS text:$lot;",
+        "LET text:$lot;",
         "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot;",
         "--- MAIN ---",
         "WITH BT-00-Text[BT-00-Text == 'A'] INVOKE info(BT-00-Text);",
@@ -2018,7 +2018,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // A known miss: the heading does not use the parameter, but the arguments differ.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE info ---",
-        "PARAMETERS number:$n;",
+        "LET number:$n;",
         "#details WITH BT-00-Text[BT-00-Text == 'a'] DISPLAY Literal;",
         "--- MAIN ---",
         "WITH ND-Root INVOKE info(1);",
@@ -2051,13 +2051,13 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // In select, $x is 'B', so its context selects other elements than the same one in outer.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE select ---",
-        "PARAMETERS text:$x;",
+        "LET text:$x;",
         "#details WITH BT-00-Text[BT-00-Text == $x] DISPLAY B;",
         "--- TEMPLATE inherit ---",
-        "PARAMETERS text:$x;",
+        "LET text:$x;",
         "#details DISPLAY A;",
         "--- TEMPLATE outer ---",
-        "PARAMETERS text:$x;",
+        "LET text:$x;",
         "WITH BT-00-Text[BT-00-Text == $x] INVOKE select('B');",
         "WITH BT-00-Text[BT-00-Text == $x] INVOKE inherit('B');",
         "--- MAIN ---",
@@ -2107,10 +2107,10 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // The argument of the outer call reaches the inner template through its parameter.
     assertDoesNotThrow(() -> translateTemplate(lines(
         "--- TEMPLATE info ---",
-        "PARAMETERS text:$lot;",
+        "LET text:$lot;",
         "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot ${BT-00-Text};",
         "--- TEMPLATE outer ---",
-        "PARAMETERS text:$id;",
+        "LET text:$id;",
         "WITH ND-Root INVOKE info($id);",
         "--- MAIN ---",
         "WITH ND-Root INVOKE outer('LOT-0001');",
@@ -2118,10 +2118,10 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
         () -> translateTemplate(lines(
             "--- TEMPLATE info ---",
-            "PARAMETERS text:$lot;",
+            "LET text:$lot;",
             "#details WITH BT-00-Text[BT-00-Text == $lot] DISPLAY Lot ${BT-00-Text};",
             "--- TEMPLATE outer ---",
-            "PARAMETERS text:$id;",
+            "LET text:$id;",
             "WITH ND-Root INVOKE info($id);",
             "--- MAIN ---",
             "WITH ND-Root INVOKE outer('LOT-0001');",
@@ -4703,7 +4703,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE multi-when-template ---", "PARAMETERS text:$status;",
+            "--- TEMPLATE multi-when-template ---", "LET text:$status;",
             "WHEN $status == 'active' DISPLAY Status\\: Active",
             "WHEN $status == 'inactive' DISPLAY Status\\: Inactive",
             "WHEN $status == 'pending' DISPLAY Status\\: Pending",
@@ -4721,7 +4721,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
-            "--- TEMPLATE complex-when-template ---", "PARAMETERS number:$value;",
+            "--- TEMPLATE complex-when-template ---", "LET number:$value;",
             "WHEN $value > 0 and $value < 100 DISPLAY In range",
             "WHEN $value <= 0 DISPLAY Too low",
             "OTHERWISE DISPLAY Too high;",
@@ -4733,8 +4733,8 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // A line either displays content or invokes a template in all of its alternatives.
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateTemplate(lines(
-            "--- TEMPLATE fallback-template ---", "PARAMETERS text:$reason;", "DISPLAY Fallback: ${$reason};",
-            "--- TEMPLATE otherwise-invoke-template ---", "PARAMETERS indicator:$condition, text:$reason;",
+            "--- TEMPLATE fallback-template ---", "LET text:$reason;", "DISPLAY Fallback: ${$reason};",
+            "--- TEMPLATE otherwise-invoke-template ---", "LET indicator:$condition, text:$reason;",
             "WHEN $condition DISPLAY Condition met",
             "OTHERWISE INVOKE fallback-template($reason);",
             "--- MAIN ---", "INVOKE otherwise-invoke-template(FALSE, 'default');")));
@@ -4749,7 +4749,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateTemplate(lines(
             "// test",
-            "--- TEMPLATE some-template ---", "PARAMETERS text:$txt;", "DISPLAY >${$txt}<;",
+            "--- TEMPLATE some-template ---", "LET text:$txt;", "DISPLAY >${$txt}<;",
             "--- MAIN ---", "WITH BT-00-Text, text:$t='test'",
             "WHEN 1 > 2 DISPLAY foo",
             "WHEN 2 < 3 DISPLAY bar",
@@ -4915,7 +4915,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateDefinition_InvalidParameters() {
     var template = lines(
-        "--- TEMPLATE param-validation-template ---", "PARAMETERS text:$param1, number:$param2;", "DISPLAY Valid parameters;",
+        "--- TEMPLATE param-validation-template ---", "LET text:$param1, number:$param2;", "DISPLAY Valid parameters;",
         "--- MAIN ---", "INVOKE param-validation-template('test', 'test');");
     assertThrows(TypeMismatchException.class, () -> translateTemplate(template));
   }
@@ -5005,7 +5005,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateParameterReference_Sequence_NamesItAsWritten() {
     TypeMismatchException exception = assertThrows(TypeMismatchException.class,
-        () -> translateTemplate(lines("--- TEMPLATE t ---", "PARAMETERS text*:$items;",
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "LET text*:$items;",
             "DISPLAY ${upper-case($items)};", "--- MAIN ---")));
     assertEquals(TypeMismatchException.ErrorCode.IDENTIFIER_IS_SEQUENCE, exception.getErrorCode());
     assertEquals("line 3:21 Type mismatch. Function 'upper-case' cannot take 'text*'."
@@ -5087,7 +5087,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateInvocation_NodeArgument_Throws() {
     var template = lines(
-        "--- TEMPLATE greeting ---", "PARAMETERS text:$name;", "DISPLAY Hello ${$name};",
+        "--- TEMPLATE greeting ---", "LET text:$name;", "DISPLAY Hello ${$name};",
         "--- MAIN ---", "INVOKE greeting(ND-SubNode);");
     assertThrows(TypeMismatchException.class, () -> translateTemplate(template));
   }
@@ -5242,7 +5242,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_TemplateInvocation() {
     TypeMismatchException ex = assertThrows(TypeMismatchException.class,
         () -> translateTemplate(lines(
-            "--- TEMPLATE greeting ---", "PARAMETERS text:$name;", "DISPLAY Hello ${$name};",
+            "--- TEMPLATE greeting ---", "LET text:$name;", "DISPLAY Hello ${$name};",
             "--- MAIN ---", "INVOKE greeting(ND-SubNode);")));
     assertEquals(TypeMismatchException.ErrorCode.CANNOT_CONVERT, ex.getErrorCode());
     assertEquals("line 5:0 Type mismatch. Template 'greeting' cannot take 'node'."
@@ -5429,7 +5429,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateDefinition_InvalidTooManyParameters() {
     var template = lines(
-        "--- TEMPLATE param-validation-template ---", "PARAMETERS text:$param1, number:$param2;", "DISPLAY Valid parameters;",
+        "--- TEMPLATE param-validation-template ---", "LET text:$param1, number:$param2;", "DISPLAY Valid parameters;",
         "--- MAIN ---", "INVOKE param-validation-template('test', 42, 43);");
     assertThrows(InvalidArgumentException.class, () -> translateTemplate(template));
   }
@@ -5437,7 +5437,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateDefinition_InvalidTooFewParameters() {
     var template = lines(
-        "--- TEMPLATE param-validation-template ---", "PARAMETERS text:$param1, number:$param2;", "DISPLAY Valid parameters;",
+        "--- TEMPLATE param-validation-template ---", "LET text:$param1, number:$param2;", "DISPLAY Valid parameters;",
         "--- MAIN ---", "INVOKE param-validation-template('test');");
     assertThrows(InvalidArgumentException.class, () -> translateTemplate(template));
   }
@@ -5445,7 +5445,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTemplateDefinition_InvalidNoArguments() {
     var template = lines(
-        "--- TEMPLATE greeting ---", "PARAMETERS text:$name;", "DISPLAY Hello ${$name};",
+        "--- TEMPLATE greeting ---", "LET text:$name;", "DISPLAY Hello ${$name};",
         "--- MAIN ---", "INVOKE greeting();");
     InvalidArgumentException ex =
         assertThrows(InvalidArgumentException.class, () -> translateTemplate(template));
@@ -5459,7 +5459,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @ResourceLock(Resources.LOCALE)
   void testTemplateDefinition_InvalidNoArguments_AsciiDigitsWhateverTheDefaultLocale() {
     var template = lines(
-        "--- TEMPLATE greeting ---", "PARAMETERS text:$name;", "DISPLAY Hello ${$name};",
+        "--- TEMPLATE greeting ---", "LET text:$name;", "DISPLAY Hello ${$name};",
         "--- MAIN ---", "INVOKE greeting();");
     Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
     try {

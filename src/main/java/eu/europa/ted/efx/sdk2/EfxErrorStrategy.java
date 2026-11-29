@@ -242,7 +242,6 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.OTHERWISE, "'OTHERWISE'"),
             Map.entry(EfxLexer.DISPLAY, "'DISPLAY'"),
             Map.entry(EfxLexer.INVOKE, "'INVOKE'"),
-            Map.entry(EfxLexer.PARAMETERS, "'PARAMETERS'"),
             Map.entry(EfxLexer.INDEX, "'INDEX'"),
             Map.entry(EfxLexer.BY, "'BY'"),
             Map.entry(EfxLexer.ASSERT, "'ASSERT'"),
