@@ -28,10 +28,10 @@ public class ContentBlock {
   protected final String id;
   protected final Integer indentationLevel;
 
-  // The marker the line starts with, which makes it a heading, and its nesting level: 1 for a line
-  // at the top of its section, 2 for a line nested in it, and so on. The root block, and a template
-  // section that only holds lines, are at nesting level 0.
-  protected final OutlineMarker marker;
+  // The marker the line starts with, which makes it a heading or a bulleted line, and its nesting
+  // level: 1 for a line at the top of its section, 2 for a line nested in it, and so on. The root
+  // block, and a template section that only holds lines, are at nesting level 0.
+  protected final LineMarker marker;
   protected final int nestingLevel;
 
   // What the block displays, in order: one content template for each WHEN alternative, then the one
@@ -47,7 +47,7 @@ public class ContentBlock {
     this.parent = null;
     this.id = id;
     this.indentationLevel = -1;
-    this.marker = OutlineMarker.NONE;
+    this.marker = LineMarker.NONE;
     this.nestingLevel = 0;
     this.contentTemplates = List.of();
     this.context = null;
@@ -59,7 +59,7 @@ public class ContentBlock {
   public ContentBlock(final ContentBlock parent, final String id, final int number,
       final List<ContentTemplate> contentTemplates, Context contextPath, ParsedParameters parameters,
       Arguments<ParsedParameter> arguments) {
-    this(parent, id, number, OutlineMarker.NONE, parent.nestingLevel + 1, contentTemplates, contextPath,
+    this(parent, id, number, LineMarker.NONE, parent.nestingLevel + 1, contentTemplates, contextPath,
         parameters, arguments);
   }
 
@@ -69,7 +69,7 @@ public class ContentBlock {
    *        each line it is nested in
    */
   protected ContentBlock(final ContentBlock parent, final String id, final int number,
-      final OutlineMarker marker, final int nestingLevel,
+      final LineMarker marker, final int nestingLevel,
       final List<ContentTemplate> contentTemplates, Context contextPath,
       ParsedParameters parameters, Arguments<ParsedParameter> arguments) {
     this.parent = parent;
@@ -86,11 +86,11 @@ public class ContentBlock {
 
   public ContentBlock(final ContentBlock parent, final String id, final int number,
       final List<ContentTemplate> contentTemplates, Context contextPath, Variables variables) {
-    this(parent, id, number, OutlineMarker.NONE, contentTemplates, contextPath, variables);
+    this(parent, id, number, LineMarker.NONE, contentTemplates, contextPath, variables);
   }
 
   public ContentBlock(final ContentBlock parent, final String id, final int number,
-      final OutlineMarker marker, final List<ContentTemplate> contentTemplates,
+      final LineMarker marker, final List<ContentTemplate> contentTemplates,
       Context contextPath, Variables variables) {
     this(parent, id, number, marker, parent.nestingLevel + 1, contentTemplates, contextPath,
         new ParsedParameters(variables), variables.toArguments());
@@ -127,12 +127,12 @@ public class ContentBlock {
 
   public ContentBlock addChild(final String blockId, final int number, final Context context,
       final Variables variables, final List<ContentTemplate> contentTemplates) {
-    return this.addChild(blockId, number, OutlineMarker.NONE, context, variables,
+    return this.addChild(blockId, number, LineMarker.NONE, context, variables,
         contentTemplates);
   }
 
   public ContentBlock addChild(final String blockId, final int number,
-      final OutlineMarker marker, final Context context, final Variables variables,
+      final LineMarker marker, final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
     // number < 0 means "autogenerate", number == 0 means "no number", number > 0
     // means "use this number"
@@ -150,10 +150,10 @@ public class ContentBlock {
 
   public ContentBlock addChild(final int number, final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
-    return this.addChild(number, OutlineMarker.NONE, context, variables, contentTemplates);
+    return this.addChild(number, LineMarker.NONE, context, variables, contentTemplates);
   }
 
-  public ContentBlock addChild(final int number, final OutlineMarker marker,
+  public ContentBlock addChild(final int number, final LineMarker marker,
       final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
     String newBlockId = String.format(Locale.ROOT, "%s%02d", this.id, this.children.size() + 1);
@@ -191,10 +191,10 @@ public class ContentBlock {
 
   public ContentBlock addSibling(final int number, final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
-    return this.addSibling(number, OutlineMarker.NONE, context, variables, contentTemplates);
+    return this.addSibling(number, LineMarker.NONE, context, variables, contentTemplates);
   }
 
-  public ContentBlock addSibling(final int number, final OutlineMarker marker,
+  public ContentBlock addSibling(final int number, final LineMarker marker,
       final Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
     return this.parent.addChild(number, marker, context, variables, contentTemplates);
@@ -268,8 +268,8 @@ public class ContentBlock {
   }
 
   /**
-   * @return what the line is: a heading, a normal line, or a line that invokes a template in each
-   *         of its alternatives
+   * @return what the line is: a heading, a bulleted line, a normal line, or a line that invokes a
+   *         template in each of its alternatives
    */
   public FragmentKind getKind() {
     return this.isInvocation() ? FragmentKind.INVOCATION : this.marker.getKind();
@@ -324,7 +324,7 @@ public class ContentBlock {
   /**
    * @return the marker the line starts with
    */
-  public OutlineMarker getMarker() {
+  public LineMarker getMarker() {
     return this.marker;
   }
 
@@ -378,6 +378,8 @@ public class ContentBlock {
         return FragmentOutline.heading(this.getOutlineNumber(), this.nestingLevel,
             this.getHeadingLevel(),
             this.getOutlineAddress().map(OutlineAddress::toString).orElse(""));
+      case BULLETED:
+        return FragmentOutline.bulletedLine(this.nestingLevel);
       case INVOCATION:
         return FragmentOutline.invocation(this.nestingLevel);
       case TEMPLATE:

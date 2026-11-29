@@ -98,6 +98,7 @@ import eu.europa.ted.efx.model.templates.FormatOptions.DefaultFormatOptions;
 import eu.europa.ted.efx.model.templates.FormatOptions.FormatStyle;
 import eu.europa.ted.efx.model.templates.FormatOptions.NoFormattingOptions;
 import eu.europa.ted.efx.model.templates.FormatOptions.NumberFormatOptions;
+import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.HyperlinkContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.InvokeContentTemplate;
@@ -105,7 +106,7 @@ import eu.europa.ted.efx.model.templates.LabelContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LabelFromExpressionContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LabelFromKeyContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LineBreakContentTemplateFragment;
-import eu.europa.ted.efx.model.templates.OutlineMarker;
+import eu.europa.ted.efx.model.templates.LineMarker;
 import eu.europa.ted.efx.model.templates.TextContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.ContentBlock;
 import eu.europa.ted.efx.model.templates.ContentBlockStack;
@@ -1766,13 +1767,24 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   @Override
+  public void enterBulletedLine(BulletedLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), true);
+  }
+
+  @Override
+  public void exitBulletedLine(BulletedLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0,
+        new LineMarker(FragmentKind.BULLETED, ctx.Bullet().getSymbol(), ""));
+  }
+
+  @Override
   public void enterNormalLine(NormalLineContext ctx) {
     this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), false);
   }
 
   @Override
   public void exitNormalLine(NormalLineContext ctx) {
-    this.exitLine(ctx, ctx.indentation(), 0, OutlineMarker.NONE);
+    this.exitLine(ctx, ctx.indentation(), 0, LineMarker.NONE);
   }
 
   @Override
@@ -1782,16 +1794,17 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   @Override
   public void exitInvokingLine(InvokingLineContext ctx) {
-    this.exitLine(ctx, ctx.indentation(), 0, OutlineMarker.NONE);
+    this.exitLine(ctx, ctx.indentation(), 0, LineMarker.NONE);
   }
 
   /**
-   * Opens a template line: a heading, a normal line or a line that invokes a template.
+   * Opens a template line: a heading, a bulleted line, a normal line or a line that invokes a
+   * template.
    *
    * @param ctx the line
    * @param indentation the indentation of the line, or {@code null}
    * @param contextDeclaration the context the line declares after WITH, or {@code null}
-   * @param marked whether the line starts with an outline marker
+   * @param marked whether the line starts with a marker: an outline marker or a bullet
    */
   private void enterLine(final ParserRuleContext ctx, final IndentationContext indentation,
       final ContextDeclarationBlockContext contextDeclaration, final boolean marked) {
@@ -1873,10 +1886,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * @param ctx the line
    * @param indentation the indentation of the line, or {@code null}
    * @param outlineNumber the outline number of the line, as {@link #outlineNumberOf} reads it
-   * @param marker the outline marker the line starts with, or {@link OutlineMarker#NONE}
+   * @param marker the marker the line starts with, or {@link LineMarker#NONE}
    */
   private void exitLine(final ParserRuleContext ctx, final IndentationContext indentation,
-      final int outlineNumber, final OutlineMarker marker) {
+      final int outlineNumber, final LineMarker marker) {
     final Context lineContext = this.translation.efxContext().pop();
     final int indentLevel = this.getIndentLevel(indentation);
     final int indentChange = indentLevel - this.blockStack.currentIndentationLevel();
@@ -1982,16 +1995,17 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   /**
    * @return the marker of its outline number that the line starts with: a number, '?', '#' or '#'
-   *         followed by a tag; or {@link OutlineMarker#NONE} when it starts with none
+   *         followed by a tag; or {@link LineMarker#NONE} when it starts with none
    */
-  private static OutlineMarker outlineMarkerOf(HeadingLineContext ctx) {
+  private static LineMarker outlineMarkerOf(HeadingLineContext ctx) {
     if (ctx.OutlineTag() != null) {
-      return new OutlineMarker(ctx.OutlineTag().getSymbol(),
+      return new LineMarker(FragmentKind.HEADING, ctx.OutlineTag().getSymbol(),
           ctx.OutlineTag().getText().substring(1));
     }
     return Stream.of(ctx.OutlineNumber(), ctx.AutoOutlineNumber(), ctx.NoOutlineNumber())
         .filter(Objects::nonNull).findFirst()
-        .map(node -> new OutlineMarker(node.getSymbol(), "")).orElse(OutlineMarker.NONE);
+        .map(node -> new LineMarker(FragmentKind.HEADING, node.getSymbol(), ""))
+        .orElse(LineMarker.NONE);
   }
 
   /**

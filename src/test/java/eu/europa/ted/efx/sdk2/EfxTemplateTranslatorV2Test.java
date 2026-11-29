@@ -2855,6 +2855,144 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   // #endregion otherSections --------------------------------------------------
 
+  // #region Bulleted lines ---------------------------------------------------
+
+  @Test
+  void testBulletedLine() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { * text('a') }", "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate("* DISPLAY a;"));
+  }
+
+  @Test
+  void testBulletedLine_WithACaption() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { * caption(text('a'))text('b') }", "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("* DISPLAY a: b;"));
+  }
+
+  @Test
+  void testBulletedLine_WithAContextAndAlternatives() {
+    assertEquals(
+        lines("TEMPLATES:",
+            "let body01() -> { * choose { when true(): text('x'), otherwise: text('y') } }", "MAIN:",
+            "for-each(/*/PathNode/TextField).call(body01())"),
+        translateTemplate("* WITH BT-00-Text WHEN TRUE DISPLAY x OTHERWISE DISPLAY y;"));
+  }
+
+  @Test
+  void testBulletedLine_UnderAHeading() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { #1: text('h')", "for-each(.).call(body0101()) }",
+            "let body0101() -> { * text('a') }", "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate(lines("1 DISPLAY h;", "\t* DISPLAY a;")));
+  }
+
+  @Test
+  void testBulletedLine_UnderANormalLine() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { text('n:')", "for-each(.).call(body0101())",
+            "for-each(.).call(body0102()) }", "let body0101() -> { * text('a') }",
+            "let body0102() -> { * text('b') }", "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate(lines("DISPLAY n:;", "\t* DISPLAY a;", "\t* DISPLAY b;")));
+  }
+
+  @Test
+  void testBulletedLine_UnderABulletedLine() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { * text('a')", "for-each(.).call(body0101()) }",
+            "let body0101() -> { * text('b') }", "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate(lines("* DISPLAY a;", "\t* DISPLAY b;")));
+  }
+
+  @Test
+  void testBulletedLine_WithNestedNormalLines() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { * text('a')", "for-each(.).call(body0101()) }",
+            "let body0101() -> { text('b') }", "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate(lines("* DISPLAY a;", "\tDISPLAY b;")));
+  }
+
+  @Test
+  void testBulletedLine_SingleLineOfATemplateSection() {
+    // Like a line with an outline marker, the bulleted line keeps its own fragment in the template.
+    assertEquals(
+        lines("TEMPLATES:", "let t() -> { ", "call(t01()) }", "let t01() -> { * text('a') }",
+            "let body01() -> { text('n:')", "for-each(.).call(body0101()) }",
+            "let body0101() -> { call(t() with nestingLevelOffset 1, headingLevelOffset 0 and navIdPrefix '') }",
+            "MAIN:", "for-each(/*).call(body01())"),
+        translateTemplate(lines("--- TEMPLATE t ---", "* DISPLAY a;", "--- MAIN ---", "DISPLAY n:;",
+            "\tINVOKE t();")));
+  }
+
+  @Test
+  void testBulletedLine_InTheSummarySection() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { text('m') }", "let summary01() -> { * text('a') }",
+            "MAIN:", "for-each(/*).call(body01())", "SUMMARY:", "for-each(/*).call(summary01())"),
+        translateTemplate(lines("DISPLAY m;", "--- SUMMARY ---", "* DISPLAY a;")));
+  }
+
+  @Test
+  void testBulletedLine_InTheNavigationSection() {
+    assertEquals(
+        lines("TEMPLATES:", "let body01() -> { text('m') }", "let nav01() -> { * text('a') }",
+            "MAIN:", "for-each(/*).call(body01())", "", "NAV:", "for-each(/*).call(nav01())"),
+        translateTemplate(lines("1 DISPLAY m;", "--- NAVIGATION ---", "* DISPLAY a;")));
+  }
+
+  @Test
+  void testBulletedLine_ThatInvokes_IsASyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "* INVOKE t();")));
+    assertEquals("line 4:2 Syntax error: unexpected 'INVOKE' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+  }
+
+  @Test
+  void testBulletedLine_WithAnAlternativeThatInvokes_IsASyntaxErrorWithoutAdvice() {
+    // A bulleted line cannot invoke a template, so the message gives no advice on it.
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "* WHEN TRUE INVOKE t();")));
+    assertEquals("line 4:12 Syntax error: unexpected 'INVOKE' in display clause; expected 'DISPLAY'.", exception.getMessage());
+    exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
+            "* WHEN TRUE DISPLAY x OTHERWISE INVOKE t();")));
+    assertEquals("line 4:32 Syntax error: unexpected 'INVOKE' in otherwise clause.", exception.getMessage());
+  }
+
+  @Test
+  void testBulletedLine_WithAnOutlineNumber_IsASyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate("* 1 DISPLAY a;"));
+    assertEquals("line 1:2 Syntax error: unexpected '1' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+  }
+
+  @Test
+  void testBulletedLine_AfterAnOutlineNumber_IsASyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate("1 * DISPLAY a;"));
+    assertEquals("line 1:2 Syntax error: unexpected '*' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+  }
+
+  @Test
+  void testBulletedLine_InTheHeaderSection_IsASyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate(lines("DISPLAY Main;", "--- HEADER ---", "* DISPLAY a;")));
+    assertEquals("line 3:0 Syntax error: unexpected '*' in header section.", exception.getMessage());
+  }
+
+  @Test
+  void testBulletedLine_TwoStars_IsASyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translateTemplate("** DISPLAY a;"));
+    assertEquals("line 1:1 Syntax error: unexpected character '*'.", exception.getMessage());
+  }
+
+  // #endregion Bulleted lines ------------------------------------------------
+
   // #region headerSection -----------------------------------------------------
 
   @Test

@@ -60,6 +60,17 @@ class FragmentOutlineTest {
   }
 
   @Test
+  void testABulletedLineHasNoNumberHeadingLevel0AndNoNavIdBody() {
+    final FragmentOutline line = FragmentOutline.bulletedLine(2);
+    assertEquals(FragmentKind.BULLETED, line.getKind());
+    assertEquals("", line.getNumber());
+    assertEquals(2, line.getNestingLevel());
+    assertEquals(0, line.getHeadingLevel());
+    assertEquals("", line.getNavIdBody());
+    assertThrows(IllegalArgumentException.class, () -> FragmentOutline.bulletedLine(0));
+  }
+
+  @Test
   void testATemplateIsAtNestingLevel0WithNothingElse() {
     final FragmentOutline template = FragmentOutline.template();
     assertEquals(FragmentKind.TEMPLATE, template.getKind());

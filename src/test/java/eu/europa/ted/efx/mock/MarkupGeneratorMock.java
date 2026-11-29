@@ -29,6 +29,7 @@ import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.Markup;
@@ -174,6 +175,11 @@ public class MarkupGeneratorMock implements MarkupGenerator {
 
     if (children != null && !children.isEmpty()) {
       contents += /* "\n" +*/ children.script;
+    }
+
+    // A bulleted line is shown with the bullet it starts with.
+    if (outline.getKind() == FragmentKind.BULLETED) {
+      contents = "* " + contents;
     }
 
     if (StringUtils.isBlank(number)) {
