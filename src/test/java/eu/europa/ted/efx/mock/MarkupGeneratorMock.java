@@ -36,6 +36,7 @@ import eu.europa.ted.efx.model.templates.Markup;
 import eu.europa.ted.efx.model.templates.OutlineOffset;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeLattice;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 public class MarkupGeneratorMock implements MarkupGenerator {
 
@@ -84,7 +85,8 @@ public class MarkupGeneratorMock implements MarkupGenerator {
   }
 
   @Override
-  public Markup renderVariableExpression(Expression valueReference, TranslatorContext translatorContext) {
+  public Markup renderVariableExpression(Expression valueReference, FieldTypes fieldType,
+      TranslatorContext translatorContext) {
     return new Markup(String.format("eval(%s)", valueReference.getScript()));
   }
 

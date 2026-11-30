@@ -91,6 +91,23 @@ public final class EfxTypeTokenLookup {
   }
 
   /**
+   * Resolves a Java EfxDataType class, scalar or sequence, to the eForms SDK field type named like
+   * its EFX type: text, number, indicator, date, time or duration. A multilingual text is a text,
+   * and a dynamic value an indicator. A node has no value, so no field type; an expression block
+   * does not take a node, so a template never displays one.
+   *
+   * @throws TranslatorConfigurationException if the type is a node, or its EFX type names no field
+   *         type
+   */
+  public static FieldTypes toEformsType(Class<? extends EfxDataType> dataType) {
+    FieldTypes result = FieldTypes.fromString(nameOf(EfxTypeLattice.toPrimitive(dataType)));
+    if (result == null) {
+      throw TranslatorConfigurationException.missingTypeMapping(dataType, "FieldTypes");
+    }
+    return result;
+  }
+
+  /**
    * Resolves a Java EfxDataType class to the corresponding EFX type name.
    *
    * @throws TranslatorConfigurationException if the type is not mapped

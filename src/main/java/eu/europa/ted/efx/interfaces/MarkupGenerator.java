@@ -32,6 +32,8 @@ import eu.europa.ted.efx.model.templates.Markup;
 import eu.europa.ted.efx.model.templates.OutlineAddress;
 import eu.europa.ted.efx.model.templates.OutlineOffset;
 import eu.europa.ted.efx.model.types.EfxDataType;
+import eu.europa.ted.efx.model.types.EfxTypeTokenLookup;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 /**
  * The role of this interface is to allow the reuse of the EfxTemplateTranslator to generate
@@ -211,13 +213,45 @@ public interface MarkupGenerator {
      * method returns the template code that dereferences it (retrieves the value)
      * in the target
      * template.
+     *
+     * The field type is the type of the field whose value the expression gives. For a value that
+     * is not the value of a field, it is the field type named like the EFX type of the value: text,
+     * number, indicator, date, time or duration.
+     * 
+     * @param   variableExpression the expression to be evaluated and rendered.
+     * @param   fieldType the field type of the value.
+     * @param   translatorContext additional context information provided by the template translator.
+     * @return  the template code that dereferences the expression in the target
+     *          template.
+     */
+    Markup renderVariableExpression(final Expression variableExpression, final FieldTypes fieldType, final TranslatorContext translatorContext);
+
+    /**
+     * Given an expression (which will eventually, at runtime, evaluate to the value
+     * of a field), this
+     * method returns the template code that dereferences it (retrieves the value)
+     * in the target
+     * template.
+     *
+     * @deprecated Use {@link #renderVariableExpression(Expression, FieldTypes, TranslatorContext)}
+     *             instead, which also receives the field type of the value. This method will be
+     *             removed before version 2.0.0 is released. The default implementation calls the new
+     *             method with the field type named like the EFX type of the value. The EFX-2
+     *             template translator does not call this method; an EFX-1 template still reaches
+     *             the new method through it.
      * 
      * @param   variableExpression the expression to be evaluated and rendered.
      * @param   translatorContext additional context information provided by the template translator.
      * @return  the template code that dereferences the expression in the target
      *          template.
      */
-    Markup renderVariableExpression(final Expression variableExpression, final TranslatorContext translatorContext);
+    @Deprecated(since = "2.0.0-alpha.10", forRemoval = true)
+    default Markup renderVariableExpression(final Expression variableExpression, final TranslatorContext translatorContext) {
+        assert variableExpression instanceof TypedExpression : "Expression must be a TypedExpression";
+        return renderVariableExpression(variableExpression,
+            EfxTypeTokenLookup.toEformsType(((TypedExpression) variableExpression).getDataType()),
+            translatorContext);
+    }
 
     @Deprecated(since = "2.0.0-alpha.6", forRemoval = true)
     default public Markup renderVariableExpression(final Expression variableExpression) {

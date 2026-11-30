@@ -113,6 +113,7 @@ import eu.europa.ted.efx.model.templates.ContentBlockStack;
 import eu.europa.ted.efx.model.templates.TemplateDefinition;
 import eu.europa.ted.efx.model.templates.ViewTemplate;
 import eu.europa.ted.efx.model.types.EfxDataType;
+import eu.europa.ted.efx.model.types.EfxTypeTokenLookup;
 import eu.europa.ted.efx.model.types.FieldTypes;
 import eu.europa.ted.efx.model.identifiers.Dictionary;
 import eu.europa.ted.efx.model.identifiers.Function;
@@ -661,7 +662,8 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       this.translation.stack().push(this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationSequenceExpression.class),
           numberOptions.get()));
     } else {
-      this.translation.stack().push(this.createFormattedExpressionBlockFragment(value, options));
+      this.translation.stack().push(this.createFormattedExpressionBlockFragment(value,
+          EfxTypeTokenLookup.toEformsType(value.getDataType()), options));
     }
   }
 
@@ -718,25 +720,26 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   private FormatContentTemplateFragment createFormattedExpressionBlockFragment(String fieldId, FormatOptions options) {
     PathExpression field = this.translation.symbols().getRelativePathOfField(fieldId,
         this.translation.efxContext().symbol());
+    FieldTypes fieldType = FieldTypes.fromString(this.translation.symbols().getTypeOfField(fieldId));
     if (!options.formatsValue()) {
       return new FormatContentTemplateFragment(field.is(EfxDataType.String.class)
           ? this.expressions.fieldValueOf(fieldId, field)
-          : this.translation.script().composeFieldRawValueReference(field));
+          : this.translation.script().composeFieldRawValueReference(field), fieldType);
     }
-    String fieldType = this.translation.symbols().getTypeOfField(fieldId);
     Optional<NumberFormatOptions> numberOptions = options.forNumbers();
-    switch (FieldTypes.fromString(fieldType)) {
+    switch (fieldType) {
       case DURATION:
       case MEASURE:
       case AMOUNT:
         if (numberOptions.isPresent()) {
-          return this.createFormattedExpressionBlockFragment(field, fieldId, numberOptions.get());
+          return this.createFormattedExpressionBlockFragment(field, fieldId, fieldType, numberOptions.get());
         }
         break;
       default:
         break;
     }
-    return this.createFormattedExpressionBlockFragment(this.expressions.fieldValueOf(fieldId, field), options);
+    return this.createFormattedExpressionBlockFragment(this.expressions.fieldValueOf(fieldId, field), fieldType,
+        options);
   }
 
   /**
@@ -748,25 +751,26 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    *
    * @param field The path of the field.
    * @param fieldId The field.
+   * @param fieldType The type of the field.
    */
   private FormatContentTemplateFragment createFormattedExpressionBlockFragment(PathExpression field, String fieldId,
-      NumberFormatOptions options) {
+      FieldTypes fieldType, NumberFormatOptions options) {
     if (field instanceof SequenceExpression) {
       if (!options.hideUnit()) {
         throw InvalidUsageException.unitForList(this.translation.stack().peekParserContext());
       }
       PathExpression numbers = this.translation.script().composeFieldValueReference(Expression.from(field, NumericSequencePath.class));
-      return new FormatContentTemplateFragment(this.composeFormattedExpression(numbers, options));
+      return new FormatContentTemplateFragment(this.composeFormattedExpression(numbers, options), fieldType);
     }
     NumericExpression number = TypedExpression.from(
         this.translation.script().composeFieldValueReference(Expression.from(field, NumericPath.class)), NumericExpression.class);
     if (options.hideUnit()) {
-      return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options));
+      return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options), fieldType);
     }
     String unitFieldId = this.translation.symbols().getAttributeFieldIdOfField(fieldId);
     SequenceExpression unitCode =
         this.composeGetUnitCode(field, this.translation.symbols().getAttributeNameFromAttributeField(unitFieldId));
-    return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options),
+    return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options), fieldType,
         this.composeUnitSeparator(unitCode),
         this.composeCodeLabelKey(this.translation.symbols().getRootCodelistOfField(unitFieldId),
             unitCode),
@@ -781,12 +785,13 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    */
   private FormatContentTemplateFragment createFormattedExpressionBlockFragment(DurationExpression duration, NumberFormatOptions options) {
     NumericExpression number = this.composeGetNumberFromDuration(duration);
+    FieldTypes fieldType = EfxTypeTokenLookup.toEformsType(duration.getDataType());
     if (options.hideUnit()) {
-      return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options));
+      return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options), fieldType);
     }
     String unitCodelistId = this.translation.symbols().getAttributeFieldCodelistIdFromDataType(FieldTypes.DURATION.getName());
     SequenceExpression unitCode = this.composeGetUnitCode(duration);
-    return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options),
+    return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options), fieldType,
         this.composeUnitSeparator(unitCode), this.composeCodeLabelKey(unitCodelistId, unitCode),
         number);
   }
@@ -801,22 +806,27 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     if (!options.hideUnit()) {
       throw InvalidUsageException.unitForList(this.translation.stack().peekParserContext());
     }
-    return new FormatContentTemplateFragment(this.composeFormattedSequence(durations, options));
+    return new FormatContentTemplateFragment(this.composeFormattedSequence(durations, options),
+        EfxTypeTokenLookup.toEformsType(durations.getDataType()));
   }
 
   /**
    * Creates the fragment of an expression block for a value that has no unit, so no-unit is not applicable.
    * No-formatting displays the value as it is.
+   *
+   * @param fieldType The type of the field whose value it is, or for any other value the field type named like
+   *        its EFX type.
    */
-  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(TypedExpression value, FormatOptions options) {
+  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(TypedExpression value,
+      FieldTypes fieldType, FormatOptions options) {
     if (!options.formatsValue()) {
-      return new FormatContentTemplateFragment(value);
+      return new FormatContentTemplateFragment(value, fieldType);
     }
     if (options.hideUnit()) {
       throw InvalidUsageException.noUnitNotApplicable(this.translation.stack().peekParserContext(),
           value.getDataType());
     }
-    return new FormatContentTemplateFragment(this.composeFormattedExpression(value, options));
+    return new FormatContentTemplateFragment(this.composeFormattedExpression(value, options), fieldType);
   }
 
   /**
