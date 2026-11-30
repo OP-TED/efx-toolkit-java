@@ -23,6 +23,21 @@ public class ContentBlockStack extends Stack<ContentBlock> {
   }
 
   /**
+   * Adds a new child block to the top of the stack, started by the given marker.
+   *
+   * @param number         the outline number of the child block.
+   * @param marker         the marker the child block starts with.
+   * @param context        the context of the child block.
+   * @param variables      the variables of the child block.
+   * @param contentTemplates what the child block displays.
+   */
+  public void pushChild(final int number, final LineMarker marker,
+      final Context context, final Variables variables,
+      final List<ContentTemplate> contentTemplates) {
+    this.push(this.peek().addChild(number, marker, context, variables, contentTemplates));
+  }
+
+  /**
    * Removes the block at the top of the stack and replaces it by a new sibling block. When the last
    * sibling is later removed, their parent block will return to the top of the stack again.
    * 
@@ -34,6 +49,20 @@ public class ContentBlockStack extends Stack<ContentBlock> {
   public void pushSibling(final int number, Context context, final Variables variables,
       final List<ContentTemplate> contentTemplates) {
     this.push(this.pop().addSibling(number, context, variables, contentTemplates));
+  }
+
+  /**
+   * Replaces the block at the top of the stack by a new sibling block, started by the given marker.
+   *
+   * @param number the outline number of the sibling block.
+   * @param marker the marker the sibling block starts with.
+   * @param context the context of the sibling block.
+   * @param variables the variables of the sibling block.
+   * @param contentTemplates what the sibling block displays.
+   */
+  public void pushSibling(final int number, final LineMarker marker,
+      Context context, final Variables variables, final List<ContentTemplate> contentTemplates) {
+    this.push(this.pop().addSibling(number, marker, context, variables, contentTemplates));
   }
 
   /**

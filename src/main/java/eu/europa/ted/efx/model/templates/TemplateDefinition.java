@@ -10,7 +10,7 @@ import eu.europa.ted.efx.model.identifiers.ParsedParameters;
  * A template is declared by a template section:
  * <pre>
  * --- TEMPLATE template-name ---
- * PARAMETERS text:$param1, ...;
+ * LET text:$param1, ...;
  * template-lines
  * </pre>
  * 
@@ -19,6 +19,9 @@ import eu.europa.ted.efx.model.identifiers.ParsedParameters;
  * to indicate that template definitions do not have an outline number.
  */
 public class TemplateDefinition extends ContentBlock {
+
+  // Whether the template holds its lines as its children, or displays a single line itself.
+  private final boolean holdsLines;
 
   /**
    * Constructs a new TemplateDefinition instance.
@@ -30,7 +33,35 @@ public class TemplateDefinition extends ContentBlock {
    */
   public TemplateDefinition(final ContentBlock parent, final String name,
       final List<ContentTemplate> contentTemplates, ParsedParameters parameters) {
-    super(parent, name, 0, contentTemplates, null, parameters, parameters.toArguments());
+    super(parent, name, 0, LineMarker.NONE, 0, contentTemplates, null, parameters,
+        parameters.toArguments());
+    this.holdsLines = true;
+  }
+
+  /**
+   * Constructs a new TemplateDefinition instance.
+   *
+   * @param parent       The parent ContentBlock to which this template is attached.
+   * @param name         The name with which we will call the template.
+   * @param contentTemplates What the template displays.
+   * @param parameters   The parameters that this template expects to be passed when invoked.
+   * @param nestingLevel The nesting level of the line it displays.
+   */
+  public TemplateDefinition(final ContentBlock parent, final String name,
+      final List<ContentTemplate> contentTemplates, ParsedParameters parameters,
+      final int nestingLevel) {
+    super(parent, name, 0, LineMarker.NONE, nestingLevel, contentTemplates, null, parameters,
+        parameters.toArguments());
+    this.holdsLines = false;
+  }
+
+  /**
+   * @return {@link FragmentKind#TEMPLATE} for a template that holds lines, or what the line it
+   *         displays is
+   */
+  @Override
+  public FragmentKind getKind() {
+    return this.holdsLines ? FragmentKind.TEMPLATE : super.getKind();
   }
   
 

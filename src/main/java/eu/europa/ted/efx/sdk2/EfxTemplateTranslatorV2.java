@@ -22,14 +22,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStream;
@@ -39,6 +43,7 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.atn.DecisionInfo;
 import org.antlr.v4.runtime.atn.ParseInfo;
 import org.antlr.v4.runtime.atn.ProfilingATNSimulator;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,12 +98,15 @@ import eu.europa.ted.efx.model.templates.FormatOptions.DefaultFormatOptions;
 import eu.europa.ted.efx.model.templates.FormatOptions.FormatStyle;
 import eu.europa.ted.efx.model.templates.FormatOptions.NoFormattingOptions;
 import eu.europa.ted.efx.model.templates.FormatOptions.NumberFormatOptions;
+import eu.europa.ted.efx.model.templates.FragmentKind;
+import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.HyperlinkContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.InvokeContentTemplate;
 import eu.europa.ted.efx.model.templates.LabelContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LabelFromExpressionContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LabelFromKeyContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.LineBreakContentTemplateFragment;
+import eu.europa.ted.efx.model.templates.LineMarker;
 import eu.europa.ted.efx.model.templates.TextContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.ContentBlock;
 import eu.europa.ted.efx.model.templates.ContentBlockStack;
@@ -156,6 +164,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /** A label block, as a type error names it with the one of its parts that is at fault. */
   private static final String LABEL_BLOCK = "Label block";
 
+  // '#include' followed by a space or a tab starts an include directive, so 'include' cannot be a
+  // tag.
+  private static final String RESERVED_TAG = "include";
+
   /** The parts of a label block, each as a type error names it. */
   private static final Clause ASSET_TYPE = Clause.of(LABEL_BLOCK, parameter("asset type", TEXT));
   private static final Clause LABEL_TYPE = Clause.of(LABEL_BLOCK, parameter("label type", TEXT));
@@ -163,13 +175,13 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   private static final Clause PLURALISER = Clause.of(LABEL_BLOCK, parameter("pluraliser", NUMBER));
   private static final Clause LABEL_KEY = Clause.of(LABEL_BLOCK, parameter("key", TEXT));
 
-  private static final String LABEL_TYPE_NAME = getLexerSymbol(EfxLexer.LABEL_TYPE_NAME);
-  private static final String LABEL_TYPE_WHEN = getLexerSymbol(EfxLexer.LABEL_TYPE_WHEN_TRUE).replace("-true", "");
-  private static final String SHORTHAND_CONTEXT_FIELD_LABEL_REFERENCE = getLexerSymbol(EfxLexer.ValueKeyword);
+  private static final String LABEL_TYPE_NAME = getLexerSymbol(EfxLexer.LabelTypeName);
+  private static final String LABEL_TYPE_WHEN = getLexerSymbol(EfxLexer.LabelTypeWhenTrue).replace("-true", "");
+  private static final String SHORTHAND_CONTEXT_FIELD_LABEL_REFERENCE = getLexerSymbol(EfxLexer.Value);
   private static final String ASSET_TYPE_INDICATOR = getLexerSymbol(EfxLexer.Indicator);
-  private static final String ASSET_TYPE_BT = getLexerSymbol(EfxLexer.ASSET_TYPE_BT);
-  private static final String ASSET_TYPE_FIELD = getLexerSymbol(EfxLexer.ASSET_TYPE_FIELD);
-  private static final String ASSET_TYPE_NODE = getLexerSymbol(EfxLexer.ASSET_TYPE_NODE);
+  private static final String ASSET_TYPE_BT = getLexerSymbol(EfxLexer.AssetTypeBusinessTerm);
+  private static final String ASSET_TYPE_FIELD = getLexerSymbol(EfxLexer.AssetTypeField);
+  private static final String ASSET_TYPE_NODE = getLexerSymbol(EfxLexer.AssetTypeNode);
   private static final String ASSET_TYPE_CODE = getLexerSymbol(EfxLexer.Code);
 
   /**
@@ -414,6 +426,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   public void exitTemplateFile(TemplateFileContext ctx) {
     this.closeOpenBlocks();
     this.checkTemplateNamesAreNotGenerated();
+    new NavigationCheck(this.viewTemplate).run();
   }
 
   /**
@@ -498,7 +511,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * Declares the template of a template section, with the parameters of its PARAMETERS line, before
+   * Declares the template of a template section, with the parameters of its LET line, before
    * its first line, so that its lines can invoke it. Its lines are nested in it.
    */
   private void declareTemplateOfSection() {
@@ -529,8 +542,9 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       final ContentBlock templates = this.viewTemplate.getTemplateDeclarations();
       templates.removeChild(declaredTemplate);
       final String name = ctx.templateName.getText();
+      // The template displays its line, at the nesting level of the line.
       final TemplateDefinition template = templates.addChild(name, line.getContentTemplates(),
-          this.translation.stack().getTemplate(name).parameters);
+          this.translation.stack().getTemplate(name).parameters, line.getNestingLevel());
       template.adoptChildrenOf(line);
     }
   }
@@ -543,7 +557,59 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   @Override
   public void exitTextBlock(TextBlockContext ctx) {
-    this.translation.stack().push(new TextContentTemplateFragment(ctx.getText()));
+    // In a word, a colon that is text is written \:.
+    final String text = ctx.FreeText() != null ? ctx.getText().replace("\\:", ":") : ctx.getText();
+    this.translation.stack().push(new TextContentTemplateFragment(text));
+  }
+
+  /**
+   * A normal template with a colon followed by a template fragment displays a caption, the template
+   * fragment before the colon, and then the template fragment after it; the colon and the whitespace
+   * around it are not displayed. A colon at the end of a normal template is displayed after it.
+   */
+  @Override
+  public void exitNormalTemplate(NormalTemplateContext ctx) {
+    if (ctx.content != null) {
+      final DisplayContentTemplate template = this.translation.stack().pop(DisplayContentTemplate.class);
+      template.setCaption(this.translation.stack().pop(DisplayContentTemplate.class));
+      this.translation.stack().push(template);
+    } else if (ctx.Colon() != null) {
+      final DisplayContentTemplate template = this.translation.stack().pop(DisplayContentTemplate.class);
+      template.appendText(endingColon(ctx.Colon()));
+      this.translation.stack().push(template);
+    }
+  }
+
+  /**
+   * A heading template displays its fragments and its colons in the order they are written.
+   */
+  @Override
+  public void exitHeadingTemplate(HeadingTemplateContext ctx) {
+    final Deque<DisplayContentTemplate> fragments = new ArrayDeque<>();
+    for (int i = 0; i < ctx.templateFragment().size(); i++) {
+      fragments.addFirst(this.translation.stack().pop(DisplayContentTemplate.class));
+    }
+    final DisplayContentTemplate template = new DisplayContentTemplate();
+    final int last = ctx.getChildCount() - 1;
+    for (int i = 0; i <= last; i++) {
+      final ParseTree child = ctx.getChild(i);
+      if (child instanceof TemplateFragmentContext) {
+        template.append(fragments.removeFirst());
+      } else if (i == last) {
+        template.appendText(endingColon((TerminalNode) child));
+      } else {
+        template.appendText(new TextContentTemplateFragment(child.getText()));
+      }
+    }
+    this.translation.stack().push(template);
+  }
+
+  /**
+   * A colon that ends a template, without the whitespace after it: whitespace at the end of a
+   * template is ignored.
+   */
+  private static TextContentTemplateFragment endingColon(final TerminalNode colon) {
+    return new TextContentTemplateFragment(colon.getText().stripTrailing());
   }
 
   @Override
@@ -1482,10 +1548,18 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
 
   @Override
-  public void exitWhenDisplayTemplate(WhenDisplayTemplateContext ctx) {
+  public void exitWhenNormalTemplate(WhenNormalTemplateContext ctx) {
+    this.setConditionOfDisplayedTemplate(ctx.expression());
+  }
+
+  @Override
+  public void exitWhenHeadingTemplate(WhenHeadingTemplateContext ctx) {
+    this.setConditionOfDisplayedTemplate(ctx.expression());
+  }
+
+  private void setConditionOfDisplayedTemplate(final ExpressionContext condition) {
     var template = this.translation.stack().pop(DisplayContentTemplate.class);
-    template.setCondition(
-        this.expressions.valueOf(ctx.expression(), WHEN).booleanAt(0));
+    template.setCondition(this.expressions.valueOf(condition, WHEN).booleanAt(0));
     this.translation.stack().push(template);
   }
 
@@ -1504,7 +1578,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   public void exitInvokeTemplate(InvokeTemplateContext ctx) {
     final Template template = this.translation.stack().getTemplate(ctx.templateName.getText());
     this.translation.stack().push(new InvokeContentTemplate(ctx.templateName.getText(),
-        this.expressions.argumentsOf(ctx, template, ctx.argumentList())));
+        this.expressions.argumentsOf(ctx, template, ctx.argumentList()), ctx.getStart()));
   }
   
   // #endregion Conditional template blocks ---------------------------------
@@ -1570,9 +1644,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   
   @Override
   public void enterSummarySection(SummarySectionContext ctx) {
-    while (!this.blockStack.isEmpty()) {
-      this.blockStack.pop();
-    }
+    this.closeOpenBlocks();
     this.translatorContext.setCurrentSection(TemplateSection.SUMMARY);
   }
 
@@ -1584,9 +1656,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   @Override
   public void enterNavigationSection(NavigationSectionContext ctx) {
-    while (!this.blockStack.isEmpty()) {
-      this.blockStack.pop();
-    }
+    this.closeOpenBlocks();
     this.translatorContext.setCurrentSection(TemplateSection.NAVIGATION);
   }
 
@@ -1595,22 +1665,161 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       this.translatorContext.setCurrentSection(TemplateSection.DEFAULT);
   }
 
+  @Override
+  public void enterHeaderSection(HeaderSectionContext ctx) {
+    this.closeOpenBlocks();
+    this.translatorContext.setCurrentSection(TemplateSection.HEADER);
+  }
+
+  @Override
+  public void exitHeaderSection(HeaderSectionContext ctx) {
+    this.translatorContext.setCurrentSection(TemplateSection.DEFAULT);
+  }
+
+  // #region Header parts  ----------------------------------------------------
+
+  // A line that displays a part of the header is translated as a line at the top of the header
+  // section that has no outline number. It can have no nested lines.
+
+  /** The part of the header that each of their names names. */
+  private static final Map<Integer, HeaderPart> HEADER_PARTS = Map.ofEntries(
+      Map.entry(EfxLexer.HEADING, HeaderPart.HEADING),
+      Map.entry(EfxLexer.SUBHEADING, HeaderPart.SUBHEADING),
+      Map.entry(EfxLexer.TITLE, HeaderPart.TITLE),
+      Map.entry(EfxLexer.COUNTRY, HeaderPart.COUNTRY),
+      Map.entry(EfxLexer.MAIN_CLASSIFICATION, HeaderPart.MAIN_CLASSIFICATION),
+      Map.entry(EfxLexer.MAIN_NATURE, HeaderPart.MAIN_NATURE),
+      Map.entry(EfxLexer.FORM_TYPE, HeaderPart.FORM_TYPE),
+      Map.entry(EfxLexer.NOTICE_TYPE, HeaderPart.NOTICE_TYPE),
+      Map.entry(EfxLexer.PUBLICATION_NUMBER, HeaderPart.PUBLICATION_NUMBER),
+      Map.entry(EfxLexer.OJ_ISSUE, HeaderPart.OJ_ISSUE),
+      Map.entry(EfxLexer.PUBLICATION_DATE, HeaderPart.PUBLICATION_DATE));
+
+  @Override
+  public void enterHeaderHeadingTemplate(HeaderHeadingTemplateContext ctx) {
+    this.enterHeaderPart(ctx, ctx.contextDeclarationBlock());
+  }
+
+  @Override
+  public void exitHeaderHeadingTemplate(HeaderHeadingTemplateContext ctx) {
+    this.exitHeaderPart(ctx);
+  }
+
+  @Override
+  public void enterHeaderNormalTemplate(HeaderNormalTemplateContext ctx) {
+    this.enterHeaderPart(ctx, ctx.contextDeclarationBlock());
+  }
+
+  @Override
+  public void exitHeaderNormalTemplate(HeaderNormalTemplateContext ctx) {
+    this.exitHeaderPart(ctx);
+  }
+
+  /**
+   * Opens a line that displays a part of the header, as a line at the top of the header section.
+   *
+   * @param ctx the template of the line
+   * @param contextDeclaration the context the line declares after WITH, or {@code null}
+   */
+  private void enterHeaderPart(final ParserRuleContext ctx,
+      final ContextDeclarationBlockContext contextDeclaration) {
+    this.enterTemplateLine(ctx, 0);
+    this.blockAbove = this.blockStack.blockAtLevel(-1);
+    if (contextDeclaration == null) {
+      this.declareRootLineContext();
+      this.translation.stack().push(new Variables());
+    }
+  }
+
+  /**
+   * Adds a line that displays a part of the header to the header section, as a line at its top.
+   * The part is the one named just before the template of the line.
+   *
+   * @param ctx the template of the line
+   */
+  private void exitHeaderPart(final ParserRuleContext ctx) {
+    final ParserRuleContext lines = ctx.getParent();
+    final Token name = ((TerminalNode) lines.getChild(lines.children.indexOf(ctx) - 1)).getSymbol();
+    final Context lineContext = this.translation.efxContext().pop();
+    final LinkedList<ContentTemplate> contentTemplates = new LinkedList<>();
+    while (this.translation.stack().peek() instanceof ContentTemplate) {
+      contentTemplates.addFirst(this.translation.stack().pop(ContentTemplate.class));
+    }
+    final Variables variables = this.translation.stack().pop(Variables.class);
+    assert this.translation.stack().empty() : "Stack should be empty at this point.";
+    this.blockStack.clear();
+    this.blockStack.push(this.viewTemplate.addHeaderPart(HEADER_PARTS.get(name.getType()),
+        lineContext, variables, contentTemplates));
+  }
+
+  // #endregion Header parts  -------------------------------------------------
+
   // #region Template lines  --------------------------------------------------
 
   @Override
-  public void enterTemplateLine(TemplateLineContext ctx) {
+  public void enterHeadingLine(HeadingLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), true);
+  }
+
+  @Override
+  public void exitHeadingLine(HeadingLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), this.outlineNumberOf(ctx), outlineMarkerOf(ctx));
+  }
+
+  @Override
+  public void enterBulletedLine(BulletedLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), true);
+  }
+
+  @Override
+  public void exitBulletedLine(BulletedLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0,
+        new LineMarker(FragmentKind.BULLETED, ctx.Bullet().getSymbol(), ""));
+  }
+
+  @Override
+  public void enterNormalLine(NormalLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), false);
+  }
+
+  @Override
+  public void exitNormalLine(NormalLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0, LineMarker.NONE);
+  }
+
+  @Override
+  public void enterInvokingLine(InvokingLineContext ctx) {
+    this.enterLine(ctx, ctx.indentation(), ctx.contextDeclarationBlock(), false);
+  }
+
+  @Override
+  public void exitInvokingLine(InvokingLineContext ctx) {
+    this.exitLine(ctx, ctx.indentation(), 0, LineMarker.NONE);
+  }
+
+  /**
+   * Opens a template line: a heading, a bulleted line, a normal line or a line that invokes a
+   * template.
+   *
+   * @param ctx the line
+   * @param indentation the indentation of the line, or {@code null}
+   * @param contextDeclaration the context the line declares after WITH, or {@code null}
+   * @param marked whether the line starts with a marker: an outline marker or a bullet
+   */
+  private void enterLine(final ParserRuleContext ctx, final IndentationContext indentation,
+      final ContextDeclarationBlockContext contextDeclaration, final boolean marked) {
     if (this.undeclaredTemplateSection != null) {
       this.declareTemplateOfSection();
     }
-    final int indentLevel = this.getIndentLevel(ctx.indentation());
+    final int indentLevel = this.getIndentLevel(indentation);
     final boolean atSectionTop = this.sectionLevels > 0 && indentLevel == this.sectionLevels;
-    if (atSectionTop && (!this.isFirstLineOfSection() || ctx.contextDeclarationBlock() != null
-        || ctx.OutlineNumber() != null)) {
+    if (atSectionTop && (!this.isFirstLineOfSection() || contextDeclaration != null
+        || marked)) {
       this.singleLineWithoutContext = false;
     }
     this.enterTemplateLine(ctx, indentLevel);
     this.blockAbove = this.blockStack.blockAtLevel(indentLevel - 1);
-    if (ctx.contextDeclarationBlock() == null) {
+    if (contextDeclaration == null) {
       if (atSectionTop) {
         // At the top of a template section, a line that declares no context is displayed in the
         // context the template is invoked in.
@@ -1671,10 +1880,18 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     return this.blockAbove != null ? this.blockAbove.getContext() : null;
   }
 
-  @Override
-  public void exitTemplateLine(TemplateLineContext ctx) {
+  /**
+   * Closes a template line: adds its block where its indentation places it.
+   *
+   * @param ctx the line
+   * @param indentation the indentation of the line, or {@code null}
+   * @param outlineNumber the outline number of the line, as {@link #outlineNumberOf} reads it
+   * @param marker the marker the line starts with, or {@link LineMarker#NONE}
+   */
+  private void exitLine(final ParserRuleContext ctx, final IndentationContext indentation,
+      final int outlineNumber, final LineMarker marker) {
     final Context lineContext = this.translation.efxContext().pop();
-    final int indentLevel = this.getIndentLevel(ctx.indentation());
+    final int indentLevel = this.getIndentLevel(indentation);
     final int indentChange = indentLevel - this.blockStack.currentIndentationLevel();
     // What the line displays is on the stack in order: a content template for each WHEN alternative,
     // then the one displayed otherwise.
@@ -1683,7 +1900,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       contentTemplates.addFirst(this.translation.stack().pop(ContentTemplate.class));
     }
     final Variables variables = this.translation.stack().pop(Variables.class);
-    final int outlineNumber = this.outlineNumberOf(ctx);
+    // A line with an outline marker is a heading.
+    if (marker.getTag().equals(RESERVED_TAG)) {
+      throw InvalidUsageException.tagReserved(marker.getToken(), RESERVED_TAG);
+    }
     assert this.translation.stack().empty() : "Stack should be empty at this point.";
 
     if (indentLevel > this.sectionLevels && this.hasNoLineAbove()) {
@@ -1691,16 +1911,24 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     } else if (indentChange > 1) {
       throw InvalidIndentationException.indentationLevelSkipped(ctx);
     } else if (indentChange == 1) {
-      this.blockStack.pushChild(outlineNumber, lineContext, variables, contentTemplates);
+      if (this.blockStack.peek().isInvocation()) {
+        throw InvalidUsageException.linesNestedInInvocation(ctx.getStart());
+      }
+      if (this.viewTemplate.displaysHeaderPart(this.blockStack.peek())) {
+        throw InvalidUsageException.linesNestedInHeaderPart(ctx.getStart());
+      }
+      this.blockStack.pushChild(outlineNumber, marker, lineContext, variables,
+          contentTemplates);
     } else if (indentLevel == 0) {
       // A top-level line is a new block of the current section, also when it follows a declared
       // template and its lines.
       this.blockStack.clear();
       final ContentBlock sectionRoot = this.viewTemplate.getSection(this.translatorContext.getCurrentSection()).getRoot();
-      this.blockStack.push(sectionRoot.addChild(outlineNumber, lineContext, variables,
+      this.blockStack.push(sectionRoot.addChild(outlineNumber, marker, lineContext, variables,
           contentTemplates));
     } else {
-      this.blockStack.pushSibling(outlineNumber, lineContext, variables, contentTemplates);
+      this.blockStack.pushSibling(outlineNumber, marker, lineContext, variables,
+          contentTemplates);
     }
   }
 
@@ -1766,12 +1994,34 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * @return the outline number written at the start of the line, or -1 when there is none
+   * @return the marker of its outline number that the line starts with: a number, '?', '#' or '#'
+   *         followed by a tag; or {@link LineMarker#NONE} when it starts with none
+   */
+  private static LineMarker outlineMarkerOf(HeadingLineContext ctx) {
+    if (ctx.OutlineTag() != null) {
+      return new LineMarker(FragmentKind.HEADING, ctx.OutlineTag().getSymbol(),
+          ctx.OutlineTag().getText().substring(1));
+    }
+    return Stream.of(ctx.OutlineNumber(), ctx.AutoOutlineNumber(), ctx.NoOutlineNumber())
+        .filter(Objects::nonNull).findFirst()
+        .map(node -> new LineMarker(FragmentKind.HEADING, node.getSymbol(), ""))
+        .orElse(LineMarker.NONE);
+  }
+
+  /**
+   * Reads the marker written at the start of the line, in the form {@link ContentBlock} takes the
+   * outline number: the number written, -1 for '?' (the next number among the lines at its level),
+   * and 0 for '#' or no marker (no number).
+   *
+   * @return the outline number of the line
    * @throws InvalidUsageException if the number is larger than the largest {@code int}
    */
-  private int outlineNumberOf(TemplateLineContext ctx) {
-    if (ctx.OutlineNumber() == null) {
+  private int outlineNumberOf(HeadingLineContext ctx) {
+    if (ctx.AutoOutlineNumber() != null) {
       return -1;
+    }
+    if (ctx.OutlineNumber() == null) {
+      return 0;
     }
     final String number = ctx.OutlineNumber().getText().trim();
     try {

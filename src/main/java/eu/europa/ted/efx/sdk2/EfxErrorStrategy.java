@@ -16,9 +16,11 @@ package eu.europa.ted.efx.sdk2;
 import static eu.europa.ted.efx.sdk2.EfxParser.*;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.DefaultErrorStrategy;
 import org.antlr.v4.runtime.InputMismatchException;
@@ -45,6 +47,32 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
     private static final int MOST_EXPECTED = 3;
 
     private static final String END_OF_INPUT = "end of input";
+    private static final String HEADING_INVOKES =
+            "A heading cannot invoke a template. Invoke it from a line under the heading.";
+    private static final String COLON_AS_TEXT = "Write a colon that is text as '\\:'.";
+    private static final String DISPLAY_AND_INVOKE_MIXED =
+            "A line cannot both display content and invoke a template. Use DISPLAY in all its"
+                    + " alternatives, or INVOKE in all of them.";
+    /** The tokens that name a part of the header, in the order of the header section. */
+    private static final List<Integer> HEADER_PARTS = List.of(HEADING, SUBHEADING, TITLE, COUNTRY,
+            MAIN_CLASSIFICATION, MAIN_NATURE, FORM_TYPE, NOTICE_TYPE, PUBLICATION_NUMBER, OJ_ISSUE,
+            PUBLICATION_DATE);
+
+    /** The order of the parts of the header, with their names as the lexer spells them. */
+    private static final String HEADER_PART_ORDER =
+            "The parts of the header are written in this order, each at most once, before any other"
+                    + " line: " + HEADER_PARTS.stream()
+                            .map(type -> EfxLexer.VOCABULARY.getLiteralName(type).replace("'", ""))
+                            .collect(Collectors.joining(", ")) + ".";
+    private static final String HEADER_PART_OUTSIDE_HEADER =
+            "A part of the header, such as #TITLE, can only be written in the header section.";
+
+    /** The tokens that start a section. */
+    private static final Set<Integer> SECTION_HEADERS = Set.of(MainSectionHeader,
+            SummarySectionHeader, NavigationSectionHeader, HeaderSectionHeader,
+            TemplateSectionHeaderStart);
+
+    private static final String TAG_SPELLING = "A tag after '#' is written in lower-case letters, digits and hyphens, and starts with a letter, as in #notice-info.";
 
     private static final String CONTEXT_OVERRIDE_HINT =
             "Only a context variable can stand before '::', as in "
@@ -109,28 +137,44 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             // Template structure
             Map.entry(RULE_templateFile, "template"),
             Map.entry(RULE_templateLine, "template line"),
+            Map.entry(RULE_headingLine, "template line"),
+            Map.entry(RULE_bulletedLine, "template line"),
+            Map.entry(RULE_normalLine, "template line"),
+            Map.entry(RULE_invokingLine, "template line"),
             Map.entry(RULE_templateBody, "template"),
             Map.entry(RULE_templateSection, "template section"),
             Map.entry(RULE_parametersDeclaration, "parameters declaration"),
             Map.entry(RULE_mainSectionWithHeader, "main section"),
             Map.entry(RULE_mainSection, "main section"),
             Map.entry(RULE_mainSectionLines, "main section"),
-            Map.entry(RULE_template, "template content"),
+            Map.entry(RULE_normalTemplate, "template content"),
+            Map.entry(RULE_headingTemplate, "template content"),
             Map.entry(RULE_templateFragment, "template content"),
             Map.entry(RULE_indentation, "indentation"),
             Map.entry(RULE_lineBreak, "line break"),
             Map.entry(RULE_summarySection, "summary section"),
             Map.entry(RULE_navigationSection, "navigation section"),
+            Map.entry(RULE_headerSection, "header section"),
+            Map.entry(RULE_headerSectionLines, "header section"),
+            Map.entry(RULE_headerHeadingTemplate, "header section"),
+            Map.entry(RULE_headerNormalTemplate, "header section"),
 
             // Template blocks
             Map.entry(RULE_labelBlock, "label block"),
             Map.entry(RULE_textBlock, "text"),
             Map.entry(RULE_linkBlock, "link block"),
-            Map.entry(RULE_chooseTemplate, "choose block"),
-            Map.entry(RULE_displayTemplate, "display clause"),
+            Map.entry(RULE_chooseNormalTemplate, "choose block"),
+            Map.entry(RULE_chooseHeadingTemplate, "choose block"),
+            Map.entry(RULE_chooseInvokeTemplate, "choose block"),
+            Map.entry(RULE_displayNormalTemplate, "display clause"),
+            Map.entry(RULE_displayHeadingTemplate, "display clause"),
             Map.entry(RULE_invokeTemplate, "invoke clause"),
-            Map.entry(RULE_whenBlock, "when clause"),
-            Map.entry(RULE_otherwiseBlock, "otherwise clause"),
+            Map.entry(RULE_whenNormalTemplate, "when clause"),
+            Map.entry(RULE_whenHeadingTemplate, "when clause"),
+            Map.entry(RULE_whenInvokeTemplate, "when clause"),
+            Map.entry(RULE_otherwiseNormalTemplate, "otherwise clause"),
+            Map.entry(RULE_otherwiseHeadingTemplate, "otherwise clause"),
+            Map.entry(RULE_otherwiseInvokeTemplate, "otherwise clause"),
 
             // Global declarations
             Map.entry(RULE_globalDeclaration, "global declaration"),
@@ -153,7 +197,6 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(RULE_inClause, "in clause"),
             Map.entry(RULE_noticeTypeList, "notice type list"),
             Map.entry(RULE_noticeTypeRange, "notice type range"),
-            Map.entry(RULE_noticeType, "notice type"),
 
             // API declarations
             Map.entry(RULE_apiEndpointDeclaration, "API endpoint declaration"),
@@ -170,11 +213,15 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(Token.EOF, END_OF_INPUT),
 
             // Lines and indentation
-            Map.entry(EfxLexer.CRLF, "end of line"),
+            Map.entry(EfxLexer.EndOfLine, "end of line"),
             Map.entry(EfxLexer.Tabs, "tabs"),
             Map.entry(EfxLexer.Spaces, "spaces"),
             Map.entry(EfxLexer.MixedIndent, "tabs and spaces"),
             Map.entry(EfxLexer.OutlineNumber, "an outline number"),
+            Map.entry(EfxLexer.AutoOutlineNumber, "'?'"),
+            Map.entry(EfxLexer.NoOutlineNumber, "'#'"),
+            Map.entry(EfxLexer.OutlineTag, "a tag"),
+            Map.entry(EfxLexer.Bullet, "'*'"),
 
             // Headers and directives
             Map.entry(EfxLexer.TemplateSectionHeaderStart, "a template section header"),
@@ -182,6 +229,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.MainSectionHeader, "a main section header"),
             Map.entry(EfxLexer.SummarySectionHeader, "a summary section header"),
             Map.entry(EfxLexer.NavigationSectionHeader, "a navigation section header"),
+            Map.entry(EfxLexer.HeaderSectionHeader, "a header section header"),
             Map.entry(EfxLexer.StageHeaderStart, "a stage header"),
             Map.entry(EfxLexer.StageIdentifier, "a stage identifier"),
             Map.entry(EfxLexer.StageHeaderEnd, "'---'"),
@@ -189,22 +237,21 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.IncludePath, "a path in double quotes"),
 
             // Keywords
-            Map.entry(EfxLexer.Let, "'LET'"),
-            Map.entry(EfxLexer.Endpoint, "'ENDPOINT'"),
-            Map.entry(EfxLexer.With, "'WITH'"),
-            Map.entry(EfxLexer.When, "'WHEN'"),
-            Map.entry(EfxLexer.Otherwise, "'OTHERWISE'"),
-            Map.entry(EfxLexer.Display, "'DISPLAY'"),
-            Map.entry(EfxLexer.Invoke, "'INVOKE'"),
-            Map.entry(EfxLexer.Parameters, "'PARAMETERS'"),
-            Map.entry(EfxLexer.Index, "'INDEX'"),
-            Map.entry(EfxLexer.By, "'BY'"),
-            Map.entry(EfxLexer.Assert, "'ASSERT'"),
-            Map.entry(EfxLexer.Report, "'REPORT'"),
-            Map.entry(EfxLexer.OtherwiseAssert, "'OTHERWISE ASSERT'"),
-            Map.entry(EfxLexer.OtherwiseReport, "'OTHERWISE REPORT'"),
-            Map.entry(EfxLexer.Compute, "'COMPUTE'"),
-            Map.entry(EfxLexer.Select, "'SELECT'"),
+            Map.entry(EfxLexer.LET, "'LET'"),
+            Map.entry(EfxLexer.ENDPOINT, "'ENDPOINT'"),
+            Map.entry(EfxLexer.WITH, "'WITH'"),
+            Map.entry(EfxLexer.WHEN, "'WHEN'"),
+            Map.entry(EfxLexer.OTHERWISE, "'OTHERWISE'"),
+            Map.entry(EfxLexer.DISPLAY, "'DISPLAY'"),
+            Map.entry(EfxLexer.INVOKE, "'INVOKE'"),
+            Map.entry(EfxLexer.INDEX, "'INDEX'"),
+            Map.entry(EfxLexer.BY, "'BY'"),
+            Map.entry(EfxLexer.ASSERT, "'ASSERT'"),
+            Map.entry(EfxLexer.REPORT, "'REPORT'"),
+            Map.entry(EfxLexer.OTHERWISE_ASSERT, "'OTHERWISE ASSERT'"),
+            Map.entry(EfxLexer.OTHERWISE_REPORT, "'OTHERWISE REPORT'"),
+            Map.entry(EfxLexer.COMPUTE, "'COMPUTE'"),
+            Map.entry(EfxLexer.SELECT, "'SELECT'"),
 
             // Template text and blocks
             Map.entry(EfxLexer.FreeText, "text"),
@@ -233,10 +280,12 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.VariablePrefix, "'$'"),
             Map.entry(EfxLexer.AtPrefix, "'@'"),
             Map.entry(EfxLexer.HashPrefix, "'#'"),
+            Map.entry(EfxLexer.FunctionPrefix, "'?'"),
 
             // Literals and operators
             Map.entry(EfxLexer.StringLiteral, "a text literal"),
             Map.entry(EfxLexer.IntegerLiteral, "an integer"),
+            Map.entry(EfxLexer.NoticeSubtype, "a notice subtype"),
             Map.entry(EfxLexer.DecimalLiteral, "a decimal number"),
             Map.entry(EfxLexer.DateLiteral, "a date"),
             Map.entry(EfxLexer.TimeLiteral, "a time"),
@@ -276,7 +325,10 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
         final Token start = e.getStartToken();
         final String found = start.getType() == Token.EOF ? END_OF_INPUT
                 : quoted(recognizer.getTokenStream().getText(start, e.getOffendingToken()));
-        recognizer.notifyErrorListeners(start, message(found, recognizer, ""), e);
+        // The name of a part of the header can follow the indentation that starts the text.
+        final String hint = headerPartHintFor(recognizer, start);
+        recognizer.notifyErrorListeners(start, message(found, recognizer, "")
+                + (hint.isEmpty() ? headerPartHintFor(recognizer, e.getOffendingToken()) : hint), e);
     }
 
     @Override
@@ -310,6 +362,8 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
     }
 
     /**
+     * Gives a hint for the name of a part of the header where the parser cannot read it (see
+     * {@link #headerPartHintFor(Parser, Token)}).
      * Gives a hint for {@code ::} written right after an expression, as in {@code ND-1::BT-1}, which
      * is a context override that the grammar no longer takes. Elsewhere, as in a context declaration
      * or after the type of a parameter, {@code ::} is a mistake of another kind, so it gets no hint.
@@ -317,6 +371,14 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
      * @return the hint, after a space, or nothing
      */
     private static String hintFor(final Parser recognizer, final Token found) {
+        final String headerPartHint = headerPartHintFor(recognizer, found);
+        if (!headerPartHint.isEmpty()) {
+            return headerPartHint;
+        }
+        final String templateLineHint = templateLineHintFor(recognizer, found);
+        if (!templateLineHint.isEmpty()) {
+            return templateLineHint;
+        }
         if (found.getType() == HashPrefix) {
             return inAnExpression(recognizer) ? codelistHintFor(recognizer.getTokenStream(), found)
                     : "";
@@ -333,6 +395,100 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             }
         }
         return "";
+    }
+
+    /**
+     * Gives a hint for a template line that breaks the rules of a line that invokes a template: a
+     * heading that invokes one, or a line whose alternatives both display content and invoke a
+     * template. The template is displayed in the place of the line that invokes it, so that line is
+     * neither a heading nor a line with content of its own.
+     *
+     * @return the hint, after a space, or nothing
+     */
+    private static String templateLineHintFor(final Parser recognizer, final Token found) {
+        final RuleContext context = recognizer.getContext();
+        // A template line, or the lines of a header section.
+        ParserRuleContext line = null;
+        for (RuleContext above = context; above != null && line == null; above = above.parent) {
+            if (isTemplateLine(above) || above instanceof HeaderSectionLinesContext) {
+                line = (ParserRuleContext) above;
+            }
+        }
+        if (line == null) {
+            return "";
+        }
+        final boolean invoke = found.getType() == INVOKE;
+        final boolean marked = line instanceof HeadingLineContext;
+        // Only where a template could be invoked or displayed: an INVOKE where the line or a display
+        // clause is read, or a DISPLAY where an invoke clause is read. An error inside a condition,
+        // an argument list or a template keeps its own message.
+        final boolean readingDisplay = context instanceof DisplayNormalTemplateContext
+                || context instanceof DisplayHeadingTemplateContext
+                || context instanceof OtherwiseNormalTemplateContext
+                || context instanceof OtherwiseHeadingTemplateContext
+                || context instanceof ChooseNormalTemplateContext
+                || context instanceof ChooseHeadingTemplateContext;
+        if (invoke && marked && (readingDisplay || isTemplateLine(context))) {
+            return " " + HEADING_INVOKES;
+        }
+        // A colon where a template is read, or right after one: a colon that is text must be escaped.
+        // A colon in a condition, a context declaration or an argument list keeps its own message.
+        final RuleContext last = context == line && line.getChildCount() > 0
+                && line.getChild(line.getChildCount() - 1) instanceof RuleContext
+                        ? (RuleContext) line.getChild(line.getChildCount() - 1)
+                        : null;
+        if (found.getType() == Colon && (readsTemplate(context) || readsTemplate(last)
+                || last instanceof HeaderHeadingTemplateContext
+                || last instanceof HeaderNormalTemplateContext)) {
+            return " " + COLON_AS_TEXT;
+        }
+        final boolean readingInvoke = context instanceof InvokeTemplateContext
+                || context instanceof OtherwiseInvokeTemplateContext
+                || context instanceof ChooseInvokeTemplateContext;
+        // After OTHERWISE, DISPLAY may be left out, and the lexer reads "OTHERWISE DISPLAY" as a
+        // single token: anything but INVOKE after OTHERWISE is a displaying alternative.
+        final int before = tokenBefore(recognizer.getTokenStream(), found.getTokenIndex());
+        final Token previous = before >= 0 ? recognizer.getTokenStream().get(before) : null;
+        final boolean display = found.getType() == DISPLAY || previous != null
+                && (previous.getType() == DISPLAY || previous.getType() == OTHERWISE && !invoke);
+        // No line of the header section, and no bulleted line, can invoke a template, so the advice is
+        // not given for them.
+        if (isTemplateLine(line) && !(line instanceof BulletedLineContext)
+                && !inHeaderSection(recognizer.getTokenStream(), found.getTokenIndex())
+                && (invoke && readingDisplay || display && readingInvoke)) {
+            return " " + DISPLAY_AND_INVOKE_MIXED;
+        }
+        return "";
+    }
+
+    /**
+     * @return whether the context is a template line: a heading, a bulleted line, a normal line or a
+     *         line that invokes a template, or the rule that reads one of them
+     */
+    private static boolean isTemplateLine(final RuleContext context) {
+        return context instanceof TemplateLineContext
+                || context instanceof HeadingLineContext
+                || context instanceof BulletedLineContext
+                || context instanceof NormalLineContext
+                || context instanceof InvokingLineContext;
+    }
+
+    /**
+     * @return whether the context is a normal or heading template, a fragment of one, or a clause that
+     *         displays one
+     */
+    private static boolean readsTemplate(final RuleContext context) {
+        return context instanceof NormalTemplateContext
+                || context instanceof HeadingTemplateContext
+                || context instanceof TemplateFragmentContext
+                || context instanceof DisplayNormalTemplateContext
+                || context instanceof DisplayHeadingTemplateContext
+                || context instanceof WhenNormalTemplateContext
+                || context instanceof WhenHeadingTemplateContext
+                || context instanceof OtherwiseNormalTemplateContext
+                || context instanceof OtherwiseHeadingTemplateContext
+                || context instanceof ChooseNormalTemplateContext
+                || context instanceof ChooseHeadingTemplateContext;
     }
 
     /**
@@ -364,6 +520,34 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             }
         }
         return "";
+    }
+
+    /**
+     * Gives a hint for the name of a part of the header where the parser cannot read it: in the
+     * header section, the order of the parts; elsewhere, that a part belongs to that section.
+     *
+     * @return the hint, after a space, or nothing when the token is not the name of a part
+     */
+    private static String headerPartHintFor(final Parser recognizer, final Token found) {
+        if (!HEADER_PARTS.contains(found.getType())) {
+            return "";
+        }
+        return " " + (inHeaderSection(recognizer.getTokenStream(), found.getTokenIndex())
+                ? HEADER_PART_ORDER
+                : HEADER_PART_OUTSIDE_HEADER);
+    }
+
+    /**
+     * @return whether the token at the given index comes after the header of a header section, and
+     *         no other section has started since
+     */
+    private static boolean inHeaderSection(final TokenStream tokens, final int index) {
+        for (int i = index - 1; i >= 0; i--) {
+            if (SECTION_HEADERS.contains(tokens.get(i).getType())) {
+                return tokens.get(i).getType() == HeaderSectionHeader;
+            }
+        }
+        return false;
     }
 
     /**
@@ -498,9 +682,20 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
      * @param stop the character the lexer stopped at, or {@link IntStream#EOF} at the end of the
      *        input
      * @param mode the mode of the lexer, as {@link EfxLexer#INCLUDE_PATH}
+     * @param previousTokenType the type of the token the lexer read last, as
+     *        {@link EfxLexer#NoOutlineNumber}, so that an error right after the '#' of a template
+     *        line is reported as a tag that is not written as one, at the first character after
+     *        the '#'
      * @return the message of the lexer's error
      */
-    static String unreadable(final String read, final int stop, final int mode) {
+    static String unreadable(final String read, final int stop, final int mode,
+            final int previousTokenType) {
+        final int first = read.isEmpty() ? stop : read.codePointAt(0);
+        if (previousTokenType == EfxLexer.NoOutlineNumber && first != IntStream.EOF
+                && first != '\n' && first != '\r') {
+            return "Syntax error: unexpected " + nameOfCharacter(first, false) + " after '#'. "
+                    + TAG_SPELLING;
+        }
         return "Syntax error: unexpected " + nameOfCharacter(stop, read.isEmpty())
                 + placeOf(read, mode) + ".";
     }

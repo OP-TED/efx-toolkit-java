@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,6 +58,10 @@ import eu.europa.ted.efx.interfaces.IncludedFileResolver;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
 import eu.europa.ted.efx.mock.DependencyFactoryMock;
 import eu.europa.ted.efx.model.DecimalFormat;
+import eu.europa.ted.efx.model.rules.Behaviour;
+import eu.europa.ted.efx.model.rules.RuleSet;
+import eu.europa.ted.efx.model.rules.ValidationRule;
+import eu.europa.ted.efx.model.rules.ValidationStage;
 import eu.europa.ted.eforms.sdk.schematron.SchematronGenerator;
 
 /**
@@ -570,19 +575,22 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testInClause_CommentsInTheList_AreIgnored() {
+    assertEquals(translateIn("1, 2"), translateIn("1, // the first\n    2 // the second\n"));
+  }
+
+  @Test
   void testInClause_RangeWrittenWithoutSpaces_IsARange() {
-    // The lexer reads E1-E2 as a single name
+    // The lexer reads each notice subtype as one token, so a dash always separates two of them
     assertEquals(translateIn("E1, E2"), translateIn("E1-E2"));
     assertEquals(translateIn("E1, E2"), translateIn("E1 - E2"));
   }
 
   @Test
-  void testInClause_NameWithTwoDashes_ThrowsInvalidToken() {
-    InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+  void testInClause_RangeOfThree_IsSyntaxError() {
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateIn("1, E1-E2-X01"));
-    assertEquals(InvalidUsageException.ErrorCode.INVALID_NOTICE_SUBTYPE_TOKEN,
-        exception.getErrorCode());
-    assertEquals("line 6:25 Invalid notice subtype token 'E1-E2-X01'. Expected format: 'X' or 'X-Y'.",
+    assertEquals("line 6:30 Syntax error: unexpected '-' in rule; expected ';' or 'SCOPE'.",
         exception.getMessage());
   }
 
@@ -614,7 +622,37 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testInClause_ListThatIsNotRead_AddsNoSubtype() throws InstantiationException {
-    assertEquals(translateInAfterOneSyntaxError("1-"), translateInAfterOneSyntaxError(")"));
+    assertEquals(translateInAfterOneSyntaxError("1-"), translateInAfterOneSyntaxError(","));
+    assertEquals(translateInAfterOneSyntaxError("2-*"), translateInAfterOneSyntaxError(","));
+  }
+
+  // Behind a listener that does not throw, a missing semicolon before OTHERWISE leaves a rule set
+  // that the parser could not read; the translator reports the error and does not fail.
+
+  @Test
+  void testInClause_MissingSemicolonBeforeAFallbackRule_IsReported() throws InstantiationException {
+    assertOneSyntaxError(lines("WITH BT-00-Text", "    WHEN TRUE ASSERT TRUE",
+        "    AS ERROR R-X3F-N8W", "    FOR BT-00-Text IN 1", "    OTHERWISE ASSERT FALSE",
+        "    AS ERROR R-X3F-N8X", "    FOR BT-00-Text IN 1;", "WITH ND-Root", "    ASSERT TRUE",
+        "    AS ERROR R-X3F-N8Y", "    FOR BT-00-Text IN 1;"));
+  }
+
+  /**
+   * Translates the given rule sets, in which one rule lacks its semicolon, behind a listener that
+   * does not throw, and checks that only one syntax error is reported.
+   */
+  private void assertOneSyntaxError(final String ruleSets) throws InstantiationException {
+    final List<String> syntaxErrors = new ArrayList<>();
+    final EfxRulesTranslatorV2 lenient = translatorWith(new BaseErrorListener() {
+      @Override
+      public void syntaxError(final Recognizer<?, ?> recognizer, final Object offendingSymbol,
+          final int line, final int column, final String message,
+          final RecognitionException exception) {
+        syntaxErrors.add(message);
+      }
+    });
+    lenient.translateRules(lines("---- STAGE 1a ----", "", ruleSets));
+    assertEquals(1, syntaxErrors.size(), syntaxErrors.toString());
   }
 
   private String ruleIn(final String list) {
@@ -1577,4 +1615,346 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
   }
 
   //#endregion API call tests
+
+  //#region Behaviour tests
+
+  // A behaviour is written after ASSERT or OTHERWISE ASSERT, in the place of an expression. It is
+  // translated to the test of the expression that it stands for. So each of the two tests below
+  // translates the same rules twice: written with behaviours (input.efx), and written with these
+  // expressions (expressions.efx). Both must give the expected output.
+
+  @Test
+  void testBehaviours_GiveTheTestOfTheirExpressions() throws IOException {
+    assertSameOutputAsExpressions("testBehaviours_GiveTheTestOfTheirExpressions");
+  }
+
+  @Test
+  void testBehaviours_Changeability() throws IOException {
+    assertSameOutputAsExpressions("testBehaviours_Changeability");
+  }
+
+  private void assertSameOutputAsExpressions(String testName) throws IOException {
+    Map<String, String> withBehaviours = translator.translateRules(readInput(testName));
+    Map<String, String> withExpressions =
+        translator.translateRules(readExpected(testName, "expressions.efx"));
+
+    assertEquals(5, withBehaviours.size(), "Should generate exactly 5 files");
+    assertAllOutputs(testName, withBehaviours);
+    assertEquals(withExpressions, withBehaviours,
+        "The rules written with behaviours and with expressions should give the same output");
+  }
+
+  @Test
+  void testBehaviours_AreKeptOnTheRules() throws InstantiationException {
+    String rules = lines(
+        "---- STAGE 1a ----",
+        "",
+        "WITH ND-Root",
+        "    ASSERT IS NOT EMPTY AS ERROR R-KND-001 FOR BT-00-Text IN 1;",
+        "    ASSERT IS NOT PRESENT AS ERROR R-KND-002 FOR BT-00-Text IN 1;",
+        "    ASSERT NOT REPEATED AS ERROR R-KND-003 FOR BT-00-Repeatable-Text IN 1;",
+        "    ASSERT NOT MODIFIED VIA BT-00-Text == 'a' AS ERROR R-KND-004 FOR BT-00-Text IN 1;",
+        "    ASSERT NOT ADDED VIA count(BT-00-Repeatable-Text) < 3",
+        "        AS ERROR R-KND-005 FOR BT-00-Repeatable-Text IN 1;",
+        "    ASSERT NOT REMOVED VIA count(BT-00-Repeatable-Text) > 0",
+        "        AS ERROR R-KND-006 FOR BT-00-Repeatable-Text IN 1;",
+        "    ASSERT OCCURS >= 2 AS ERROR R-KND-007 FOR BT-00-Repeatable-Text IN 1;",
+        "    ASSERT OCCURS BETWEEN 2 AND 5 AS ERROR R-KND-008 FOR BT-00-Repeatable-Text IN 1;",
+        "    ASSERT LENGTH <= 100 AS ERROR R-KND-009 FOR BT-00-Text IN 1;",
+        "    ASSERT LENGTH BETWEEN 2 AND 100 AS ERROR R-KND-010 FOR BT-00-Text IN 1;",
+        "    ASSERT VALUE >= -1.5 AS ERROR R-KND-011 FOR BT-00-Number IN 1;",
+        "    ASSERT VALUE BETWEEN 0 AND 9999 AS ERROR R-KND-012 FOR BT-00-Number IN 1;",
+        "    ASSERT IN [...accessibility] AS ERROR R-KND-013 FOR BT-00-Code IN 1;",
+        "    ASSERT LIKE '^[0-9]+$' AS ERROR R-KND-014 FOR BT-00-Text IN 1;",
+        "    ASSERT BT-00-Text is present AS ERROR R-KND-015 FOR BT-00-Text IN 1;",
+        // A quote written with a backslash is kept as the quote. The other escapes stay.
+        "    ASSERT LIKE '^O\\'Neil \\\"x\\\" \\\\ [0-9]{2}\\.$'",
+        "        AS ERROR R-KND-016 FOR BT-00-Text IN 1;",
+        "    ASSERT LIKE \"^a\\\"b'c$\" AS ERROR R-KND-017 FOR BT-00-Text IN 1;",
+        "    ASSERT VALUE <= 12.5 AS ERROR R-KND-018 FOR BT-00-Number IN 1;",
+        "    ASSERT VALUE BETWEEN -100.25 AND 9999.99 AS ERROR R-KND-019 FOR BT-00-Number IN 1;",
+        "",
+        "WITH ND-SubNode",
+        "    WHEN BT-00-Indicator == TRUE",
+        "        ASSERT BT-01-SubNode-Text is present",
+        "        AS ERROR R-KND-020 FOR BT-01-SubNode-Text IN 1;",
+        "    OTHERWISE ASSERT IS NOT PRESENT",
+        "        AS ERROR R-KND-021 FOR BT-01-SubNode-Text IN 1;");
+
+    Map<String, String> behaviours = new LinkedHashMap<>();
+    EfxRulesTranslatorV2 translatorOfRules = new EfxRulesTranslatorV2(
+        plan -> {
+          for (ValidationStage stage : plan.getStages()) {
+            for (RuleSet ruleSet : stage.getRuleSets()) {
+              ruleSet.forEach(rule -> behaviours.put(rule.getId(), describe(rule.getBehaviour())));
+              ValidationRule fallback = ruleSet.getFallbackRule();
+              if (fallback != null) {
+                behaviours.put(fallback.getId(), describe(fallback.getBehaviour()));
+              }
+            }
+          }
+          return Map.of();
+        },
+        DependencyFactoryMock.INSTANCE.createSymbolResolver(SDK_VERSION, ""),
+        DependencyFactoryMock.INSTANCE.createScriptGenerator(SDK_VERSION, "",
+            new EfxTranslatorOptions("udf", DecimalFormat.EFX_DEFAULT)),
+        ThrowingErrorListener.INSTANCE);
+    translatorOfRules.translateRules(rules);
+
+    Map<String, String> expected = new LinkedHashMap<>();
+    expected.put("R-KND-001", "MANDATORY");
+    expected.put("R-KND-002", "FORBIDDEN");
+    expected.put("R-KND-003", "NOT_REPEATED");
+    expected.put("R-KND-004", "NOT_MODIFIED");
+    expected.put("R-KND-005", "NOT_ADDED");
+    expected.put("R-KND-006", "NOT_REMOVED");
+    expected.put("R-KND-007", "LIMIT_COUNT >= 2");
+    expected.put("R-KND-008", "LIMIT_COUNT from 2 to 5");
+    expected.put("R-KND-009", "LIMIT_SIZE <= 100");
+    expected.put("R-KND-010", "LIMIT_SIZE from 2 to 100");
+    expected.put("R-KND-011", "LIMIT_RANGE >= -1.5");
+    expected.put("R-KND-012", "LIMIT_RANGE from 0 to 9999");
+    expected.put("R-KND-013", "LIMIT_VALUES accessibility");
+    expected.put("R-KND-014", "MATCH_PATTERN ^[0-9]+$");
+    expected.put("R-KND-015", "no behaviour");
+    expected.put("R-KND-016", "MATCH_PATTERN ^O'Neil \"x\" \\\\ [0-9]{2}\\.$");
+    expected.put("R-KND-017", "MATCH_PATTERN ^a\"b'c$");
+    expected.put("R-KND-018", "LIMIT_RANGE <= 12.5");
+    expected.put("R-KND-019", "LIMIT_RANGE from -100.25 to 9999.99");
+    expected.put("R-KND-020", "no behaviour");
+    expected.put("R-KND-021", "FORBIDDEN");
+    assertEquals(expected, behaviours);
+  }
+
+  /**
+   * Describes the behaviour that a rule keeps: its kind and the arguments that the author wrote.
+   */
+  private static String describe(Behaviour behaviour) {
+    if (behaviour == null) {
+      return "no behaviour";
+    }
+    String kind = behaviour.getKind().name();
+    if (behaviour.getComparison() != null) {
+      return kind + " " + behaviour.getComparison() + " " + behaviour.getNumber();
+    }
+    if (behaviour.getLowerBound() != null) {
+      return kind + " from " + behaviour.getLowerBound() + " to " + behaviour.getUpperBound();
+    }
+    if (behaviour.getCodelist() != null) {
+      return kind + " " + behaviour.getCodelist();
+    }
+    if (behaviour.getPattern() != null) {
+      return kind + " " + behaviour.getPattern();
+    }
+    return kind;
+  }
+
+  @Test
+  void testBehaviour_AfterReport_IsSyntaxError() {
+    assertBehaviourSyntaxError("    REPORT IS NOT EMPTY",
+        "line 4:11 Syntax error: unexpected 'IS' in expression.");
+  }
+
+  @Test
+  void testBehaviour_ChangeabilityWithoutVia_IsSyntaxError() {
+    assertBehaviourSyntaxError("    ASSERT NOT MODIFIED",
+        "line 5:4 Syntax error: unexpected 'AS' in assert clause; expected 'VIA'.");
+  }
+
+  @Test
+  void testBehaviour_CombinedWithAnExpression_IsSyntaxError() {
+    assertBehaviourSyntaxError("    ASSERT IS NOT EMPTY and BT-00-Number > 0",
+        "line 4:24 Syntax error: unexpected 'and' in as clause; expected 'AS'.");
+  }
+
+  private void assertBehaviourSyntaxError(String clause, String expectedMessage) {
+    String rules = lines(
+        "---- STAGE 1a ----",
+        "",
+        "WITH ND-Root",
+        clause,
+        "    AS ERROR R-K7P-M2Q",
+        "    FOR BT-00-Text IN 1;");
+    ParseCancellationException exception = assertThrows(ParseCancellationException.class,
+        () -> translator.translateRules(rules));
+    assertEquals(expectedMessage, exception.getMessage());
+  }
+
+  @Test
+  void testBehaviour_ViaThatIsNotACondition_Throws() {
+    String rules = lines(
+        "---- STAGE 1a ----",
+        "",
+        "WITH ND-Root",
+        "    ASSERT NOT MODIFIED VIA BT-00-Number",
+        "    AS ERROR R-K7P-M2Q",
+        "    FOR BT-00-Text IN 1;");
+    TypeMismatchException exception = assertThrows(TypeMismatchException.class,
+        () -> translator.translateRules(rules));
+    assertEquals("line 4:28 Type mismatch. Clause 'ASSERT' cannot take 'number'."
+        + " Its condition must be 'indicator'.", exception.getMessage());
+  }
+
+  // No check of the target is made for a behaviour: it is valid where the expression that it
+  // stands for is valid, and the error of that expression is reported at the behaviour.
+
+  @Test
+  void testBehaviour_ThatItsTargetDoesNotFit_GivesTheErrorOfItsExpression() {
+    String rules = lines(
+        "---- STAGE 1a ----",
+        "",
+        "WITH ND-Root",
+        "    ASSERT LENGTH <= 100",
+        "    AS ERROR R-K7P-M2Q",
+        "    FOR BT-00-StartDate IN 1;");
+    TypeMismatchException exception = assertThrows(TypeMismatchException.class,
+        () -> translator.translateRules(rules));
+    assertEquals("line 4:11 Type mismatch. Function 'string-length' cannot take 'date'."
+        + " Its argument must be 'text'.", exception.getMessage());
+  }
+
+  // The one check of its own: the lower bound of BETWEEN is written first (TEDEFO-5394).
+
+  @Test
+  void testBehaviour_OccursBetweenWithReversedBounds_Throws() {
+    assertBoundsNotInOrder("    ASSERT OCCURS BETWEEN 5 AND 1", "BT-00-Repeatable-Text",
+        "line 4:18 The lower bound 5 of BETWEEN is greater than its upper bound 1, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+  }
+
+  @Test
+  void testBehaviour_LengthBetweenWithReversedBounds_Throws() {
+    assertBoundsNotInOrder("    ASSERT LENGTH BETWEEN 9 AND 2", "BT-00-Text",
+        "line 4:18 The lower bound 9 of BETWEEN is greater than its upper bound 2, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+  }
+
+  @Test
+  void testBehaviour_ValueBetweenWithReversedBounds_Throws() {
+    assertBoundsNotInOrder("    ASSERT VALUE BETWEEN 9999 AND 0", "BT-00-Number",
+        "line 4:17 The lower bound 9999 of BETWEEN is greater than its upper bound 0, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+  }
+
+  @Test
+  void testBehaviour_ValueBetweenWithReversedDecimalAndNegativeBounds_Throws() {
+    assertBoundsNotInOrder("    ASSERT VALUE BETWEEN 0.5 AND -5", "BT-00-Number",
+        "line 4:17 The lower bound 0.5 of BETWEEN is greater than its upper bound -5, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+    assertBoundsNotInOrder("    ASSERT VALUE BETWEEN -1 AND -2.5", "BT-00-Number",
+        "line 4:17 The lower bound -1 of BETWEEN is greater than its upper bound -2.5, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+  }
+
+  /**
+   * The bounds are compared as numbers, however they are written: without a digit before the
+   * decimal point, with a space after the minus sign, or with leading zeros.
+   */
+  @Test
+  void testBehaviour_BetweenBoundsAreComparedAsNumbers() {
+    assertBoundsNotInOrder("    ASSERT VALUE BETWEEN .5 AND - 5", "BT-00-Number",
+        "line 4:17 The lower bound .5 of BETWEEN is greater than its upper bound -5, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+    assertBoundsNotInOrder("    ASSERT OCCURS BETWEEN 010 AND 9", "BT-00-Repeatable-Text",
+        "line 4:18 The lower bound 010 of BETWEEN is greater than its upper bound 9, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+    assertTestOf("    ASSERT OCCURS BETWEEN 002 AND 2", "BT-00-Repeatable-Text",
+        "count(PathNode/RepeatableTextField/normalize-space(text())) &gt;= 002"
+            + " and count(PathNode/RepeatableTextField/normalize-space(text())) &lt;= 2");
+  }
+
+  /** The error of the bounds is reported also when the target does not fit the behaviour. */
+  @Test
+  void testBehaviour_BetweenWithReversedBounds_IsReportedBeforeTheErrorOfTheTarget() {
+    assertBoundsNotInOrder("    ASSERT LENGTH BETWEEN 9 AND 2", "BT-00-Number",
+        "line 4:18 The lower bound 9 of BETWEEN is greater than its upper bound 2, so this"
+            + " semantic assertion can never be satisfied. Write the lower bound first.");
+  }
+
+  private void assertBoundsNotInOrder(String clause, String target, String expectedMessage) {
+    InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translator.translateRules(ruleWith(clause, target)));
+    assertEquals(expectedMessage, exception.getMessage());
+    assertEquals(InvalidUsageException.ErrorCode.BETWEEN_BOUNDS_NOT_IN_ORDER,
+        exception.getErrorCode());
+  }
+
+  @Test
+  void testBehaviour_BetweenWithEqualBounds_IsAllowed() {
+    assertTestOf("    ASSERT OCCURS BETWEEN 2 AND 2", "BT-00-Repeatable-Text",
+        "count(PathNode/RepeatableTextField/normalize-space(text())) &gt;= 2"
+            + " and count(PathNode/RepeatableTextField/normalize-space(text())) &lt;= 2");
+    assertTestOf("    ASSERT LENGTH BETWEEN 3 AND 3", "BT-00-Text",
+        "string-length(PathNode/TextField/normalize-space(text())) &gt;= 3"
+            + " and string-length(PathNode/TextField/normalize-space(text())) &lt;= 3");
+    assertTestOf("    ASSERT VALUE BETWEEN -1.5 AND -1.5", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= -1.5 and PathNode/NumberField/number() &lt;= -1.5");
+    // The same number written in two ways
+    assertTestOf("    ASSERT VALUE BETWEEN 1.0 AND 1", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= 1.0 and PathNode/NumberField/number() &lt;= 1");
+  }
+
+  @Test
+  void testBehaviour_BetweenWithOrderedBounds_TranslatesAsBefore() {
+    assertTestOf("    ASSERT OCCURS BETWEEN 1 AND 5", "BT-00-Repeatable-Text",
+        "count(PathNode/RepeatableTextField/normalize-space(text())) &gt;= 1"
+            + " and count(PathNode/RepeatableTextField/normalize-space(text())) &lt;= 5");
+    assertTestOf("    ASSERT LENGTH BETWEEN 2 AND 9", "BT-00-Text",
+        "string-length(PathNode/TextField/normalize-space(text())) &gt;= 2"
+            + " and string-length(PathNode/TextField/normalize-space(text())) &lt;= 9");
+    assertTestOf("    ASSERT VALUE BETWEEN -5 AND 0.5", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= -5 and PathNode/NumberField/number() &lt;= 0.5");
+  }
+
+  // A number after VALUE can have any number of digits before its decimal point (TEDEFO-5395).
+
+  @Test
+  void testBehaviour_ValueWithSeveralDigitsBeforeTheDecimalPoint() {
+    assertTestOf("    ASSERT VALUE >= 12.5", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= 12.5");
+    assertTestOf("    ASSERT VALUE BETWEEN 0 AND 9999.99", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= 0 and PathNode/NumberField/number() &lt;= 9999.99");
+    assertTestOf("    ASSERT VALUE BETWEEN -100.25 AND -12.5", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= -100.25"
+            + " and PathNode/NumberField/number() &lt;= -12.5");
+  }
+
+  /** As numbers, 100.5 is greater than 12.25; as texts it would come first. */
+  @Test
+  void testBehaviour_ValueBetweenWithSeveralDigitsBeforeTheDecimalPoint_ChecksTheOrder() {
+    assertBoundsNotInOrder("    ASSERT VALUE BETWEEN 100.5 AND 12.25", "BT-00-Number",
+        "line 4:17 The lower bound 100.5 of BETWEEN is greater than its upper bound 12.25, so"
+            + " this semantic assertion can never be satisfied. Write the lower bound first.");
+    assertTestOf("    ASSERT VALUE BETWEEN 12.25 AND 100.5", "BT-00-Number",
+        "PathNode/NumberField/number() &gt;= 12.25"
+            + " and PathNode/NumberField/number() &lt;= 100.5");
+  }
+
+  /** OCCURS and LENGTH count, so they take whole numbers only, as before. */
+  @Test
+  void testBehaviour_OccursOrLengthWithADecimalNumber_IsSyntaxError() {
+    assertBehaviourSyntaxError("    ASSERT LENGTH <= 12.5",
+        "line 4:21 Syntax error: unexpected '12.5' in assert clause; expected an integer.");
+    assertBehaviourSyntaxError("    ASSERT OCCURS BETWEEN 1 AND 12.5",
+        "line 4:32 Syntax error: unexpected '12.5' in assert clause; expected an integer.");
+  }
+
+  private void assertTestOf(String clause, String target, String expectedTest) {
+    Map<String, String> output = translator.translateRules(ruleWith(clause, target));
+    assertTrue(output.get("static/validation-stage-1a-1.sch").contains(
+        "test=\"" + expectedTest + "\""), () -> "Expected the test " + expectedTest + " in "
+            + output.get("static/validation-stage-1a-1.sch"));
+  }
+
+  private String ruleWith(String clause, String target) {
+    return lines(
+        "---- STAGE 1a ----",
+        "",
+        "WITH ND-Root",
+        clause,
+        "    AS ERROR R-K7P-M2Q",
+        "    FOR " + target + " IN 1;");
+  }
+
+  //#endregion Behaviour tests
 }
