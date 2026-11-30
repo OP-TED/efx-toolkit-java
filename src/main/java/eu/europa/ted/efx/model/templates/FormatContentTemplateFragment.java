@@ -18,14 +18,20 @@ import eu.europa.ted.efx.interfaces.TranslatorContext;
 import eu.europa.ted.efx.model.expressions.Expression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.sequence.StringSequenceExpression;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 /**
  * A value displayed by an expression block, as described by the formattedExpressionBlock rule of the
- * grammar: the formatted value, followed by its unit when it has one.
+ * grammar: the formatted value, followed by its unit when it has one. The field type of the value is
+ * given to the markup generator with it.
  */
 public class FormatContentTemplateFragment extends ContentTemplateFragment {
 
   private final Expression value;
+
+  // The type of the field whose value is displayed, or for any other value the field type named like
+  // its EFX type.
+  private final FieldTypes fieldType;
 
   // The space that separates the unit from the value, the label key of the unit, and the quantity that
   // selects its plural form. They are empty when the value has no unit, or its unit is hidden. An absent
@@ -34,13 +40,16 @@ public class FormatContentTemplateFragment extends ContentTemplateFragment {
   private final StringSequenceExpression unitKey;
   private final NumericExpression quantity;
 
-  public FormatContentTemplateFragment(final Expression value) {
-    this(value, StringSequenceExpression.empty(), StringSequenceExpression.empty(), NumericExpression.empty());
+  public FormatContentTemplateFragment(final Expression value, final FieldTypes fieldType) {
+    this(value, fieldType, StringSequenceExpression.empty(), StringSequenceExpression.empty(),
+        NumericExpression.empty());
   }
 
-  public FormatContentTemplateFragment(final Expression value, final StringSequenceExpression unitSeparator,
-      final StringSequenceExpression unitKey, final NumericExpression quantity) {
+  public FormatContentTemplateFragment(final Expression value, final FieldTypes fieldType,
+      final StringSequenceExpression unitSeparator, final StringSequenceExpression unitKey,
+      final NumericExpression quantity) {
     this.value = value;
+    this.fieldType = fieldType;
     this.unitSeparator = unitSeparator;
     this.unitKey = unitKey;
     this.quantity = quantity;
@@ -48,12 +57,12 @@ public class FormatContentTemplateFragment extends ContentTemplateFragment {
 
   @Override
   public Markup render(MarkupGenerator markupGenerator, TranslatorContext translatorContext) {
-    Markup markup = markupGenerator.renderVariableExpression(this.value, translatorContext);
+    Markup markup = markupGenerator.renderVariableExpression(this.value, this.fieldType, translatorContext);
     if (this.unitKey.isEmpty()) {
       return markup;
     }
     return markup
-        .join(markupGenerator.renderVariableExpression(this.unitSeparator, translatorContext))
+        .join(markupGenerator.renderVariableExpression(this.unitSeparator, FieldTypes.TEXT, translatorContext))
         .join(markupGenerator.renderLabelFromExpression(this.unitKey, this.quantity, translatorContext));
   }
 }
