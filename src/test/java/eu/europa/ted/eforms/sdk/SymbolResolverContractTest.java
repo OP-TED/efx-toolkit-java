@@ -479,6 +479,17 @@ public abstract class SymbolResolverContractTest {
     assertEquals("../Number", path.getScript());
   }
 
+  @Test
+  @DisplayName("Multilingual field relative to itself returns ScalarPath")
+  protected void fieldToField_multilingualFieldItself_shouldReturnScalarPath() {
+    // Inside its own context the multilingual field is the one element being tested
+    PathExpression path = resolver.getRelativePathOfField("BT-00-Text-Multilingual", "BT-00-Text-Multilingual");
+
+    assertTrue(path instanceof ScalarPath,
+        "Multilingual field relative to itself should return ScalarPath, got: " + path.getClass().getSimpleName());
+    assertEquals(".", path.getScript());
+  }
+
   // Basic lookups
 
   @Test
@@ -555,37 +566,47 @@ public abstract class SymbolResolverContractTest {
     assertEquals("/*/PathNode/CodeField", path.getScript());
   }
 
-  // Alias resolution
-
   @Test
-  @DisplayName("getFieldIdFromAlias returns field ID for valid alias")
-  protected void getFieldIdFromAlias_validAlias_returnsFieldId() {
-    String fieldId = resolver.getFieldIdFromAlias("textField");
-    assertEquals("BT-00-Text", fieldId, "Should return field ID for alias 'textField'");
-    assertEquals("text", resolver.getTypeOfField("textField"));
-    assertEquals("/*/PathNode/TextField", resolver.getAbsolutePathOfField("textField").getScript());
+  @DisplayName("getAttributeFieldIdOfField returns the attribute field of the supplementary component")
+  protected void getAttributeFieldIdOfField_amountField_returnsItsCurrencyField() {
+    assertEquals("BT-00-Amount-Currency", resolver.getAttributeFieldIdOfField("BT-00-Amount"));
   }
 
   @Test
-  @DisplayName("getNodeIdFromAlias returns node ID for valid alias")
-  protected void getNodeIdFromAlias_validAlias_returnsNodeId() {
-    String nodeId = resolver.getNodeIdFromAlias("Root");
-    assertEquals("ND-Root", nodeId, "Should return node ID for alias 'Root'");
-    assertEquals("/*", resolver.getAbsolutePathOfNode("Root").getScript());
+  @DisplayName("getAttributeFieldIdOfField throws for a field without an attribute field")
+  protected void getAttributeFieldIdOfField_fieldWithoutAttributeField_throws() {
+    assertThrows(SymbolResolutionException.class,
+        () -> resolver.getAttributeFieldIdOfField("BT-00-Text"));
   }
 
   @Test
-  @DisplayName("getNodeIdFromAlias returns null for unknown alias")
-  protected void getNodeIdFromAlias_unknownAlias_returnsNull() {
-    assertNull(resolver.getNodeIdFromAlias("nonexistent-alias"),
-        "Unknown alias should return null");
+  @DisplayName("getAttributeFieldCodelistIdFromDataType returns the root codelist of the supplementary component")
+  protected void getAttributeFieldCodelistIdFromDataType_duration_returnsTimeperiod() {
+    assertEquals("timeperiod", resolver.getAttributeFieldCodelistIdFromDataType("duration"));
   }
 
   @Test
-  @DisplayName("getFieldIdFromAlias returns null for unknown alias")
-  protected void getFieldIdFromAlias_unknownAlias_returnsNull() {
-    assertNull(resolver.getFieldIdFromAlias("nonexistent-alias"),
-        "Unknown alias should return null to enable fallback");
+  @DisplayName("getAttributeFieldCodelistIdFromDataType returns null for a data type without supplementary component")
+  protected void getAttributeFieldCodelistIdFromDataType_text_returnsNull() {
+    assertNull(resolver.getAttributeFieldCodelistIdFromDataType("text"));
+  }
+
+  @Test
+  @DisplayName("getAttributeFieldCodelistIdFromDataType returns null for a supplementary component without codes")
+  protected void getAttributeFieldCodelistIdFromDataType_code_returnsNull() {
+    assertNull(resolver.getAttributeFieldCodelistIdFromDataType("code"));
+  }
+
+  @Test
+  @DisplayName("getFieldIdOfAttributeField returns the identifier of the field that holds the attribute")
+  protected void getFieldIdOfAttributeField_attributeField_returnsItsFieldId() {
+    assertEquals("BT-00-Duration", resolver.getFieldIdOfAttributeField("BT-00-Duration-Unit"));
+  }
+
+  @Test
+  @DisplayName("getFieldIdOfAttributeField returns null for a field that is not an attribute of another field")
+  protected void getFieldIdOfAttributeField_otherField_returnsNull() {
+    assertNull(resolver.getFieldIdOfAttributeField("BT-00-Duration"));
   }
 
   // Root and notice subtypes

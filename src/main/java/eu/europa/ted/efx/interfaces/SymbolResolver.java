@@ -27,6 +27,16 @@ import eu.europa.ted.efx.model.expressions.PathExpression;
  * {@link SymbolResolver} is to provide further information on these referenced entities by looking
  * them up in a symbol dictionary (or repository). This symbol repository is typically the eForms
  * SDK itself.
+ *
+ * <p>Every class of the paths a resolver returns, the toolkit's own or a subclass of them, must have
+ * a public constructor that takes the path's script alone. The translators and their script
+ * generator build expressions of the class of a path with that constructor, around the scripts
+ * they compose.</p>
+ *
+ * <p>A resolver raises a new exception for each error. The translators write the position of an
+ * error in the EFX source into the exception (see
+ * {@link eu.europa.ted.efx.exceptions.EfxCompilationException}), so an exception raised again would
+ * give the position of the first error.</p>
  */
 public interface SymbolResolver {
 
@@ -168,6 +178,26 @@ public interface SymbolResolver {
   public String getAttributeNameFromAttributeField(final String fieldId);
 
   /**
+   * Gets the identifier of the attribute field of the given field: the field that holds the
+   * supplementary component of its value, as the data type of the field defines it. The
+   * supplementary component is the attribute that completes the value, such as the currency of an
+   * amount.
+   *
+   * @param fieldId The identifier of the field to look for.
+   * @return The identifier of the attribute field.
+   */
+  public String getAttributeFieldIdOfField(final String fieldId);
+
+  /**
+   * Gets the identifier of the field that holds the given attribute field.
+   *
+   * @param fieldId The identifier of the attribute field.
+   * @return The identifier of the field that the attribute belongs to, or null if the given field is
+   *         not an attribute of another field.
+   */
+  public String getFieldIdOfAttributeField(final String fieldId);
+
+  /**
    * Gets the absolute path of the given field, without the attribute part.
    * This method is meant to be used with fields that point to an @attribute.
    * If the given field does not point to an @attribute then this method returns
@@ -194,30 +224,6 @@ public interface SymbolResolver {
    * @return List of notice subtypes
    */
   public List<SdkNoticeSubtype> getAllNoticeSubtypes();
-
-  /**
-   * Resolves a field alias to its canonical field identifier.
-   *
-   * Returns null if the alias is not recognized as a field alias. This allows callers to implement
-   * fallback logic (e.g., trying {@link #getNodeIdFromAlias} next). The translator throws
-   * {@code SymbolResolutionException.unknownAlias()} only when both field and node lookups fail.
-   *
-   * @param alias The alias to resolve.
-   * @return The canonical field ID, or null if the alias is not a known field alias.
-   */
-  public String getFieldIdFromAlias(final String alias);
-
-  /**
-   * Resolves a node alias to its canonical node identifier.
-   *
-   * Returns null if the alias is not recognized as a node alias. This allows callers to implement
-   * fallback logic. The translator throws {@code SymbolResolutionException.unknownAlias()} only
-   * when both field and node lookups fail.
-   *
-   * @param alias The alias to resolve.
-   * @return The canonical node ID, or null if the alias is not a known node alias.
-   */
-  public String getNodeIdFromAlias(final String alias);
 
   /**
    * Determines if a field reference would return multiple values when evaluated from a given
@@ -291,4 +297,17 @@ public interface SymbolResolver {
    * @return The masking value as a string.
    */
   public String getPrivacyMask(final String fieldId);
+
+  /**
+   * Gets the identifier of the root code list of the supplementary component that the given data
+   * type defines, such as "timeperiod" for "duration". The attribute field of a field of that data
+   * type takes its codes from this code list, or from a code list tailored from it.
+   *
+   * This information is typically retrieved directly from the eForms SDK.
+   *
+   * @param dataTypeId The name of the data type, as returned by {@link #getTypeOfField}.
+   * @return The identifier of the code list, or null if the data type defines no supplementary
+   *         component or if its supplementary component does not hold codes.
+   */
+  public String getAttributeFieldCodelistIdFromDataType(final String dataTypeId);
 }

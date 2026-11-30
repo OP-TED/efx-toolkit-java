@@ -3,7 +3,7 @@
 
   <groupId>eu.europa.ted.eforms</groupId>
   <artifactId>efx-toolkit-java</artifactId>
-  <version>2.0.0-alpha.9</version>
+  <version>2.0.0-alpha.10</version>
   <packaging>jar</packaging>
 
   <name>EFX Toolkit for Java</name>
@@ -38,17 +38,19 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.build.outputTimestamp>2026-09-17T10:29:14Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-11-30T03:44:03Z</project.build.outputTimestamp>
 
-    <maven.compiler.source>11</maven.compiler.source>
-    <maven.compiler.target>11</maven.compiler.target>
+    <maven.compiler.release>21</maven.compiler.release>
 
     <sdk.antlr4.dir>${project.build.directory}/eforms-sdk/antlr4</sdk.antlr4.dir>
 
+    <!-- Tests tagged "corpus" are opt-in: mvn test -Dgroups=corpus -DexcludedGroups= -->
+    <excludedGroups>corpus</excludedGroups>
+
     <!-- Versions - eForms -->
-    <version.eforms-sdk-1>1.16.0-beta.3</version.eforms-sdk-1>
-    <version.eforms-sdk-2>2.0.0-alpha.4</version.eforms-sdk-2>
-    <version.eforms-core>1.9.1</version.eforms-core>
+    <version.eforms-sdk-1>1.16.0</version.eforms-sdk-1>
+    <version.eforms-sdk-2>2.0.0-alpha.6</version.eforms-sdk-2>
+    <version.eforms-core>2.0.0-alpha.1</version.eforms-core>
 
     <!-- Versions - Third-party libraries -->
     <version.antlr4>4.13.1</version.antlr4>
@@ -63,13 +65,14 @@
 
     <!-- Versions - Plugins -->
     <version.build-helper.plugin>3.3.0</version.build-helper.plugin>
+    <version.compiler.plugin>3.13.0</version.compiler.plugin>
     <version.dependency.plugin>3.3.0</version.dependency.plugin>
     <version.install.plugin>2.5.2</version.install.plugin>
     <version.jacoco.plugin>0.8.12</version.jacoco.plugin>
     <version.jar.plugin>3.2.0</version.jar.plugin>
     <version.javadoc.plugin>3.4.0</version.javadoc.plugin>
     <version.pgp.plugin>1.5</version.pgp.plugin>
-    <version.central-publishing.plugin>0.8.0</version.central-publishing.plugin>
+    <version.central-publishing.plugin>0.12.0</version.central-publishing.plugin>
     <version.source.plugin>3.2.1</version.source.plugin>
     <version.surefire.plugin>3.2.5</version.surefire.plugin>
   </properties>
@@ -81,6 +84,11 @@
         <groupId>eu.europa.ted.eforms</groupId>
         <artifactId>eforms-core-java</artifactId>
         <version>${version.eforms-core}</version>
+      </dependency>
+      <dependency>
+        <groupId>eu.europa.ted.eforms</groupId>
+        <artifactId>eforms-sdk</artifactId>
+        <version>${version.eforms-sdk-2}</version>
       </dependency>
 
       <dependency>
@@ -141,6 +149,11 @@
     <dependency>
       <groupId>eu.europa.ted.eforms</groupId>
       <artifactId>eforms-core-java</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>eu.europa.ted.eforms</groupId>
+      <artifactId>eforms-sdk</artifactId>
+      <scope>test</scope>
     </dependency>
 
     <dependency>
@@ -207,6 +220,10 @@
   <build>
     <pluginManagement>
       <plugins>
+        <plugin>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>${version.compiler.plugin}</version>
+        </plugin>
         <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${version.surefire.plugin}</version>
@@ -325,6 +342,7 @@
             </goals>
             <configuration>
               <sourceDirectory>${sdk.antlr4.dir}</sourceDirectory>
+              <visitor>true</visitor>
             </configuration>
           </execution>
           <execution>

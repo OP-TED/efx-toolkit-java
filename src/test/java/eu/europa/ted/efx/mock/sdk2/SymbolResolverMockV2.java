@@ -47,17 +47,15 @@ public class SymbolResolverMockV2 extends SdkSymbolResolver {
   private void loadTestData() throws InstantiationException {
     // Load nodes and fields using SDK repositories
     this.nodeById = new SdkNodeRepository(SDK_VERSION, JSON_PATH);
-    this.nodeByAlias = indexNodesByAlias();
 
     this.fieldById = new SdkFieldRepository(SDK_VERSION, JSON_PATH, this.nodeById);
-    this.fieldByAlias = indexFieldsByAlias();
 
     // Mock codelists
     this.codelistById = createMockCodelists();
 
     this.noticeTypesById = createMockNoticeTypes();
 
-    this.dataTypeById = SdkDataTypeRepository.createDefault();
+    this.dataTypeById = new SdkDataTypeRepository();
   }
 
   private static Entry<String, SdkCodelist> buildCodelistMock(final String codelistId,
@@ -72,7 +70,11 @@ public class SymbolResolverMockV2 extends SdkSymbolResolver {
         buildCodelistMock("authority-activity", Optional.of("main-activity")),
         buildCodelistMock("main-activity", Optional.empty()),
         buildCodelistMock("legal-basis-1", Optional.empty()),
-        buildCodelistMock("indicator", Optional.empty())));
+        buildCodelistMock("indicator", Optional.empty()),
+        buildCodelistMock("currency", Optional.empty()),
+        buildCodelistMock("measurement-unit", Optional.empty()),
+        buildCodelistMock("duration-unit", Optional.of("timeperiod")),
+        buildCodelistMock("timeperiod", Optional.empty())));
   }
 
   private Map<String, SdkNoticeSubtype> createMockNoticeTypes() {

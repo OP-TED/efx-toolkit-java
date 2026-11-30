@@ -1,9 +1,10 @@
 package eu.europa.ted.efx.model.templates;
 
+import java.util.List;
 import java.util.Stack;
 
 import eu.europa.ted.efx.model.Context;
-import eu.europa.ted.efx.model.variables.Variables;
+import eu.europa.ted.efx.model.identifiers.Variables;
 
 public class ContentBlockStack extends Stack<ContentBlock> {
 
@@ -14,18 +15,26 @@ public class ContentBlockStack extends Stack<ContentBlock> {
    * @param number         the outline number of the child block.
    * @param context        the context of the child block.
    * @param variables      the variables of the child block.
-   * @param conditionals   the conditionals of the child block.
-   * @param defaultContent the content of the child block.
+   * @param contentTemplates what the child block displays.
    */
   public void pushChild(final int number, final Context context, final Variables variables,
-      final Conditionals conditionals,
-      final Markup defaultContent) {
-    this.push(this.peek().addChild(number, context, variables, conditionals, defaultContent));
+      final List<ContentTemplate> contentTemplates) {
+    this.push(this.peek().addChild(number, context, variables, contentTemplates));
   }
 
-  public void pushChild(final int number, final Context context, final Variables variables,
-      final TemplateDefinition template) {
-    this.push(this.peek().addChild(number, context, variables, template));
+  /**
+   * Adds a new child block to the top of the stack, started by the given marker.
+   *
+   * @param number         the outline number of the child block.
+   * @param marker         the marker the child block starts with.
+   * @param context        the context of the child block.
+   * @param variables      the variables of the child block.
+   * @param contentTemplates what the child block displays.
+   */
+  public void pushChild(final int number, final LineMarker marker,
+      final Context context, final Variables variables,
+      final List<ContentTemplate> contentTemplates) {
+    this.push(this.peek().addChild(number, marker, context, variables, contentTemplates));
   }
 
   /**
@@ -35,17 +44,25 @@ public class ContentBlockStack extends Stack<ContentBlock> {
    * @param number the outline number of the sibling block.
    * @param context the context of the sibling block.
    * @param variables the variables of the sibling block.
-   * @param conditionals the conditionals of the sibling block.
-   * @param defaultContent the content of the sibling block.
+   * @param contentTemplates what the sibling block displays.
    */
-  public void pushSibling(final int number, Context context, final Variables variables, final Conditionals conditionals,
-      final Markup defaultContent) {
-    this.push(this.pop().addSibling(number, context, variables, conditionals, defaultContent));
+  public void pushSibling(final int number, Context context, final Variables variables,
+      final List<ContentTemplate> contentTemplates) {
+    this.push(this.pop().addSibling(number, context, variables, contentTemplates));
   }
 
-  public void pushSibling(final int number, Context context, final Variables variables,
-      final TemplateDefinition template) {
-    this.push(this.pop().addSibling(number, context, variables, template));
+  /**
+   * Replaces the block at the top of the stack by a new sibling block, started by the given marker.
+   *
+   * @param number the outline number of the sibling block.
+   * @param marker the marker the sibling block starts with.
+   * @param context the context of the sibling block.
+   * @param variables the variables of the sibling block.
+   * @param contentTemplates what the sibling block displays.
+   */
+  public void pushSibling(final int number, final LineMarker marker,
+      Context context, final Variables variables, final List<ContentTemplate> contentTemplates) {
+    this.push(this.pop().addSibling(number, marker, context, variables, contentTemplates));
   }
 
   /**
