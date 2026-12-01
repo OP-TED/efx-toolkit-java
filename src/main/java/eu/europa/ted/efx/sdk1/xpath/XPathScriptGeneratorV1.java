@@ -57,6 +57,7 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
         return Expression.from(reference, BooleanExpression.class);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeFieldReferenceWithAxis(final PathExpression fieldReference,
         final String axis) {
@@ -117,12 +118,14 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
         return super.getTextInPreferredLanguage(fieldReference);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeExternalReference(StringExpression externalReference) {
         return new NodePath(
             "fn:doc(concat($urlPrefix, " + externalReference.getScript() + "))");
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeFieldInExternalReference(PathExpression externalReference,
         PathExpression fieldReference) {

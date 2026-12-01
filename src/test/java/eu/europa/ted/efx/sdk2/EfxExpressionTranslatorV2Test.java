@@ -669,7 +669,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testDurationComparison_UsingDayTimeDurationLiterals_AsciiDigitsWhateverTheDefaultLocale() {
     Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
     try {
-      Locale.setDefault(Locale.Category.FORMAT, new Locale("ar", "EG"));
+      Locale.setDefault(Locale.Category.FORMAT, Locale.of("ar", "EG"));
       testExpressionTranslationWithContext(
           "boolean(for $__T in (current-date()) return ($__T + xs:dayTimeDuration('P21D') > $__T + xs:dayTimeDuration('P7D')))",
           "BT-00-Text", "P3W > P7D");

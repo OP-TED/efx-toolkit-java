@@ -29,6 +29,7 @@ public class ExpressionContentTemplateFragment extends ContentTemplateFragment {
     this.expression = expression;
   }
 
+  @SuppressWarnings("removal")
   @Override
   public Markup render(MarkupGenerator markupGenerator, TranslatorContext translatorContext) {
     return markupGenerator.renderVariableExpression(this.expression, translatorContext);

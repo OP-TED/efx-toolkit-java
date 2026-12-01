@@ -1,5 +1,6 @@
 package eu.europa.ted.efx.component;
 
+import eu.europa.ted.eforms.sdk.SdkVersion;
 import eu.europa.ted.eforms.sdk.component.SdkComponentFactory;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.efx.interfaces.EfxExpressionTranslator;
@@ -33,7 +34,7 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
     SymbolResolver symbolResolver = factory.createSymbolResolver(sdkVersion, qualifier);
     ScriptGenerator scriptGenerator = factory.createScriptGenerator(sdkVersion, qualifier, options);
 
-    return EfxTranslatorFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_EXPRESSION_TRANSLATOR, qualifier, EfxExpressionTranslator.class,
         symbolResolver, scriptGenerator, factory.createErrorListener());
   }
@@ -51,7 +52,7 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
     SymbolResolver symbolResolver = factory.createSymbolResolver(sdkVersion, qualifier);
     ScriptGenerator scriptGenerator = factory.createScriptGenerator(sdkVersion, qualifier, options);
 
-    return EfxTranslatorFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_TEMPLATE_TRANSLATOR, qualifier, EfxTemplateTranslator.class,
         markupGenerator, symbolResolver, scriptGenerator, factory.createErrorListener());
   }
@@ -69,7 +70,7 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
     SymbolResolver symbolResolver = factory.createSymbolResolver(sdkVersion, qualifier);
     ScriptGenerator scriptGenerator = factory.createScriptGenerator(sdkVersion, qualifier, options);
 
-    return EfxTranslatorFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_RULES_TRANSLATOR, qualifier, EfxRulesTranslator.class,
         validatorGenerator, symbolResolver, scriptGenerator, factory.createErrorListener());
   }
@@ -85,7 +86,7 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
 
     SymbolResolver symbolResolver = factory.createSymbolResolver(sdkVersion, qualifier);
 
-    return EfxTranslatorFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_COMPUTE_DEPENDENCY_EXTRACTOR, qualifier, EfxComputeDependencyExtractor.class,
         symbolResolver, factory.createErrorListener());
   }
@@ -101,7 +102,7 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
 
     SymbolResolver symbolResolver = factory.createSymbolResolver(sdkVersion, qualifier);
 
-    return EfxTranslatorFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_VALIDATION_DEPENDENCY_EXTRACTOR, qualifier, EfxValidationDependencyExtractor.class,
         symbolResolver, factory.createErrorListener());
   }

@@ -299,7 +299,7 @@ class IncludeProcessorTest {
   void testLineMap_WritesAsciiDigitsWhateverTheDefaultLocale() {
     Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
     try {
-      Locale.setDefault(Locale.Category.FORMAT, new Locale("ar", "EG"));
+      Locale.setDefault(Locale.Category.FORMAT, Locale.of("ar", "EG"));
       assertEquals("line 12:16", new LineMap().positionOf(12, 16));
     } finally {
       Locale.setDefault(Locale.Category.FORMAT, formatLocale);

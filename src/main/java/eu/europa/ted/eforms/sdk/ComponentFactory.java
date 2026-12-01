@@ -95,7 +95,8 @@ public class ComponentFactory extends SdkComponentFactory {
     }
 
     // Create new instance (this can throw InstantiationException)
-    SymbolResolver newInstance = ComponentFactory.INSTANCE.getComponentImpl(sdkVersion,
+    SymbolResolver newInstance =
+        ComponentFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.SYMBOL_RESOLVER, qualifier, SymbolResolver.class, sdkVersion, sdkRootPath);
 
     // Store and return
@@ -110,7 +111,7 @@ public class ComponentFactory extends SdkComponentFactory {
 
   public static MarkupGenerator getMarkupGenerator(final String sdkVersion, final String qualifier,
       TranslatorOptions options) throws InstantiationException {
-    return ComponentFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return ComponentFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.MARKUP_GENERATOR, qualifier, MarkupGenerator.class, options);
   }
 
@@ -121,7 +122,7 @@ public class ComponentFactory extends SdkComponentFactory {
 
   public static ValidatorGenerator getValidatorGenerator(final String sdkVersion,
       final String qualifier, TranslatorOptions options) throws InstantiationException {
-    return ComponentFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return ComponentFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.VALIDATOR_GENERATOR, qualifier, ValidatorGenerator.class,
         options);
   }
@@ -133,7 +134,7 @@ public class ComponentFactory extends SdkComponentFactory {
 
   public static ScriptGenerator getScriptGenerator(final String sdkVersion, final String qualifier,
       TranslatorOptions options) throws InstantiationException {
-    return ComponentFactory.INSTANCE.getComponentImpl(sdkVersion,
+    return ComponentFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.SCRIPT_GENERATOR, qualifier, ScriptGenerator.class, options);
   }
 }
