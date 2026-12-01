@@ -48,7 +48,7 @@
     <excludedGroups>corpus</excludedGroups>
 
     <!-- Versions - eForms -->
-    <version.eforms-sdk-1>1.16.0-SNAPSHOT</version.eforms-sdk-1>
+    <version.eforms-sdk-1>1.17.0-SNAPSHOT</version.eforms-sdk-1>
     <version.eforms-sdk-2>2.0.0-SNAPSHOT</version.eforms-sdk-2>
     <version.eforms-core>2.0.0-SNAPSHOT</version.eforms-core>
 
