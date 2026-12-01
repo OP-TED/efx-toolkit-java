@@ -1,3 +1,15 @@
+# Changes since 2.0.0-alpha.10
+
+These changes are on the `develop` branch and will be part of the next pre-release.
+
+## Improvements
+
+- **SDK 2 is read from its `fields/fwd` folder**: the nodes, fields and data types of an SDK 2 now come from `fields/fwd`, no longer from `fields/fields.json`. An SDK 1 is read as before.
+
+## What you need to change
+
+- This version requires the next pre-release of the eForms Core Library.
+
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
 _The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._

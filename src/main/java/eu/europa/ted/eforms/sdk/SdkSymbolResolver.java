@@ -25,12 +25,10 @@ import eu.europa.ted.eforms.sdk.entity.SdkDataType;
 import eu.europa.ted.eforms.sdk.entity.SdkField;
 import eu.europa.ted.eforms.sdk.entity.SdkNode;
 import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
-import eu.europa.ted.eforms.sdk.repository.SdkCodelistRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkDataTypeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkFieldRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkNodeRepository;
-import eu.europa.ted.eforms.sdk.repository.SdkNoticeTypeRepository;
-import eu.europa.ted.eforms.sdk.resource.SdkResourceLoader;
+import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
 
 /**
  * A {@link XPathSymbolResolver} that loads its SDK metadata from an SDK directory on the
@@ -72,22 +70,17 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
 
   protected void loadMapData(final String sdkVersion, final Path sdkRootPath)
       throws InstantiationException {
-    Path jsonPath = SdkResourceLoader.getResourceAsPath(sdkVersion,
-        SdkConstants.SdkResource.FIELDS_JSON, sdkRootPath);
-    Path codelistsPath = SdkResourceLoader.getResourceAsPath(sdkVersion,
-        SdkConstants.SdkResource.CODELISTS, sdkRootPath);
-    Path noticeTypesPath = SdkResourceLoader.getResourceAsPath(sdkVersion,
-        SdkConstants.SdkResource.NOTICE_TYPES_JSON, sdkRootPath);
-
     // Load nodes first (fields depend on nodes for parent wiring)
-    this.nodeById = new SdkNodeRepository(sdkVersion, jsonPath);
+    this.nodeById = SdkRepositoryFactory.getSdkNodeRepository(sdkVersion, sdkRootPath);
 
     // Load fields with parent node wiring
-    this.fieldById = new SdkFieldRepository(sdkVersion, jsonPath, this.nodeById);
+    this.fieldById =
+        SdkRepositoryFactory.getSdkFieldRepository(sdkVersion, sdkRootPath, this.nodeById);
 
-    this.codelistById = new SdkCodelistRepository(sdkVersion, codelistsPath);
-    this.noticeTypesById = new SdkNoticeTypeRepository(sdkVersion, noticeTypesPath);
-    this.dataTypeById = new SdkDataTypeRepository();
+    this.codelistById = SdkRepositoryFactory.getSdkCodelistRepository(sdkVersion, sdkRootPath);
+    this.noticeTypesById =
+        SdkRepositoryFactory.getSdkNoticeTypeRepository(sdkVersion, sdkRootPath);
+    this.dataTypeById = SdkRepositoryFactory.getSdkDataTypeRepository(sdkVersion, sdkRootPath);
   }
 
   @Override
