@@ -70,17 +70,19 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
 
   protected void loadMapData(final String sdkVersion, final Path sdkRootPath)
       throws InstantiationException {
+    final SdkVersion version = new SdkVersion(sdkVersion);
+
     // Load nodes first (fields depend on nodes for parent wiring)
-    this.nodeById = SdkRepositoryFactory.getSdkNodeRepository(sdkVersion, sdkRootPath);
+    this.nodeById = SdkRepositoryFactory.getSdkNodeRepository(version, sdkRootPath);
 
     // Load fields with parent node wiring
     this.fieldById =
-        SdkRepositoryFactory.getSdkFieldRepository(sdkVersion, sdkRootPath, this.nodeById);
+        SdkRepositoryFactory.getSdkFieldRepository(version, sdkRootPath, this.nodeById);
 
-    this.codelistById = SdkRepositoryFactory.getSdkCodelistRepository(sdkVersion, sdkRootPath);
+    this.codelistById = SdkRepositoryFactory.getSdkCodelistRepository(version, sdkRootPath);
     this.noticeTypesById =
-        SdkRepositoryFactory.getSdkNoticeTypeRepository(sdkVersion, sdkRootPath);
-    this.dataTypeById = SdkRepositoryFactory.getSdkDataTypeRepository(sdkVersion, sdkRootPath);
+        SdkRepositoryFactory.getSdkNoticeTypeRepository(version, sdkRootPath);
+    this.dataTypeById = SdkRepositoryFactory.getSdkDataTypeRepository(version, sdkRootPath);
   }
 
   @Override
