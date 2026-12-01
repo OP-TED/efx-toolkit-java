@@ -653,13 +653,13 @@ public abstract class SymbolResolverContractTest {
     final String fieldId = "BT-00-Text-In-Repeatable-Node";
 
     assertAll(
-        () -> assertEquals("BT-195(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-195-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.PRIVACY_CODE_FIELD)),
-        () -> assertEquals("BT-198(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-198-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.PUBLICATION_DATE_FIELD)),
-        () -> assertEquals("BT-197(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-197-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.JUSTIFICATION_CODE_FIELD)),
-        () -> assertEquals("BT-196(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-196-notice",
             resolver.getPrivacySettingOfField(fieldId,
                 PrivacySetting.JUSTIFICATION_DESCRIPTION_FIELD)));
   }

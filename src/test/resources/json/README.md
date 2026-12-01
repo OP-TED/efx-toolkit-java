@@ -102,7 +102,7 @@ Privacy node: `ND-PrivacyInRepeatableNode2` (parent: `ND-RepeatableNode`)
 
 ## Files
 
-- `sdk2-fields.json` - Field and node definitions with XPath expressions
+- `2.0/fields/fwd/nodes.json` and `2.0/fields/fwd/fields.json` - Node and field definitions with XPath expressions, in the fwd format of SDK 2
 
 ## Test Scenarios Enabled
 

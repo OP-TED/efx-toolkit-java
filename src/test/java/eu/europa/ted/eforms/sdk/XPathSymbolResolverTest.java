@@ -38,13 +38,18 @@ import eu.europa.ted.eforms.sdk.entity.v2.SdkFieldV2;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkNodeV2;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkNoticeSubtypeV2;
 import eu.europa.ted.eforms.sdk.repository.SdkDataTypeRepository;
+import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 
 /** Runs the shared contract with freshly loaded, unwired entities. */
 class XPathSymbolResolverTest extends SymbolResolverContractTest {
 
-  private static final Path FIXTURE_JSON =
-      Path.of("src", "test", "resources", "json", "sdk2-fields.json");
+  private static final SdkVersion SDK_VERSION = new SdkVersion("2.0");
+
+  private static final Path SDK_ROOT = Path.of("src", "test", "resources", "json");
+
+  private static final Path FIXTURE_FWD =
+      SDK_ROOT.resolve(Path.of(SDK_VERSION.toString(), "fields", "fwd"));
 
   // Shared with the hook tests without inheriting the contract test lifecycle.
   static class MapBackedSymbolResolver extends XPathSymbolResolver {
@@ -52,7 +57,11 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
     private final Map<String, SdkNode> nodes = new LinkedHashMap<>();
     private final Map<String, SdkCodelist> codelists = new LinkedHashMap<>();
     private final List<SdkNoticeSubtype> noticeSubtypes = new ArrayList<>();
-    private final SdkDataTypeRepository dataTypes = new SdkDataTypeRepository();
+    private final SdkDataTypeRepository dataTypes;
+
+    MapBackedSymbolResolver() throws InstantiationException {
+      this.dataTypes = SdkRepositoryFactory.getSdkDataTypeRepository(SDK_VERSION, SDK_ROOT);
+    }
 
     void addNode(String id, String parentId, String xpathAbsolute, boolean repeatable) {
       this.nodes.put(id, new SdkNodeV1(id, parentId, xpathAbsolute, xpathAbsolute, repeatable));
@@ -70,13 +79,15 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
     }
 
     void loadFixture() throws IOException {
-      final JsonNode json = new ObjectMapper().readTree(FIXTURE_JSON.toFile());
+      final ObjectMapper mapper = new ObjectMapper();
+      final JsonNode nodesJson = mapper.readTree(FIXTURE_FWD.resolve("nodes.json").toFile());
+      final JsonNode fieldsJson = mapper.readTree(FIXTURE_FWD.resolve("fields.json").toFile());
 
-      StreamSupport.stream(json.get("xmlStructure").spliterator(), false)
+      StreamSupport.stream(nodesJson.get("nodes").spliterator(), false)
           .map(SdkNodeV2::new)
           .forEach(node -> this.nodes.put(node.getId(), node));
 
-      StreamSupport.stream(json.get("fields").spliterator(), false)
+      StreamSupport.stream(fieldsJson.get("fields").spliterator(), false)
           .map(SdkFieldV2::new)
           .forEach(field -> this.fields.put(field.getId(), field));
 
@@ -87,6 +98,15 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
           attributeFields.add(this.fields.get(attributeFieldId));
         }
         field.setAttributeFields(attributeFields);
+      }
+
+      // Give each field that can be withheld the disclosure fields of the notice, as the SDK 2
+      // field repository does.
+      for (SdkField field : this.fields.values()) {
+        if (field.getPrivacyCode() != null) {
+          field.setDisclosureControlFields(new SdkField.PrivacySettings("BT-195-notice",
+              "BT-197-notice", "BT-196-notice", "BT-198-notice"));
+        }
       }
     }
 
@@ -131,11 +151,12 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
   }
 
   @Override
-  protected SymbolResolver createResolver() throws IOException {
+  protected SymbolResolver createResolver() throws IOException, InstantiationException {
     return newFixtureResolver();
   }
 
-  static MapBackedSymbolResolver newFixtureResolver() throws IOException {
+  static MapBackedSymbolResolver newFixtureResolver()
+      throws IOException, InstantiationException {
     MapBackedSymbolResolver loaded = new MapBackedSymbolResolver();
     loaded.loadFixture();
     // Supply the same codelists and notice subtypes as SymbolResolverMockV2, using new entities.

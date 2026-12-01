@@ -1,0 +1,137 @@
+{
+  "nodes": [
+    {
+      "id": "ND-Root",
+      "parentId": null,
+      "xpathAbsolute": "/*",
+      "xpathRelative": "/*",
+      "repeatable": false
+    },
+    {
+      "id": "ND-SubNode",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/SubNode",
+      "xpathRelative": "SubNode",
+      "repeatable": false
+    },
+    {
+      "id": "ND-SubSubNode",
+      "parentId": "ND-SubNode",
+      "xpathAbsolute": "/*/SubNode/SubSubNode",
+      "xpathRelative": "SubSubNode",
+      "repeatable": false
+    },
+    {
+      "id": "ND-SubSubNode2",
+      "parentId": "ND-SubNode",
+      "xpathAbsolute": "/*/SubNode/SubSubNode2",
+      "xpathRelative": "SubSubNode2",
+      "repeatable": false
+    },
+    {
+      "id": "ND-RepeatableInSubNode",
+      "parentId": "ND-SubNode",
+      "xpathAbsolute": "/*/SubNode/RepeatableInSubNode",
+      "xpathRelative": "RepeatableInSubNode",
+      "repeatable": true
+    },
+    {
+      "id": "ND-RepeatableInSubNode2",
+      "parentId": "ND-SubNode",
+      "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2",
+      "xpathRelative": "RepeatableInSubNode2",
+      "repeatable": true
+    },
+    {
+      "id": "ND-RepeatableNode",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/RepeatableNode",
+      "xpathRelative": "RepeatableNode",
+      "repeatable": true
+    },
+    {
+      "id": "ND-NonRepeatableSubNode",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode",
+      "xpathRelative": "NonRepeatableSubNode",
+      "repeatable": false
+    },
+    {
+      "id": "ND-NonRepeatableSubNode2",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2",
+      "xpathRelative": "NonRepeatableSubNode2",
+      "repeatable": false
+    },
+    {
+      "id": "ND-RepeatableSubSubNode",
+      "parentId": "ND-NonRepeatableSubNode",
+      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode",
+      "xpathRelative": "RepeatableSubSubNode",
+      "repeatable": true
+    },
+    {
+      "id": "ND-RepeatableInRepeatableNode",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode",
+      "xpathRelative": "RepeatableInRepeatableNode",
+      "repeatable": true
+    },
+    {
+      "id": "ND-RepeatableInRepeatableNode2",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2",
+      "xpathRelative": "RepeatableInRepeatableNode2",
+      "repeatable": true
+    },
+    {
+      "id": "ND-PrivacyForRepeatableText",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']",
+      "xpathRelative": "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']",
+      "repeatable": false
+    },
+    {
+      "id": "ND-PrivacyForMultilingualText",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']",
+      "xpathRelative": "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']",
+      "repeatable": false
+    },
+    {
+      "id": "ND-PrivacyInRepeatableNode",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']",
+      "xpathRelative": "FieldsPrivacy[FieldIdentifierCode/text()='test-priv']",
+      "repeatable": false
+    },
+    {
+      "id": "ND-PrivacyInRepeatableNode2",
+      "parentId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']",
+      "xpathRelative": "FieldsPrivacy[FieldIdentifierCode/text()='num-priv']",
+      "repeatable": false
+    },
+    {
+      "id": "ND-NoticeInformationNondisclosure",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure",
+      "xpathRelative": "NoticeInformationNondisclosure",
+      "repeatable": false
+    },
+    {
+      "id": "ND-UndisclosedGroupReference",
+      "parentId": "ND-NoticeInformationNondisclosure",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/NondisclosureReference",
+      "xpathRelative": "NondisclosureReference",
+      "repeatable": true
+    },
+    {
+      "id": "ND-NondisclosureJustification",
+      "parentId": "ND-NoticeInformationNondisclosure",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/NondisclosureJustification",
+      "xpathRelative": "NondisclosureJustification",
+      "repeatable": false
+    }
+  ]
+}

@@ -2325,27 +2325,24 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testLinkedFieldProperty_publicationDate() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        "exists(" + privacyPath + "/PublicationDate)",
+        "exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:publicationDate is present");
   }
 
   @Test
   void testLinkedFieldProperty_justificationCode() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        "exists(" + privacyPath + "/ReasonCode)",
+        "exists(../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode)",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:justificationCode is present");
   }
 
   @Test
   void testLinkedFieldProperty_justificationDescription() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        "exists(" + privacyPath + "/ReasonDescription)",
+        "exists(../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription)",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:justificationDescription is present");
   }
@@ -2376,9 +2373,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testLinkedFieldProperty_inComparison() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/PublicationDate/xs:date(text()) > xs:date('2025-01-01Z')",
+        "../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > xs:date('2025-01-01Z')",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:publicationDate > 2025-01-01Z");
   }
@@ -2388,7 +2384,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testComputedProperty_wasWithheld() {
     testExpressionTranslationWithContext(
-        "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/FieldIdentifierCode/normalize-space(text()) = 'test-priv'",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv'",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:wasWithheld");
   }
@@ -2404,13 +2400,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testComputedProperty_isWithheld() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "(not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date())",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:isWithheld");
   }
@@ -2440,17 +2431,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testComputedProperty_isDisclosed() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "not("
-                + "(not(exists(" + privacyPath + "/PublicationDate))"
-                + " or "
-                + privacyPath + "/PublicationDate/xs:date(text()) > current-date())"
-            + ")"
-            + " and "
-            + "not(./normalize-space(text()) = 'unpublished')",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished')",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:isDisclosed");
   }
@@ -2465,11 +2447,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testComputedProperty_isMasked() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "./normalize-space(text()) = 'unpublished'",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and ./normalize-space(text()) = 'unpublished'",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:isMasked");
   }
@@ -2484,22 +2463,16 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testComputedProperty_isMasked_numericField() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='num-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'num-priv'"
-            + " and "
-            + "./number() = -1",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'num-priv' and ./number() = -1",
         "BT-00-Number-In-Repeatable-Node",
         "BT-00-Number-In-Repeatable-Node:isMasked");
   }
 
   @Test
   void testComputedProperty_isMasked_repeatingFieldFromContext() {
-    final String privacyPath = "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "RepeatableNode/TextField/normalize-space(text()) = 'unpublished'",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and RepeatableNode/TextField/normalize-space(text()) = 'unpublished'",
         "ND-Root",
         "BT-00-Text-In-Repeatable-Node:isMasked");
   }
@@ -2507,93 +2480,55 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testComputedProperty_wasWithheld_repeatableFieldFromOwnContext() {
     testExpressionTranslationWithContext(
-        "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv'",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:wasWithheld");
   }
 
   @Test
   void testComputedProperty_isWithheld_repeatableFieldFromOwnContext() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "(not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date())",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:isWithheld");
   }
 
   @Test
   void testComputedProperty_isDisclosed_repeatableFieldFromOwnContext() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "not("
-                + "(not(exists(" + privacyPath + "/PublicationDate))"
-                + " or "
-                + privacyPath + "/PublicationDate/xs:date(text()) > current-date())"
-            + ")"
-            + " and "
-            + "not(./normalize-space(text()) = 'unpublished')",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished')",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:isDisclosed");
   }
 
   @Test
   void testComputedProperty_isMasked_repeatableFieldFromOwnContext() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "./normalize-space(text()) = 'unpublished'",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished'",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:isMasked");
   }
 
   @Test
   void testComputedProperty_isDisclosed_numericField() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='num-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'num-priv'"
-            + " and "
-            + "not("
-                + "(not(exists(" + privacyPath + "/PublicationDate))"
-                + " or "
-                + privacyPath + "/PublicationDate/xs:date(text()) > current-date())"
-            + ")"
-            + " and "
-            + "not(./number() = -1)",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'num-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./number() = -1)",
         "BT-00-Number-In-Repeatable-Node",
         "BT-00-Number-In-Repeatable-Node:isDisclosed");
   }
 
   @Test
   void testComputedProperty_isMasked_dateField() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "./xs:date(text()) = xs:date('1970-01-01Z')",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and ./xs:date(text()) = xs:date('1970-01-01Z')",
         "BT-00-Date-In-Repeatable-Node",
         "BT-00-Date-In-Repeatable-Node:isMasked");
   }
 
   @Test
   void testComputedProperty_isDisclosed_dateField() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "not("
-                + "(not(exists(" + privacyPath + "/PublicationDate))"
-                + " or "
-                + privacyPath + "/PublicationDate/xs:date(text()) > current-date())"
-            + ")"
-            + " and "
-            + "not(./xs:date(text()) = xs:date('1970-01-01Z'))",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./xs:date(text()) = xs:date('1970-01-01Z'))",
         "BT-00-Date-In-Repeatable-Node",
         "BT-00-Date-In-Repeatable-Node:isDisclosed");
   }
@@ -6022,9 +5957,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testLinkedProperty_InScalarComparison() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/PublicationDate/xs:date(text()) = xs:date('2025-01-01Z')",
+        "../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) = xs:date('2025-01-01Z')",
         "BT-00-Text-In-Repeatable-Node",
         "BT-00-Text-In-Repeatable-Node:publicationDate == 2025-01-01Z");
   }
@@ -6077,9 +6011,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Row 5 SEQ
   @Test
   void testLinkedProperty_InSequenceContext() {
-    final String privacyPath = "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        "xs:date('2025-01-01Z') = " + privacyPath + "/PublicationDate/xs:date(text())",
+        "xs:date('2025-01-01Z') = NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text())",
         "ND-Root",
         "2025-01-01Z in BT-00-Text-In-Repeatable-Node:publicationDate");
   }
@@ -6466,46 +6399,31 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testComputedProperty_wasWithheld_FieldInRepeatableNode_FromRoot() {
     testExpressionTranslationWithContext(
-        "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/FieldIdentifierCode/normalize-space(text()) = 'test-priv'",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv'",
         "ND-Root",
         "BT-00-Text-In-Repeatable-Node:wasWithheld");
   }
 
   @Test
   void testComputedProperty_isWithheld_FieldInRepeatableNode_FromRoot() {
-    final String privacyPath = "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "(not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date())",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())",
         "ND-Root",
         "BT-00-Text-In-Repeatable-Node:isWithheld");
   }
 
   @Test
   void testComputedProperty_isDisclosed_FieldInRepeatableNode_FromRoot() {
-    final String privacyPath = "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "not((not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date()))"
-            + " and "
-            + "not(RepeatableNode/TextField/normalize-space(text()) = 'unpublished')",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(RepeatableNode/TextField/normalize-space(text()) = 'unpublished')",
         "ND-Root",
         "BT-00-Text-In-Repeatable-Node:isDisclosed");
   }
 
   @Test
   void testComputedProperty_isMasked_FieldInRepeatableNode_FromRoot() {
-    final String privacyPath = "RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'test-priv'"
-            + " and "
-            + "RepeatableNode/TextField/normalize-space(text()) = 'unpublished'",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and RepeatableNode/TextField/normalize-space(text()) = 'unpublished'",
         "ND-Root",
         "BT-00-Text-In-Repeatable-Node:isMasked");
   }
@@ -6540,15 +6458,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 3 ID: isDisclosed on repeatable field from root
   @Test
   void testComputedProperty_isDisclosed_RepeatableFromRoot() {
-    final String privacyPath = "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "not((not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date()))"
-            + " and "
-            + "not(PathNode/RepeatableTextField/normalize-space(text()) = 'unpublished')",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/RepeatableTextField/normalize-space(text()) = 'unpublished')",
         "ND-Root",
         "BT-00-Repeatable-Text:isDisclosed");
   }
@@ -6556,15 +6467,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 4 ID: isDisclosed on repeatable field from own context
   @Test
   void testComputedProperty_isDisclosed_RepeatableFromOwnContext() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "not((not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date()))"
-            + " and "
-            + "not(./normalize-space(text()) = 'unpublished')",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished')",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:isDisclosed");
   }
@@ -6572,11 +6476,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 4 IM: isMasked on repeatable field from own context
   @Test
   void testComputedProperty_isMasked_RepeatableFromOwnContext() {
-    final String privacyPath = "../FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'rep-text-priv'"
-            + " and "
-            + "./normalize-space(text()) = 'unpublished'",
+        "../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished'",
         "BT-00-Repeatable-Text",
         "BT-00-Repeatable-Text:isMasked");
   }
@@ -6594,7 +6495,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testComputedProperty_wasWithheld_Multilingual() {
     testExpressionTranslationWithContext(
-        "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']/FieldIdentifierCode/normalize-space(text()) = 'ml-text-priv'",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv'",
         "ND-Root",
         "BT-00-Text-Multilingual:wasWithheld");
   }
@@ -6602,13 +6503,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 6 IW: isWithheld on multilingual field
   @Test
   void testComputedProperty_isWithheld_Multilingual() {
-    final String privacyPath = "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'ml-text-priv'"
-            + " and "
-            + "(not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date())",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())",
         "ND-Root",
         "BT-00-Text-Multilingual:isWithheld");
   }
@@ -6616,15 +6512,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 6 ID: isDisclosed on multilingual field
   @Test
   void testComputedProperty_isDisclosed_Multilingual() {
-    final String privacyPath = "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'ml-text-priv'"
-            + " and "
-            + "not((not(exists(" + privacyPath + "/PublicationDate))"
-            + " or "
-            + privacyPath + "/PublicationDate/xs:date(text()) > current-date()))"
-            + " and "
-            + "not(PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished')",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished')",
         "ND-Root",
         "BT-00-Text-Multilingual:isDisclosed");
   }
@@ -6632,11 +6521,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // Matrix 4, Row 6 IM: isMasked on multilingual field
   @Test
   void testComputedProperty_isMasked_Multilingual() {
-    final String privacyPath = "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']";
     testExpressionTranslationWithContext(
-        privacyPath + "/FieldIdentifierCode/normalize-space(text()) = 'ml-text-priv'"
-            + " and "
-            + "PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished'",
+        "NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished'",
         "ND-Root",
         "BT-00-Text-Multilingual:isMasked");
   }
