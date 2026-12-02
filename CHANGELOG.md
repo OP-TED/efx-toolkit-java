@@ -12,6 +12,7 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 - This version requires the next pre-release of the eForms Core Library.
 - An SDK 2 without a `fields/fwd` folder can no longer be loaded. Of the SDK 2 pre-releases, only 2.0.0-alpha.1 has none.
 - To display a duration with its unit, use an SDK 2 whose `fields/fwd/data-types.json` gives the unit of a duration. The SDK 2 pre-releases up to 2.0.0-alpha.6 do not.
+- When an SDK cannot be loaded, for example because its folder or one of its files is missing, `SdkSymbolResolver` now throws `InstantiationException` with the reason as its cause. If you catch `IllegalArgumentException` or `RuntimeException` for this case, catch `InstantiationException` instead.
 
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
