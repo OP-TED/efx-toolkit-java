@@ -34,7 +34,6 @@ import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
 import eu.europa.ted.eforms.sdk.entity.v1.SdkFieldV1;
 import eu.europa.ted.eforms.sdk.entity.v1.SdkNodeV1;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkCodelistV2;
-import eu.europa.ted.eforms.sdk.entity.v2.SdkFieldV2;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkNodeV2;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkNoticeSubtypeV2;
 import eu.europa.ted.eforms.sdk.repository.SdkDataTypeRepository;
@@ -78,36 +77,18 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
           new SdkCodelistV2(id, "0.0.1", List.of(codes), Optional.ofNullable(parentId)));
     }
 
-    void loadFixture() throws IOException {
+    void loadFixture() throws IOException, InstantiationException {
       final ObjectMapper mapper = new ObjectMapper();
       final JsonNode nodesJson = mapper.readTree(FIXTURE_FWD.resolve("nodes.json").toFile());
-      final JsonNode fieldsJson = mapper.readTree(FIXTURE_FWD.resolve("fields.json").toFile());
 
       StreamSupport.stream(nodesJson.get("nodes").spliterator(), false)
           .map(SdkNodeV2::new)
           .forEach(node -> this.nodes.put(node.getId(), node));
 
-      StreamSupport.stream(fieldsJson.get("fields").spliterator(), false)
-          .map(SdkFieldV2::new)
-          .forEach(field -> this.fields.put(field.getId(), field));
-
-      // Link each field to its attribute fields, as the SDK field repository does.
-      for (SdkField field : this.fields.values()) {
-        List<SdkField> attributeFields = new ArrayList<>();
-        for (String attributeFieldId : field.getAttributes()) {
-          attributeFields.add(this.fields.get(attributeFieldId));
-        }
-        field.setAttributeFields(attributeFields);
-      }
-
-      // Give each field that can be withheld the disclosure fields of the notice, as the SDK 2
-      // field repository does.
-      for (SdkField field : this.fields.values()) {
-        if (field.getPrivacyCode() != null) {
-          field.setDisclosureControlFields(new SdkField.PrivacySettings("BT-195-notice",
-              "BT-197-notice", "BT-196-notice", "BT-198-notice"));
-        }
-      }
+      // The fields come from the SDK field repository, which links each field to its attribute
+      // fields and to the disclosure fields of the notice. Without a node repository, it does not
+      // link the fields to their parent nodes, so they stay unwired.
+      this.fields.putAll(SdkRepositoryFactory.getSdkFieldRepository(SDK_VERSION, SDK_ROOT, null));
     }
 
     @Override
