@@ -31,7 +31,7 @@ class RuleSeverityTest {
     Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
     Locale displayLocale = Locale.getDefault(Locale.Category.DISPLAY);
     try {
-      Locale.setDefault(new Locale("tr", "TR"));
+      Locale.setDefault(Locale.of("tr", "TR"));
       assertEquals(RuleSeverity.INFO, RuleSeverity.fromString("info"));
       assertEquals(RuleSeverity.WARNING, RuleSeverity.fromString("warning"));
     } finally {

@@ -1,3 +1,19 @@
+# Changes since 2.0.0-alpha.10
+
+These changes are on the `develop` branch and will be part of the next pre-release.
+
+## Improvements
+
+- **SDK 2 is read from its `fields/fwd` folder**: the nodes and fields of an SDK 2 now come from `fields/fwd`, no longer from `fields/fields.json`. Its data types now come from `fields/fwd/data-types.json`, no longer from the built-in list of the eForms Core Library. An SDK 1 is read as before.
+- **The disclosure fields of SDK 2 are the notice-level ones**: BT-195-notice, BT-196-notice, BT-197-notice and BT-198-notice. This changes what EFX-2 generates for the privacy properties of a field, for example whether it is withheld and its publication date.
+
+## What you need to change
+
+- This version requires the next pre-release of the eForms Core Library.
+- An SDK 2 without a `fields/fwd` folder can no longer be loaded. Of the SDK 2 pre-releases, only 2.0.0-alpha.1 has none.
+- To display a duration with its unit, use an SDK 2 whose `fields/fwd/data-types.json` gives the unit of a duration. The SDK 2 pre-releases up to 2.0.0-alpha.6 do not.
+- When an SDK cannot be loaded, for example because its folder or one of its files is missing, `SdkSymbolResolver` now throws `InstantiationException` with the reason as its cause. If you catch `IllegalArgumentException` or `RuntimeException` for this case, catch `InstantiationException` instead.
+
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
 _The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._

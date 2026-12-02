@@ -24,19 +24,19 @@ import java.util.Map.Entry;
 import java.util.Optional;
 
 import eu.europa.ted.eforms.sdk.SdkSymbolResolver;
+import eu.europa.ted.eforms.sdk.SdkVersion;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.eforms.sdk.entity.SdkCodelist;
 import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
 import eu.europa.ted.eforms.sdk.entity.v1.SdkCodelistV1;
-import eu.europa.ted.eforms.sdk.repository.SdkFieldRepository;
-import eu.europa.ted.eforms.sdk.repository.SdkNodeRepository;
+import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
 
 @SdkComponent(versions = {"1"}, componentType = SdkComponentType.SYMBOL_RESOLVER, qualifier = "mock")
 public class SymbolResolverMockV1 extends SdkSymbolResolver {
 
   private static final String SDK_VERSION = "eforms-sdk-1.0";
-  private static final Path JSON_PATH = Path.of("src", "test", "resources", "json", "sdk1-fields.json");
+  private static final Path SDK_ROOT = Path.of("src", "test", "resources", "json");
 
   public SymbolResolverMockV1() throws InstantiationException {
     super();
@@ -45,9 +45,11 @@ public class SymbolResolverMockV1 extends SdkSymbolResolver {
 
   private void loadTestData() throws InstantiationException {
     // Load nodes and fields using SDK repositories
-    this.nodeById = new SdkNodeRepository(SDK_VERSION, JSON_PATH);
+    this.nodeById =
+        SdkRepositoryFactory.getSdkNodeRepository(new SdkVersion(SDK_VERSION), SDK_ROOT);
 
-    this.fieldById = new SdkFieldRepository(SDK_VERSION, JSON_PATH, this.nodeById);
+    this.fieldById = SdkRepositoryFactory.getSdkFieldRepository(new SdkVersion(SDK_VERSION),
+        SDK_ROOT, this.nodeById);
 
     // Mock codelists
     this.codelistById = createMockCodelists();
