@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.core.io.JsonStringEncoder;
+import tools.jackson.core.io.JsonStringEncoder;
 
 import eu.europa.ted.efx.EfxAutocomplete;
 
@@ -154,6 +154,6 @@ class EfxAutocompleteTest {
   }
 
   private static String quote(final String text) {
-    return '"' + new String(JsonStringEncoder.getInstance().quoteAsString(text)) + '"';
+    return '"' + new String(JsonStringEncoder.getInstance().quoteAsCharArray(text)) + '"';
   }
 }
