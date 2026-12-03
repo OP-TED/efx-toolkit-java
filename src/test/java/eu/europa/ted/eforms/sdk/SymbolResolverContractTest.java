@@ -679,6 +679,30 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
+  @DisplayName("getWithholdingConditionOfField returns the condition as the SDK writes it")
+  protected void getWithholdingConditionOfField_returnsTheConditionAsWritten() {
+    assertEquals(
+        "WITH BT-00-Conditional-In-Repeatable-Node COMPUTE BT-00-Text-In-Repeatable-Node == 'x'",
+        resolver.getWithholdingConditionOfField("BT-00-Conditional-In-Repeatable-Node"));
+  }
+
+  @Test
+  @DisplayName("getWithholdingConditionOfField returns null for a field without a condition")
+  protected void getWithholdingConditionOfField_withoutCondition_returnsNull() {
+    assertAll(
+        () -> assertNull(resolver.getWithholdingConditionOfField("BT-00-Text-In-Repeatable-Node")),
+        () -> assertNull(resolver.getWithholdingConditionOfField("BT-00-Text")));
+  }
+
+  @Test
+  @DisplayName("getWithholdingConditionOfField rejects a field that does not exist")
+  protected void getWithholdingConditionOfField_unknownField_throws() {
+    final SymbolResolutionException exception = assertThrows(SymbolResolutionException.class,
+        () -> resolver.getWithholdingConditionOfField("BT-00-No-Such-Field"));
+    assertEquals(ErrorCode.UNKNOWN_SYMBOL, exception.getErrorCode());
+  }
+
+  @Test
   @DisplayName("getPrivacyMask returns the mask of the field's data type")
   protected void getPrivacyMask_returnsMaskForDataType() {
     assertAll(

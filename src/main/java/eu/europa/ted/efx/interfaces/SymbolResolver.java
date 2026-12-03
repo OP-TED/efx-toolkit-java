@@ -278,6 +278,20 @@ public interface SymbolResolver {
   public String getPrivacyCodeOfField(final String fieldId);
 
   /**
+   * Gets the withholding condition of the given field, as the SDK writes it. The condition is an
+   * EFX expression that says, for one occurrence of the field, whether the privacy code of the field
+   * applies to that occurrence. The SDK gives it for the fields whose privacy code applies only to
+   * some of their occurrences, such as the name of an organisation, which can be withheld only when
+   * the organisation is a tenderer or a subcontractor.
+   *
+   * @param fieldId The identifier of the field to look for.
+   * @return The EFX text of the condition (e.g., "WITH BT-500-Organization-Company COMPUTE
+   *         (OPT-200-Organization-Company in OPT-300-Tenderer or OPT-200-Organization-Company in
+   *         OPT-301-Tenderer-SubCont)"), or null if the field has none.
+   */
+  public String getWithholdingConditionOfField(final String fieldId);
+
+  /**
    * Gets the identifier of a companion privacy field associated with the given field.
    * Companion fields carry the runtime privacy state (withholding flag, publication date,
    * justification) for a withholdable field.

@@ -637,6 +637,16 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
+  public String getWithholdingConditionOfField(final String fieldId) {
+    final SdkField sdkField = this.resolveField(fieldId);
+    if (sdkField == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+
+    return sdkField.getWithholdingCondition();
+  }
+
+  @Override
   public String getPrivacySettingOfField(final String fieldId, final PrivacySetting privacyField) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField == null) {

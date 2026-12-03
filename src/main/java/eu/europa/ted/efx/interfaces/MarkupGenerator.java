@@ -25,6 +25,7 @@ import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
@@ -365,6 +366,31 @@ public interface MarkupGenerator {
      * @return the template code that renders the hyperlink in the target template language.
      */
     Markup renderHyperlink(final Markup label, final StringExpression url, final TranslatorContext translatorContext);
+
+    /**
+     * Given the value of a field that can be withheld from publication, as the template displays
+     * it, and the privacy of the field, this method returns the template code that renders the
+     * field in the target template language. The value is what the template displays for the
+     * field: what {@link #renderVariableExpression(Expression, FieldTypes, TranslatorContext)}
+     * returned for it, followed by its unit when it has one, or the label of its value, which
+     * {@link #renderLabelFromExpression(Expression, NumericExpression, TranslatorContext)}
+     * returned. The generator decides, from the privacy of the field, whether to display the value
+     * or something else, such as a label that says that the field is not published.
+     *
+     * The template translator calls this method for a block that displays one field that can be
+     * withheld, read directly: an expression block such as {@code ${BT-00-Text}},
+     * {@code ${BT-00-Text[BT-00-Code == 'x']}}, {@code ${BT-00-Text-Multilingual:preferredLanguageText}}
+     * or {@code $value}, and a label block that displays the label of its value, such as
+     * {@code #value} or {@code #{BT-00-Code}}. The privacy concerns the occurrences of the field that
+     * the block displays. Any other value, such as one computed from the field, is rendered as
+     * before. EFX-1 templates never call this method.
+     *
+     * @param value   the value of the field, as the template displays it.
+     * @param privacy what the privacy properties of the field give where it is displayed.
+     * @param translatorContext additional context information provided by the template translator.
+     * @return the template code that renders the field in the target template language.
+     */
+    Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy, final TranslatorContext translatorContext);
 
 
     /**
