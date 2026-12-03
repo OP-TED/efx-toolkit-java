@@ -15,10 +15,13 @@ package eu.europa.ted.efx.sdk2;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTree;
 
+import eu.europa.ted.efx.exceptions.ThrowingErrorListener;
 import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
@@ -33,6 +36,7 @@ import eu.europa.ted.efx.model.identifiers.Variable;
 import eu.europa.ted.efx.sdk2.EfxParser.ContextVariableInitializerContext;
 import eu.europa.ted.efx.sdk2.EfxParser.IncludeDirectiveContext;
 import eu.europa.ted.efx.sdk2.EfxParser.ParameterDeclarationContext;
+import eu.europa.ted.efx.sdk2.EfxParser.SingleExpressionContext;
 import eu.europa.ted.efx.sdk2.EfxParser.StandardExpressionBlockContext;
 
 /**
@@ -69,7 +73,7 @@ abstract class TranslatorListener extends EfxBaseListener {
   TranslatorListener(final SymbolResolver symbols, final ScriptGenerator script,
       final BaseErrorListener errorListener) {
     this.errorListener = errorListener;
-    this.translation = new Translation(symbols, script);
+    this.translation = new Translation(symbols, script, this::parseSdkExpression);
   }
 
   /**
@@ -77,6 +81,25 @@ abstract class TranslatorListener extends EfxBaseListener {
    * @return the visitor that translates the expressions of the translation
    */
   abstract EfxExpressionVisitor visitorOf(Translation translation);
+
+  /**
+   * Parses a single expression that the SDK gives, such as the withholding condition of a field.
+   * Its syntax errors are mistakes in the SDK, not in the text being translated, so they are not
+   * reported to the error listener: the first one stops the parsing.
+   *
+   * @param text the single expression, as the SDK writes it
+   * @return its parse tree
+   * @throws ParseCancellationException at the first syntax error of the text
+   */
+  private SingleExpressionContext parseSdkExpression(final String text) {
+    final EfxLexer lexer = new EfxErrorReportingLexer(CharStreams.fromString(text));
+    final EfxParser parser = this.parserOf(lexer);
+    lexer.removeErrorListeners();
+    lexer.addErrorListener(ThrowingErrorListener.INSTANCE);
+    parser.removeErrorListeners();
+    parser.addErrorListener(ThrowingErrorListener.INSTANCE);
+    return parser.singleExpression();
+  }
 
   /**
    * @param input the text to parse

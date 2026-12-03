@@ -29,6 +29,7 @@ import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
@@ -124,6 +125,19 @@ public class MarkupGeneratorMock implements MarkupGenerator {
   @Override
   public Markup renderHyperlink(Markup label, StringExpression url, TranslatorContext translatorContext) {
     return new Markup(String.format("hyperlink(%s, %s)", label.script, url.getScript()));
+  }
+
+  @Override
+  public Markup renderWithholdableField(Markup value, FieldPrivacy privacy,
+      TranslatorContext translatorContext) {
+    return new Markup(String.format(
+        "withholdable(%s, wasWithheld: %s, isWithheld: %s, isMasked: %s, isDisclosed: %s, "
+            + "privacyCode: %s, publicationDate: %s, justificationCode: %s, "
+            + "justificationDescription: %s)",
+        value.script, privacy.wasWithheld().getScript(), privacy.isWithheld().getScript(),
+        privacy.isMasked().getScript(), privacy.isDisclosed().getScript(),
+        privacy.privacyCode().getScript(), privacy.publicationDate().getScript(),
+        privacy.justificationCode().getScript(), privacy.justificationDescription().getScript()));
   }
 
   @Override

@@ -83,6 +83,11 @@ Fields that can be withheld:
 | BT-00-Text-In-Repeatable-Node | text | test-priv |
 | BT-00-Date-In-Repeatable-Node | date | test-priv |
 | BT-00-Number-In-Repeatable-Node | number | num-priv |
+| BT-00-Conditional-In-Repeatable-Node | text, withheld only where its withholding condition is true (`BT-00-Text-In-Repeatable-Node == 'x'`) | test-priv |
+| BT-00-Code-In-Repeatable-Node | code | code-priv |
+| BT-00-Indicator-In-Repeatable-Node | indicator | code-priv |
+| BT-00-Conditional-Code-In-Repeatable-Node | code, withheld only where its withholding condition is true (`BT-00-Text-In-Repeatable-Node == 'x'`) | test-priv |
+| BT-00-Amount-In-Repeatable-Node | amount, with a unit (its currency, `BT-00-Amount-In-Repeatable-Node-Currency`) | amount-priv |
 | BT-00-Repeatable-Text | text (repeatable) | rep-text-priv |
 | BT-00-Text-Multilingual | text-multilingual | ml-text-priv |
 

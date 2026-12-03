@@ -23,6 +23,7 @@ import eu.europa.ted.efx.model.Context;
 import eu.europa.ted.efx.model.constructs.Rejection;
 import eu.europa.ted.efx.model.constructs.Spelling;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.sdk2.EfxParser.ExpressionContext;
 
 /**
@@ -80,6 +81,14 @@ final class Subexpression<E extends TypedExpression> {
    */
   Optional<Context> context() {
     return this.origin.contextOf(this.expression);
+  }
+
+  /**
+   * @return the privacy of the field whose value the sub-expression is, if it is the value of a
+   *         field that can be withheld
+   */
+  Optional<FieldPrivacy> privacy() {
+    return this.origin.privacy(this.expression);
   }
 
   /**

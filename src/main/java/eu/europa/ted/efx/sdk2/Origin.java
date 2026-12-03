@@ -29,6 +29,7 @@ import eu.europa.ted.efx.model.constructs.Spelling;
 import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.identifiers.Variable;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.types.FieldTypes;
 import eu.europa.ted.efx.sdk2.EfxParser.ExpressionContext;
 
@@ -94,6 +95,19 @@ abstract class Origin<E extends TypedExpression> {
    * @return the context the reference after {@code ::} is read in, if the sub-expression names one
    */
   Optional<Context> contextOf(final E expression) {
+    return Optional.empty();
+  }
+
+  /**
+   * Gives the privacy that a displayed value has: a value that is a field read directly, such as
+   * {@code ${BT-1}}, {@code ${BT-1[BT-2 == 'x']}} or {@code ${BT-1:preferredLanguageText}}, has the
+   * privacy of that field, on the occurrences it reads. Any other value has none.
+   *
+   * @param expression the translated sub-expression
+   * @return the privacy of the field whose value the sub-expression is, if it is the value of a
+   *         field that can be withheld
+   */
+  Optional<FieldPrivacy> privacy(final E expression) {
     return Optional.empty();
   }
 
@@ -203,7 +217,7 @@ abstract class Origin<E extends TypedExpression> {
    * The value of a sub-expression that is no longer the reference it is read from, such as a field
    * in parentheses or the attribute of a field. It keeps the error of the reference.
    */
-  static final class ValueOrigin extends Origin<TypedExpression> {
+  static class ValueOrigin extends Origin<TypedExpression> {
 
     private final Origin<?> reference;
 
@@ -220,6 +234,62 @@ abstract class Origin<E extends TypedExpression> {
     @Override
     Optional<TypeMismatchException> noValueError(final Diagnosis diagnosis) {
       return this.reference.noValueError(diagnosis);
+    }
+  }
+
+  /**
+   * The raw value of a field, as {@code :rawValue} reads it: a value that is still the value of its
+   * field, so it has the privacy of the field, on the occurrences it reads. Its other answers are
+   * those of any value read from the field.
+   */
+  static final class RawValueOrigin extends ValueOrigin {
+
+    private final FieldOrigin field;
+    private final PathExpression path;
+
+    /**
+     * @param translator the visitor
+     * @param field the field the raw value is read from
+     * @param path the path to the occurrences of the field whose raw value is read
+     */
+    RawValueOrigin(final EfxExpressionVisitor translator, final FieldOrigin field,
+        final PathExpression path) {
+      super(translator, field);
+      this.field = field;
+      this.path = path;
+    }
+
+    @Override
+    Optional<FieldPrivacy> privacy(final TypedExpression expression) {
+      return this.field.privacy(this.path);
+    }
+  }
+
+  /**
+   * The text of a multilingual field in the preferred language: a value that is still the value of
+   * its field, so it has the privacy of the field. Its other answers are those of the result of a
+   * built-in.
+   */
+  static final class PreferredLanguageTextOrigin extends Origin<TypedExpression> {
+
+    private final FieldOrigin field;
+    private final PathExpression path;
+
+    /**
+     * @param translator the visitor
+     * @param field the multilingual field the text is read from
+     * @param path the path to the occurrences of the field whose text is displayed
+     */
+    PreferredLanguageTextOrigin(final EfxExpressionVisitor translator, final FieldOrigin field,
+        final PathExpression path) {
+      super(translator);
+      this.field = field;
+      this.path = path;
+    }
+
+    @Override
+    Optional<FieldPrivacy> privacy(final TypedExpression expression) {
+      return this.field.privacy(this.path);
     }
   }
 
@@ -278,9 +348,27 @@ abstract class Origin<E extends TypedExpression> {
       this.contextSymbol = contextSymbol;
     }
 
+    /**
+     * @return the field
+     */
+    String fieldId() {
+      return this.fieldId;
+    }
+
     @Override
     TypedExpression valueOf(final PathExpression path) {
       return this.translator.fieldValueOf(this.fieldId, path);
+    }
+
+    /**
+     * The value of the field is displayed with the privacy of the field, on the occurrences the path
+     * selects, if the field can be withheld.
+     */
+    @Override
+    Optional<FieldPrivacy> privacy(final PathExpression path) {
+      return this.translator.isWithholdable(this.fieldId)
+          ? Optional.of(this.translator.privacyOf(this.fieldId, path))
+          : Optional.empty();
     }
 
     @Override

@@ -6,6 +6,8 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 
 - **SDK 2 is read from its `fields/fwd` folder**: the nodes and fields of an SDK 2 now come from `fields/fwd`, no longer from `fields/fields.json`. Its data types now come from `fields/fwd/data-types.json`, no longer from the built-in list of the eForms Core Library. An SDK 1 is read as before.
 - **The disclosure fields of SDK 2 are the notice-level ones**: BT-195-notice, BT-196-notice, BT-197-notice and BT-198-notice. This changes what EFX-2 generates for the privacy properties of a field, for example whether it is withheld and its publication date.
+- **Fields that can be withheld**: in EFX-2, when a template displays a field that can be withheld from publication directly, as `${BT-00-Text}`, `${BT-00-Text[BT-00-Code == 'x']}` or `$value`, or the label of its value, as `#value`, a markup generator receives it with the privacy of the field (`FieldPrivacy`) and decides what to display. A value computed from such a field is displayed as before.
+- **Withholding conditions**: some fields can be withheld only for some of their occurrences, such as the name of an organisation, only for tenderers and subcontractors. For such a field, `:wasWithheld`, `:isWithheld`, `:isMasked` and `:isDisclosed`, and the same four in the privacy that a markup generator receives, concern only the occurrences for which the withholding condition of the field is true.
 
 ## What you need to change
 
@@ -13,6 +15,8 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 - An SDK 2 without a `fields/fwd` folder can no longer be loaded. Of the SDK 2 pre-releases, only 2.0.0-alpha.1 has none.
 - To display a duration with its unit, use an SDK 2 whose `fields/fwd/data-types.json` gives the unit of a duration. The SDK 2 pre-releases up to 2.0.0-alpha.6 do not.
 - When an SDK cannot be loaded, for example because its folder or one of its files is missing, `SdkSymbolResolver` now throws `InstantiationException` with the reason as its cause. If you catch `IllegalArgumentException` or `RuntimeException` for this case, catch `InstantiationException` instead.
+- If you wrote your own `MarkupGenerator`, implement `renderWithholdableField`. To display a field that can be withheld as before, return its `value`.
+- If you wrote your own `SymbolResolver`, implement `getWithholdingConditionOfField`. It returns the withholding condition of the field as the SDK writes it, or null for a field without one.
 
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
