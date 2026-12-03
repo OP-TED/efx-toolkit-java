@@ -22,8 +22,8 @@ package eu.europa.ted.efx.model.expressions;
  * expression. For example, the XPath of {@code 1 == 1 == TRUE} is {@code (1 = 1) = true()}, and
  * the XPath of {@code 2 * count-duplicates(BT-00-Number)} puts the subtraction that
  * {@code count-duplicates} is translated to in parentheses. The EFX-1 generator is the exception:
- * it writes its operands as it always has, except a {@code for}, {@code some} or {@code every}
- * expression, see {@code XPathScriptGeneratorV1}.</p>
+ * it writes its operands as it always has, without these parentheses, see
+ * {@code XPathScriptGeneratorV1}.</p>
  */
 public enum Precedence {
 

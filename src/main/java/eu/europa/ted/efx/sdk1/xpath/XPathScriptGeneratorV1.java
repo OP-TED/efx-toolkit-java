@@ -50,22 +50,13 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
      * after a boolean; in XPath, it is the other way round. Parentheses that the expression itself
      * contains are kept.
      *
-     * <p>The only parentheses it adds are around a {@code for}, {@code some} or {@code every}
-     * expression used as an operand. EFX-1 can place such an expression without parentheses only
-     * on the right of "and", "or", a comparison or "in", where XPath rejects it, so no valid XPath
-     * that EFX-1 source translated to changes. (A direct call to the generator can still place
-     * such an operand elsewhere, where the parentheses change the result.)</p>
-     *
-     * <p>Other operands are not put in parentheses, even where the XPath is then not valid, such
-     * as for {@code 1 == 1 == TRUE}. The precedence of an expression is that of the EFX-1
-     * expression, which is not always how XPath reads the script written without parentheses, so
-     * adding parentheses there could change the result of XPath that was valid before.</p>
+     * <p>This holds even where the XPath is then not valid, such as for {@code 1 == 1 == TRUE}:
+     * the precedence of an expression is that of the EFX-1 expression, which is not always how
+     * XPath reads the script written without parentheses, so adding parentheses there could change
+     * the result of XPath that was valid before.</p>
      */
     @Override
     protected String operandScript(final Expression operand, final Precedence required) {
-        if (operand.getPrecedence() == Precedence.PREFIX) {
-            return super.operandScript(operand, required);
-        }
         return operand.getScript();
     }
 

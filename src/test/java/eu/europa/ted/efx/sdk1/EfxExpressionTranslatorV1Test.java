@@ -97,17 +97,6 @@ class EfxExpressionTranslatorV1Test extends EfxTestsBase {
         "FALSE == TRUE and FALSE == FALSE");
   }
 
-  /**
-   * A quantified expression on the right of "and" is put in parentheses, which XPath requires
-   * (TEDEFO-5430).
-   */
-  @Test
-  void testQuantifiedExpressionAfterLogicalAnd_IsInParentheses() {
-    testExpressionTranslationWithContext(
-        "PathNode/TextField and (every $x in PathNode/TextField/normalize-space(text()) satisfies $x = 'a')",
-        "ND-Root", "BT-00-Text is present and every text:$x in BT-00-Text satisfies $x == 'a'");
-  }
-
   /** As testLogicalAndBeforeComparison_KeepsTheXPathOfSdk1, for "in" after a boolean (TEDEFO-5430). */
   @Test
   void testLogicalAndBeforeBooleanIn_KeepsTheXPathOfSdk1() {

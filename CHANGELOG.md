@@ -9,7 +9,7 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 
 ## Corrections
 
-- **EFX 1 is translated as before 2.0.0-alpha.10 again**: 2.0.0-alpha.10 changed the XPath generated from EFX 1. It put an operand in parentheses where the precedence of EFX 1 requires it, so a condition such as `BT-195-notice is present and BT-193-Tender == FALSE` was read as `(... and BT-193-Tender) == FALSE`, and the view templates of SDK 1 displayed wrong values. It also renamed the variables of its own XPath, for example `$T` to `$__T`. The XPath of EFX 1 is now again the same as with 2.0.0-alpha.9. The only exception is a `for`, `some` or `every` expression used as an operand, which is now put in parentheses: without them, the XPath was not valid. The release notes of 2.0.0-alpha.10 wrongly said that EFX 1 translation works as before.
+- **EFX 1 is translated as before 2.0.0-alpha.10 again**: 2.0.0-alpha.10 changed the XPath generated from EFX 1. It put an operand in parentheses where the precedence of EFX 1 requires it, so a condition such as `BT-195-notice is present and BT-193-Tender == FALSE` was read as `(... and BT-193-Tender) == FALSE`, and the view templates of SDK 1 displayed wrong values. It also renamed the variables of its own XPath, for example `$T` to `$__T`. The XPath of EFX 1 is now again the same as with 2.0.0-alpha.9. The release notes of 2.0.0-alpha.10 wrongly said that EFX 1 translation works as before.
 
 ## What you need to change
 

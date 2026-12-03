@@ -1143,10 +1143,9 @@ public class XPathScriptGenerator implements ScriptGenerator {
   /**
    * Gives the script of an operand as this generator places it. Every operation of the generator
    * places its operands through this method, which applies {@link #operand(Expression,
-   * Precedence)}. The EFX-1 generator overrides it to write its operands as it always has, except
-   * a {@code for}, {@code some} or {@code every} expression. An operation should call this method
-   * rather than {@link #operand(Expression, Precedence)}, so that a subclass can change the
-   * placement.
+   * Precedence)}. The EFX-1 generator overrides it to write its operands as it always has,
+   * without these parentheses. An operation should call this method rather than
+   * {@link #operand(Expression, Precedence)}, so that a subclass can change the placement.
    *
    * @param operand the operand
    * @param required the precedence its place requires

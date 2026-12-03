@@ -27,7 +27,6 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NodePath;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
-import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.SequencePath;
@@ -36,7 +35,7 @@ import eu.europa.ted.efx.sdk1.xpath.XPathScriptGeneratorV1;
 /**
  * A path that the generator composes from a {@code for} expression keeps the precedence of the
  * {@code for}, so that a predicate, an index or a path step after it applies to the whole
- * sequence. The EFX-1 generator otherwise writes its operands as it always has.
+ * sequence.
  */
 class XPathScriptGeneratorTest {
 
@@ -62,13 +61,6 @@ class XPathScriptGeneratorTest {
   }
 
   @Test
-  void testFieldInExternalReferenceAfterAForExpression() {
-    assertEquals("(for $x in /*/n return $x)/a",
-        new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT)
-            .composeFieldInExternalReference(this.loop(), new StringPath("/a")).getScript());
-  }
-
-  @Test
   void testSdk1KeepsTheGroupingOfXPath() {
     final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
     // EFX-1 reads "a and b == false" as "(a and b) == false", but SDK 1 has always written the
@@ -87,14 +79,6 @@ class XPathScriptGeneratorTest {
     // Before 2.0.0-alpha.10, the variables of repeat already had the prefix.
     assertTrue(v1.composeRepeatFunction(new StringExpression("'a'"), new NumericExpression("2"))
         .getScript().contains("$__s"));
-  }
-
-  @Test
-  void testSdk1PresenceOfAForExpression() {
-    final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
-    assertEquals("true() and (for $x in /*/n return $x)",
-        v1.composeLogicalAnd(new BooleanExpression("true()"),
-            v1.composeExistsCondition(this.loop())).getScript());
   }
 
   @Test
