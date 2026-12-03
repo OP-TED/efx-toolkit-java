@@ -90,36 +90,36 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public PathExpression composeNodeReferenceWithPredicate(PathExpression nodeReference,
       BooleanExpression predicate) {
-    return Expression.instantiate(operand(nodeReference, Precedence.PRIMARY) + '[' + predicate.getScript() + ']', nodeReference.getClass());
+    return Expression.instantiate(operandScript(nodeReference, Precedence.PRIMARY) + '[' + predicate.getScript() + ']', nodeReference.getClass());
   }
 
   @Override
   public PathExpression composeFieldReferenceWithPredicate(PathExpression fieldReference,
       BooleanExpression predicate) {
-    return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY) + '[' + predicate.getScript() + ']', fieldReference.getClass());
+    return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY) + '[' + predicate.getScript() + ']', fieldReference.getClass());
   }
 
   @Override
   public PathExpression composeFieldValueReference(PathExpression fieldReference) {
     if (fieldReference.is(EfxDataType.String.class)) {
-      return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY) + "/normalize-space(text())", fieldReference.getClass());
+      return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY) + "/normalize-space(text())", fieldReference.getClass());
     }
     if (fieldReference.is(EfxDataType.Number.class)) {
-      return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY) + "/number()", fieldReference.getClass());
+      return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY) + "/number()", fieldReference.getClass());
     }
     if (fieldReference.is(EfxDataType.Boolean.class)) {
       // The value of an indicator field is its text read as a boolean ('true' and '1' are the
       // true values of xs:boolean). The element alone would only tell whether the field is
       // present: a field holding false would count as true. One value per element, so that
       // count() still counts the fields.
-      return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY)
+      return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY)
           + "/(normalize-space(text()) = ('true', '1'))", fieldReference.getClass());
     }
     if (fieldReference.is(EfxDataType.Date.class)) {
-      return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY) + "/xs:date(text())", fieldReference.getClass());
+      return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY) + "/xs:date(text())", fieldReference.getClass());
     }
     if (fieldReference.is(EfxDataType.Time.class)) {
-      return Expression.instantiate(operand(fieldReference, Precedence.PRIMARY) + "/xs:time(text())", fieldReference.getClass());
+      return Expression.instantiate(operandScript(fieldReference, Precedence.PRIMARY) + "/xs:time(text())", fieldReference.getClass());
     }
     if (fieldReference.is(EfxDataType.Duration.class)) {
       final String f = this.ownVariable("F");
@@ -142,7 +142,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   @Override
   public PathExpression composeFieldRawValueReference(PathExpression fieldReference) {
-    String script = operand(fieldReference, Precedence.PRIMARY) + "/text()";
+    String script = operandScript(fieldReference, Precedence.PRIMARY) + "/text()";
     if (fieldReference instanceof SequenceExpression) {
       return new StringSequencePath(script);
     }
@@ -153,7 +153,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
   public <T extends PathExpression> T composeFieldAttributeReference(PathExpression fieldReference,
       String attribute, Class<T> type) {
     return Expression.instantiate(
-        operand(fieldReference, Precedence.PRIMARY) + (fieldReference.getScript().isEmpty() ? "" : "/") + "@" + attribute,
+        operandScript(fieldReference, Precedence.PRIMARY) + (fieldReference.getScript().isEmpty() ? "" : "/") + "@" + attribute,
         type);
   }
 
@@ -241,8 +241,8 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public BooleanExpression composeContainsCondition(
       ScalarExpression needle, SequenceExpression haystack) {
-    return Expression.instantiate(operand(needle, Precedence.ADDITIVE) + " = "
-        + operand(haystack, Precedence.ADDITIVE), Precedence.COMPARISON, BooleanExpression.class);
+    return Expression.instantiate(operandScript(needle, Precedence.ADDITIVE) + " = "
+        + operandScript(haystack, Precedence.ADDITIVE), Precedence.COMPARISON, BooleanExpression.class);
   }
 
   @Override
@@ -335,7 +335,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
   public <T extends ScalarExpression> T composeIndexer(SequenceExpression list,
       NumericExpression index, Class<T> type) {
     return Expression.instantiate(
-        operand(list, Precedence.PRIMARY) + "[" + index.getScript() + "]", type);
+        operandScript(list, Precedence.PRIMARY) + "[" + index.getScript() + "]", type);
   }
 
   //#endregion Indexers -------------------------------------------------------
@@ -346,15 +346,15 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public BooleanExpression composeLogicalAnd(BooleanExpression leftOperand,
       BooleanExpression rightOperand) {
-    return Expression.instantiate(operand(leftOperand, Precedence.AND) + " and "
-        + operand(rightOperand, Precedence.COMPARISON), Precedence.AND, BooleanExpression.class);
+    return Expression.instantiate(operandScript(leftOperand, Precedence.AND) + " and "
+        + operandScript(rightOperand, Precedence.COMPARISON), Precedence.AND, BooleanExpression.class);
   }
 
   @Override
   public BooleanExpression composeLogicalOr(BooleanExpression leftOperand,
       BooleanExpression rightOperand) {
-    return Expression.instantiate(operand(leftOperand, Precedence.OR) + " or "
-        + operand(rightOperand, Precedence.AND), Precedence.OR, BooleanExpression.class);
+    return Expression.instantiate(operandScript(leftOperand, Precedence.OR) + " or "
+        + operandScript(rightOperand, Precedence.AND), Precedence.OR, BooleanExpression.class);
   }
 
   @Override
@@ -385,7 +385,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
     final String x = this.ownVariable("x");
     final String y = this.ownVariable("y");
     return Expression.instantiate("count(for " + x + " in " + needle.getScript() + ", " + y
-        + " in " + operand(haystack, Precedence.PRIMARY) + "[. = " + x + "] return " + y + ") = 1",
+        + " in " + operandScript(haystack, Precedence.PRIMARY) + "[. = " + x + "] return " + y + ") = 1",
         Precedence.COMPARISON, BooleanExpression.class);
   }
 
@@ -430,7 +430,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
     final String n = this.ownVariable("n");
     final String x = this.ownVariable("x");
     return Expression.instantiate("count(for " + n + " in " + needle.getScript() + ", " + x + " in "
-        + operand(haystack, Precedence.PRIMARY) + "[. = " + n + "] return " + x + ") = 1",
+        + operandScript(haystack, Precedence.PRIMARY) + "[. = " + n + "] return " + x + ") = 1",
         Precedence.COMPARISON, BooleanExpression.class);
   }
 
@@ -465,11 +465,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
       final String t = this.ownVariable("T");
       return new BooleanExpression(
           "boolean(for " + t + " in (current-date()) return (" + t + " + "
-              + operand(leftOperand, Precedence.MULTIPLICATIVE) + " " + operators.get(operator)
-              + " " + t + " + " + operand(rightOperand, Precedence.MULTIPLICATIVE) + "))");
+              + operandScript(leftOperand, Precedence.MULTIPLICATIVE) + " " + operators.get(operator)
+              + " " + t + " + " + operandScript(rightOperand, Precedence.MULTIPLICATIVE) + "))");
     }
-    return Expression.instantiate(operand(leftOperand, Precedence.ADDITIVE) + " "
-        + operators.get(operator) + " " + operand(rightOperand, Precedence.ADDITIVE),
+    return Expression.instantiate(operandScript(leftOperand, Precedence.ADDITIVE) + " "
+        + operators.get(operator) + " " + operandScript(rightOperand, Precedence.ADDITIVE),
         Precedence.COMPARISON, BooleanExpression.class);
   }
 
@@ -612,12 +612,12 @@ public class XPathScriptGenerator implements ScriptGenerator {
   public NumericExpression composeNumericOperation(NumericExpression leftOperand, String operator,
       NumericExpression rightOperand) {
     if (operator.equals("+") || operator.equals("-")) {
-      return Expression.instantiate(operand(leftOperand, Precedence.ADDITIVE) + " "
-          + operators.get(operator) + " " + operand(rightOperand, Precedence.MULTIPLICATIVE),
+      return Expression.instantiate(operandScript(leftOperand, Precedence.ADDITIVE) + " "
+          + operators.get(operator) + " " + operandScript(rightOperand, Precedence.MULTIPLICATIVE),
           Precedence.ADDITIVE, NumericExpression.class);
     }
-    return Expression.instantiate(operand(leftOperand, Precedence.MULTIPLICATIVE) + " "
-        + operators.get(operator) + " " + operand(rightOperand, Precedence.UNARY),
+    return Expression.instantiate(operandScript(leftOperand, Precedence.MULTIPLICATIVE) + " "
+        + operators.get(operator) + " " + operandScript(rightOperand, Precedence.UNARY),
         Precedence.MULTIPLICATIVE, NumericExpression.class);
   }
 
@@ -711,7 +711,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public StringExpression composePadLeftFunction(StringExpression text, NumericExpression length,
       StringExpression padChar) {
-    String len = operand(length, Precedence.ADDITIVE);
+    String len = operandScript(length, Precedence.ADDITIVE);
     String ch = padChar.getScript();
     String i = this.ownVariable("i");
     String s = this.ownVariable("s");
@@ -724,7 +724,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public StringExpression composePadRightFunction(StringExpression text, NumericExpression length,
       StringExpression padChar) {
-    String len = operand(length, Precedence.ADDITIVE);
+    String len = operandScript(length, Precedence.ADDITIVE);
     String ch = padChar.getScript();
     String i = this.ownVariable("i");
     String s = this.ownVariable("s");
@@ -739,7 +739,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
     final String s = this.ownVariable("s");
     final String i = this.ownVariable("i");
     return new StringExpression("(for " + s + " in " + text.getScript()
-        + " return string-join(for " + i + " in 1 to " + operand(count, Precedence.ADDITIVE)
+        + " return string-join(for " + i + " in 1 to " + operandScript(count, Precedence.ADDITIVE)
         + " return " + s + ", ''))");
   }
 
@@ -873,14 +873,14 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   @Override
   public DateExpression composeAddition(DateExpression date, DurationExpression duration) {
-    return new DateExpression("(" + operand(date, Precedence.ADDITIVE) + " + "
-        + operand(duration, Precedence.MULTIPLICATIVE) + ")");
+    return new DateExpression("(" + operandScript(date, Precedence.ADDITIVE) + " + "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
   }
 
   @Override
   public DateExpression composeSubtraction(DateExpression date, DurationExpression duration) {
-    return new DateExpression("(" + operand(date, Precedence.ADDITIVE) + " - "
-        + operand(duration, Precedence.MULTIPLICATIVE) + ")");
+    return new DateExpression("(" + operandScript(date, Precedence.ADDITIVE) + " - "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
   }
 
   @Override
@@ -918,27 +918,27 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   @Override
   public DurationExpression composeSubtraction(DateExpression startDate, DateExpression endDate) {
-    return new DurationExpression("xs:dayTimeDuration(" + operand(endDate, Precedence.ADDITIVE)
-        + " " + operators.get("-") + " " + operand(startDate, Precedence.MULTIPLICATIVE) + ")");
+    return new DurationExpression("xs:dayTimeDuration(" + operandScript(endDate, Precedence.ADDITIVE)
+        + " " + operators.get("-") + " " + operandScript(startDate, Precedence.MULTIPLICATIVE) + ")");
   }
 
   @Override
   public DurationExpression composeMultiplication(NumericExpression number,
       DurationExpression duration) {
-    return new DurationExpression("(" + operand(number, Precedence.MULTIPLICATIVE) + " * "
-        + operand(duration, Precedence.UNARY) + ")");
+    return new DurationExpression("(" + operandScript(number, Precedence.MULTIPLICATIVE) + " * "
+        + operandScript(duration, Precedence.UNARY) + ")");
   }
 
   @Override
   public DurationExpression composeAddition(DurationExpression left, DurationExpression right) {
-    return new DurationExpression("(" + operand(left, Precedence.ADDITIVE) + " + "
-        + operand(right, Precedence.MULTIPLICATIVE) + ")");
+    return new DurationExpression("(" + operandScript(left, Precedence.ADDITIVE) + " + "
+        + operandScript(right, Precedence.MULTIPLICATIVE) + ")");
   }
 
   @Override
   public DurationExpression composeSubtraction(DurationExpression left, DurationExpression right) {
-    return new DurationExpression("(" + operand(left, Precedence.ADDITIVE) + " - "
-        + operand(right, Precedence.MULTIPLICATIVE) + ")");
+    return new DurationExpression("(" + operandScript(left, Precedence.ADDITIVE) + " - "
+        + operandScript(right, Precedence.MULTIPLICATIVE) + ")");
   }
 
 
@@ -954,7 +954,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
     final String v = this.ownVariable("v");
     return Expression.instantiate(
         "for " + v + " in distinct-values(" + list.getScript() + ") return if (count("
-            + operand(list, Precedence.PRIMARY) + "[. = " + v + "]) > 1) then " + v + " else ()",
+            + operandScript(list, Precedence.PRIMARY) + "[. = " + v + "]) > 1) then " + v + " else ()",
         Precedence.PREFIX, listType);
   }
 
@@ -1133,6 +1133,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
    * @param operand the operand
    * @param required the precedence its place requires
    * @return the script of the operand, in parentheses where needed
+   * @see #operandScript(Expression, Precedence)
    */
   protected static String operand(final Expression operand, final Precedence required) {
     return operand.getPrecedence().bindsAtLeast(required) ? operand.getScript()
@@ -1140,15 +1141,31 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   /**
+   * Gives the script of an operand as this generator places it. Every operation of the generator
+   * places its operands through this method, which applies {@link #operand(Expression,
+   * Precedence)}. The EFX-1 generator overrides it to write its operands as it always has, except
+   * a {@code for}, {@code some} or {@code every} expression. An operation should call this method
+   * rather than {@link #operand(Expression, Precedence)}, so that a subclass can change the
+   * placement.
+   *
+   * @param operand the operand
+   * @param required the precedence its place requires
+   * @return the script of the operand, in parentheses where this generator needs them
+   */
+  protected String operandScript(final Expression operand, final Precedence required) {
+    return operand(operand, required);
+  }
+
+  /**
    * Names a variable that the XPath binds for its own use, such as the variable of the
    * {@code for} that a function is translated to. The names start with {@code __}, which EFX-2
-   * reserves, so that they cannot hide a variable of an EFX-2 program. EFX-1 does not reserve the
-   * prefix, and its XPath takes the same names.
+   * reserves, so that they cannot hide a variable of an EFX-2 program. The EFX-1 generator
+   * overrides this method to keep the names that EFX-1 translations have always used.
    *
    * @param name The variable's name without the prefix, such as {@code "L1"}.
    * @return The variable as the XPath writes it, such as {@code "$__L1"}.
    */
-  private String ownVariable(final String name) {
+  protected String ownVariable(final String name) {
     return "$__" + name;
   }
 

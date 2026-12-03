@@ -14,6 +14,7 @@
 package eu.europa.ted.efx.xpath;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ import eu.europa.ted.efx.model.expressions.Precedence;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NodePath;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
+import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
@@ -34,7 +36,7 @@ import eu.europa.ted.efx.sdk1.xpath.XPathScriptGeneratorV1;
 /**
  * A path that the generator composes from a {@code for} expression keeps the precedence of the
  * {@code for}, so that a predicate, an index or a path step after it applies to the whole
- * sequence.
+ * sequence. The EFX-1 generator otherwise writes its operands as it always has.
  */
 class XPathScriptGeneratorTest {
 
@@ -64,6 +66,27 @@ class XPathScriptGeneratorTest {
     assertEquals("(for $x in /*/n return $x)/a",
         new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT)
             .composeFieldInExternalReference(this.loop(), new StringPath("/a")).getScript());
+  }
+
+  @Test
+  void testSdk1KeepsTheGroupingOfXPath() {
+    final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
+    // EFX-1 reads "a and b == false" as "(a and b) == false", but SDK 1 has always written the
+    // XPath without parentheses, which XPath reads as "a and (b = false())".
+    assertEquals("a and b = false()",
+        v1.composeComparisonOperation(
+            v1.composeLogicalAnd(new BooleanExpression("a"), new BooleanExpression("b")), "==",
+            new BooleanExpression("false()")).getScript());
+  }
+
+  @Test
+  void testSdk1KeepsTheNamesOfItsVariables() {
+    final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
+    assertEquals("count(for $x in a, $y in /*/b[. = $x] return $y) = 1",
+        v1.composeUniqueValueCondition(new NodePath("a"), new NodeSequencePath("/*/b")).getScript());
+    // Before 2.0.0-alpha.10, the variables of repeat already had the prefix.
+    assertTrue(v1.composeRepeatFunction(new StringExpression("'a'"), new NumericExpression("2"))
+        .getScript().contains("$__s"));
   }
 
   @Test
