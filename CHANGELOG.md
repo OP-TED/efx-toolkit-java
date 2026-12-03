@@ -7,6 +7,10 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 - **SDK 2 is read from its `fields/fwd` folder**: the nodes and fields of an SDK 2 now come from `fields/fwd`, no longer from `fields/fields.json`. Its data types now come from `fields/fwd/data-types.json`, no longer from the built-in list of the eForms Core Library. An SDK 1 is read as before.
 - **The disclosure fields of SDK 2 are the notice-level ones**: BT-195-notice, BT-196-notice, BT-197-notice and BT-198-notice. This changes what EFX-2 generates for the privacy properties of a field, for example whether it is withheld and its publication date.
 
+## Corrections
+
+- **EFX 1 is translated as before 2.0.0-alpha.10 again**: 2.0.0-alpha.10 changed the XPath generated from EFX 1. It put an operand in parentheses where the precedence of EFX 1 requires it, so a condition such as `BT-195-notice is present and BT-193-Tender == FALSE` was read as `(... and BT-193-Tender) == FALSE`, and the view templates of SDK 1 displayed wrong values. It also renamed the variables of its own XPath, for example `$T` to `$__T`. The XPath of EFX 1 is now again the same as with 2.0.0-alpha.9. The only exception is a `for`, `some` or `every` expression used as an operand, which is now put in parentheses: without them, the XPath was not valid. The release notes of 2.0.0-alpha.10 wrongly said that EFX 1 translation works as before.
+
 ## What you need to change
 
 - This version requires the next pre-release of the eForms Core Library.
