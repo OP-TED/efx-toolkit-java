@@ -50,7 +50,7 @@ class XPathSymbolResolverHooksTest {
   private MapBackedSymbolResolver minimalResolver;
 
   @BeforeEach
-  void setup() {
+  void setup() throws InstantiationException {
     this.minimalResolver = new MapBackedSymbolResolver();
 
     // ND-Root → ND-Lot (repeatable) → ND-LotTerms
@@ -149,7 +149,7 @@ class XPathSymbolResolverHooksTest {
 
     @Test
     @DisplayName("resolveField is an overridable hook for all field resolution")
-    void resolveFieldHookIsOverridable() {
+    void resolveFieldHookIsOverridable() throws InstantiationException {
       MapBackedSymbolResolver prefixing = new MapBackedSymbolResolver() {
         @Override
         protected SdkField resolveField(String fieldId) {
@@ -167,7 +167,7 @@ class XPathSymbolResolverHooksTest {
 
     @Test
     @DisplayName("resolveNode is an overridable hook for all node resolution")
-    void resolveNodeHookIsOverridable() {
+    void resolveNodeHookIsOverridable() throws InstantiationException {
       MapBackedSymbolResolver prefixing = new MapBackedSymbolResolver() {
         @Override
         protected SdkNode resolveNode(String nodeId) {
@@ -190,7 +190,7 @@ class XPathSymbolResolverHooksTest {
 
     @Test
     @DisplayName("the SDK fixture arrives with fields unwired, and resolution repairs the link")
-    void fixtureArrivesWithFieldsUnwired() throws IOException {
+    void fixtureArrivesWithFieldsUnwired() throws IOException, InstantiationException {
       // Verify the loader leaves the graph unwired before any resolution takes place.
       MapBackedSymbolResolver fresh = newFixtureResolver();
 

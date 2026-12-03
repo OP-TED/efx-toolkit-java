@@ -29,9 +29,10 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
@@ -62,8 +63,9 @@ public class SchematronGenerator implements ValidatorGenerator {
 
   private static final Logger logger = LoggerFactory.getLogger(SchematronGenerator.class);
 
-  private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
-      .enable(SerializationFeature.INDENT_OUTPUT);
+  private static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
+      .enable(SerializationFeature.INDENT_OUTPUT)
+      .build();
 
   private static final String CLASSPATH_TEMPLATES = "/freemarker/schematron";
 
@@ -421,7 +423,7 @@ public class SchematronGenerator implements ValidatorGenerator {
 
     try {
       return JSON_MAPPER.writeValueAsString(root) + "\n";
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new RuntimeException("Failed to serialize schematrons.json", e);
     }
   }

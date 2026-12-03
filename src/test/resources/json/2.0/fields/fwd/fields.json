@@ -1,139 +1,28 @@
 {
-  "xmlStructure": [
-    {
-      "id": "ND-Root",
-      "parentId": null,
-      "xpathAbsolute": "/*",
-      "xpathRelative": "/*",
-      "repeatable": false
-    },
-    {
-      "id": "ND-SubNode",
-      "parentId": "ND-Root",
-      "xpathAbsolute": "/*/SubNode",
-      "xpathRelative": "SubNode",
-      "repeatable": false
-    },
-    {
-      "id": "ND-SubSubNode",
-      "parentId": "ND-SubNode",
-      "xpathAbsolute": "/*/SubNode/SubSubNode",
-      "xpathRelative": "SubSubNode",
-      "repeatable": false
-    },
-    {
-      "id": "ND-SubSubNode2",
-      "parentId": "ND-SubNode",
-      "xpathAbsolute": "/*/SubNode/SubSubNode2",
-      "xpathRelative": "SubSubNode2",
-      "repeatable": false
-    },
-    {
-      "id": "ND-RepeatableInSubNode",
-      "parentId": "ND-SubNode",
-      "xpathAbsolute": "/*/SubNode/RepeatableInSubNode",
-      "xpathRelative": "RepeatableInSubNode",
-      "repeatable": true
-    },
-    {
-      "id": "ND-RepeatableInSubNode2",
-      "parentId": "ND-SubNode",
-      "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2",
-      "xpathRelative": "RepeatableInSubNode2",
-      "repeatable": true
-    },
-    {
-      "id": "ND-RepeatableNode",
-      "parentId": "ND-Root",
-      "xpathAbsolute": "/*/RepeatableNode",
-      "xpathRelative": "RepeatableNode",
-      "repeatable": true
-    },
-    {
-      "id": "ND-NonRepeatableSubNode",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode",
-      "xpathRelative": "NonRepeatableSubNode",
-      "repeatable": false
-    },
-    {
-      "id": "ND-NonRepeatableSubNode2",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2",
-      "xpathRelative": "NonRepeatableSubNode2",
-      "repeatable": false
-    },
-    {
-      "id": "ND-RepeatableSubSubNode",
-      "parentId": "ND-NonRepeatableSubNode",
-      "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode",
-      "xpathRelative": "RepeatableSubSubNode",
-      "repeatable": true
-    },
-    {
-      "id": "ND-RepeatableInRepeatableNode",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode",
-      "xpathRelative": "RepeatableInRepeatableNode",
-      "repeatable": true
-    },
-    {
-      "id": "ND-RepeatableInRepeatableNode2",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2",
-      "xpathRelative": "RepeatableInRepeatableNode2",
-      "repeatable": true
-    },
-    {
-      "id": "ND-PrivacyForRepeatableText",
-      "parentId": "ND-Root",
-      "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']",
-      "xpathRelative": "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']",
-      "repeatable": false
-    },
-    {
-      "id": "ND-PrivacyForMultilingualText",
-      "parentId": "ND-Root",
-      "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']",
-      "xpathRelative": "PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']",
-      "repeatable": false
-    },
-    {
-      "id": "ND-PrivacyInRepeatableNode",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']",
-      "xpathRelative": "FieldsPrivacy[FieldIdentifierCode/text()='test-priv']",
-      "repeatable": false
-    },
-    {
-      "id": "ND-PrivacyInRepeatableNode2",
-      "parentId": "ND-RepeatableNode",
-      "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']",
-      "xpathRelative": "FieldsPrivacy[FieldIdentifierCode/text()='num-priv']",
-      "repeatable": false
-    }
-  ],
   "fields": [
     {
       "id": "BT-00-Text",
       "type": "text",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/TextField",
-      "xpathRelative": "PathNode/TextField"
+      "xpathRelative": "PathNode/TextField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Attribute",
       "type": "text",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/TextField/@Attribute",
-      "xpathRelative": "PathNode/TextField/@Attribute"
+      "xpathRelative": "PathNode/TextField/@Attribute",
+      "repeatable": false
     },
     {
       "id": "BT-00-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/IndicatorField",
-      "xpathRelative": "PathNode/IndicatorField"
+      "xpathRelative": "PathNode/IndicatorField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Code",
@@ -144,13 +33,13 @@
       "attributes": [
         "BT-00-CodeAttribute"
       ],
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "authority-activity",
-          "type": "flat",
-          "parentId": "main-activity"
+          "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Internal-Code",
@@ -158,13 +47,13 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/InternalCodeField",
       "xpathRelative": "PathNode/CodeField",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "authority-activity",
-          "type": "flat",
-          "parentId": "main-activity"
+          "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-CodeAttribute",
@@ -174,13 +63,13 @@
       "xpathRelative": "PathNode/CodeField/@attribute",
       "attributeOf": "BT-00-Code",
       "attributeName": "attribute",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "authority-activity",
-          "type": "flat",
-          "parentId": "main-activity"
+          "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Text-Multilingual",
@@ -188,41 +77,42 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/TextMultilingualField",
       "xpathRelative": "PathNode/TextMultilingualField",
-      "privacy": {
-        "code": "ml-text-priv",
-        "unpublishedFieldId": "BT-195(BT-00)-Text-Multilingual",
-        "reasonCodeFieldId": "BT-197(BT-00)-Text-Multilingual",
-        "reasonDescriptionFieldId": "BT-196(BT-00)-Text-Multilingual",
-        "publicationDateFieldId": "BT-198(BT-00)-Text-Multilingual"
-      }
+      "disclosureControl": {
+        "groupId": "ml-text-priv"
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-StartDate",
       "type": "date",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/StartDateField",
-      "xpathRelative": "PathNode/StartDateField"
+      "xpathRelative": "PathNode/StartDateField",
+      "repeatable": false
     },
     {
       "id": "BT-00-EndDate",
       "type": "date",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/EndDateField",
-      "xpathRelative": "PathNode/EndDateField"
+      "xpathRelative": "PathNode/EndDateField",
+      "repeatable": false
     },
     {
       "id": "BT-00-StartTime",
       "type": "time",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/StartTimeField",
-      "xpathRelative": "PathNode/StartTimeField"
+      "xpathRelative": "PathNode/StartTimeField",
+      "repeatable": false
     },
     {
       "id": "BT-00-EndTime",
       "type": "time",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/EndTimeField",
-      "xpathRelative": "PathNode/EndTimeField"
+      "xpathRelative": "PathNode/EndTimeField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Duration",
@@ -232,7 +122,8 @@
       "xpathRelative": "PathNode/DurationField",
       "attributes": [
         "BT-00-Duration-Unit"
-      ]
+      ],
+      "repeatable": false
     },
     {
       "id": "BT-00-Duration-Unit",
@@ -242,20 +133,21 @@
       "xpathRelative": "PathNode/DurationField/@unitCode",
       "attributeOf": "BT-00-Duration",
       "attributeName": "unitCode",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "duration-unit",
-          "type": "flat",
-          "parentId": "timeperiod"
+          "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Integer",
       "type": "integer",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/IntegerField",
-      "xpathRelative": "PathNode/IntegerField"
+      "xpathRelative": "PathNode/IntegerField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Amount",
@@ -265,7 +157,8 @@
       "xpathRelative": "PathNode/AmountField",
       "attributes": [
         "BT-00-Amount-Currency"
-      ]
+      ],
+      "repeatable": false
     },
     {
       "id": "BT-00-Amount-Currency",
@@ -275,12 +168,13 @@
       "xpathRelative": "PathNode/AmountField/@currencyID",
       "attributeOf": "BT-00-Amount",
       "attributeName": "currencyID",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "currency",
           "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Measure",
@@ -290,7 +184,8 @@
       "xpathRelative": "PathNode/MeasureField",
       "attributes": [
         "BT-00-Measure-Unit"
-      ]
+      ],
+      "repeatable": false
     },
     {
       "id": "BT-00-Measure-Unit",
@@ -300,96 +195,109 @@
       "xpathRelative": "PathNode/MeasureField/@unitCode",
       "attributeOf": "BT-00-Measure",
       "attributeName": "unitCode",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "measurement-unit",
           "type": "flat"
         }
-      }
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Url",
       "type": "url",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/UrlField",
-      "xpathRelative": "PathNode/UrlField"
+      "xpathRelative": "PathNode/UrlField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Zoned-Date",
       "type": "zoned-date",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/ZonedDateField",
-      "xpathRelative": "PathNode/ZonedDateField"
+      "xpathRelative": "PathNode/ZonedDateField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Zoned-Time",
       "type": "zoned-time",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/ZonedTimeField",
-      "xpathRelative": "PathNode/ZonedTimeField"
+      "xpathRelative": "PathNode/ZonedTimeField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Identifier",
       "type": "id",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/IdField",
-      "xpathRelative": "PathNode/IdField"
+      "xpathRelative": "PathNode/IdField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Id-Ref",
       "type": "id-ref",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/IdRefField",
-      "xpathRelative": "PathNode/IdRefField"
+      "xpathRelative": "PathNode/IdRefField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Number",
       "type": "number",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/NumberField",
-      "xpathRelative": "PathNode/NumberField"
+      "xpathRelative": "PathNode/NumberField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Phone",
       "type": "phone",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/PhoneField",
-      "xpathRelative": "PathNode/PhoneField"
+      "xpathRelative": "PathNode/PhoneField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Email",
       "type": "email",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/EmailField",
-      "xpathRelative": "PathNode/EmailField"
+      "xpathRelative": "PathNode/EmailField",
+      "repeatable": false
     },
     {
       "id": "BT-01-SubLevel-Text",
       "type": "text",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/ChildNode/SubLevelTextField",
-      "xpathRelative": "PathNode/ChildNode/SubLevelTextField"
+      "xpathRelative": "PathNode/ChildNode/SubLevelTextField",
+      "repeatable": false
     },
     {
       "id": "BT-01-SubNode-Text",
       "type": "text",
       "parentNodeId": "ND-SubNode",
       "xpathAbsolute": "/*/SubNode/SubTextField",
-      "xpathRelative": "SubTextField"
+      "xpathRelative": "SubTextField",
+      "repeatable": false
     },
     {
       "id": "BT-01-SubSubNode-Text",
       "type": "text",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/SubTextField[0 = 0]",
-      "xpathRelative": "SubTextField"
+      "xpathRelative": "SubTextField",
+      "repeatable": false
     },
     {
       "id": "BT-00(a)-Text",
       "type": "text",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/TextFieldA",
-      "xpathRelative": "PathNode/TextFieldA"
+      "xpathRelative": "PathNode/TextFieldA",
+      "repeatable": false
     },
     {
       "id": "BT-00-Repeatable-Text",
@@ -397,15 +305,9 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableTextField",
       "xpathRelative": "PathNode/RepeatableTextField",
-      "repeatable": {
-        "value": true
-      },
-      "privacy": {
-        "code": "rep-text-priv",
-        "unpublishedFieldId": "BT-195(BT-00)-Repeatable-Text",
-        "reasonCodeFieldId": "BT-197(BT-00)-Repeatable-Text",
-        "reasonDescriptionFieldId": "BT-196(BT-00)-Repeatable-Text",
-        "publicationDateFieldId": "BT-198(BT-00)-Repeatable-Text"
+      "repeatable": true,
+      "disclosureControl": {
+        "groupId": "rep-text-priv"
       }
     },
     {
@@ -414,9 +316,7 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableNumberField",
       "xpathRelative": "PathNode/RepeatableNumberField",
-      "repeatable": {
-        "value": true
-      }
+      "repeatable": true
     },
     {
       "id": "BT-00-Repeatable-Indicator",
@@ -424,9 +324,7 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableIndicatorField",
       "xpathRelative": "PathNode/RepeatableIndicatorField",
-      "repeatable": {
-        "value": true
-      }
+      "repeatable": true
     },
     {
       "id": "BT-00-Repeatable-Date",
@@ -434,9 +332,7 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableDateField",
       "xpathRelative": "PathNode/RepeatableDateField",
-      "repeatable": {
-        "value": true
-      }
+      "repeatable": true
     },
     {
       "id": "BT-00-Repeatable-Time",
@@ -444,9 +340,7 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableTimeField",
       "xpathRelative": "PathNode/RepeatableTimeField",
-      "repeatable": {
-        "value": true
-      }
+      "repeatable": true
     },
     {
       "id": "BT-00-Repeatable-Duration",
@@ -454,9 +348,7 @@
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableDurationField",
       "xpathRelative": "PathNode/RepeatableDurationField",
-      "repeatable": {
-        "value": true
-      },
+      "repeatable": true,
       "attributes": [
         "BT-00-Repeatable-Duration-Unit"
       ]
@@ -469,16 +361,13 @@
       "xpathRelative": "PathNode/RepeatableDurationField/@unitCode",
       "attributeOf": "BT-00-Repeatable-Duration",
       "attributeName": "unitCode",
-      "codeList": {
+      "codelist": {
         "value": {
           "id": "duration-unit",
-          "type": "flat",
-          "parentId": "timeperiod"
+          "type": "flat"
         }
       },
-      "repeatable": {
-        "value": true
-      }
+      "repeatable": true
     },
     {
       "id": "BT-00-Text-In-Repeatable-Node",
@@ -486,20 +375,18 @@
       "parentNodeId": "ND-RepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/TextField",
       "xpathRelative": "TextField",
-      "privacy": {
-        "code": "test-priv",
-        "unpublishedFieldId": "BT-195(BT-00)-Text-In-Repeatable-Node",
-        "reasonCodeFieldId": "BT-197(BT-00)-Text-In-Repeatable-Node",
-        "reasonDescriptionFieldId": "BT-196(BT-00)-Text-In-Repeatable-Node",
-        "publicationDateFieldId": "BT-198(BT-00)-Text-In-Repeatable-Node"
-      }
+      "disclosureControl": {
+        "groupId": "test-priv"
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Attribute-In-Repeatable-Node",
       "type": "text",
       "parentNodeId": "ND-RepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/TextField/@attribute",
-      "xpathRelative": "TextField/@attribute"
+      "xpathRelative": "TextField/@attribute",
+      "repeatable": false
     },
     {
       "id": "BT-00-Date-In-Repeatable-Node",
@@ -507,447 +394,506 @@
       "parentNodeId": "ND-RepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/DateField",
       "xpathRelative": "DateField",
-      "privacy": {
-        "code": "test-priv",
-        "unpublishedFieldId": "BT-195(BT-00)-Date-In-Repeatable-Node",
-        "reasonCodeFieldId": "BT-197(BT-00)-Date-In-Repeatable-Node",
-        "reasonDescriptionFieldId": "BT-196(BT-00)-Date-In-Repeatable-Node",
-        "publicationDateFieldId": "BT-198(BT-00)-Date-In-Repeatable-Node"
-      }
+      "disclosureControl": {
+        "groupId": "test-priv"
+      },
+      "repeatable": false
     },
     {
       "id": "BT-00-Text-In-NonRepeatableSubNode",
       "type": "text",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/TextField",
-      "xpathRelative": "TextField"
+      "xpathRelative": "TextField",
+      "repeatable": false
     },
     {
       "id": "BT-00-Text-In-RepeatableSubSubNode",
       "type": "text",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/TextField",
-      "xpathRelative": "TextField"
+      "xpathRelative": "TextField",
+      "repeatable": false
     },
     {
       "id": "BT-11-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-11-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-11-Number",
       "type": "number",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-11-Date",
       "type": "date",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-11-Time",
       "type": "time",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-11-Duration",
       "type": "duration",
       "parentNodeId": "ND-SubSubNode",
       "xpathAbsolute": "/*/SubNode/SubSubNode/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-12-Text",
       "type": "text",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-12-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-12-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-12-Number",
       "type": "number",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-12-Date",
       "type": "date",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-12-Time",
       "type": "time",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-12-Duration",
       "type": "duration",
       "parentNodeId": "ND-SubSubNode2",
       "xpathAbsolute": "/*/SubNode/SubSubNode2/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-13-Text",
       "type": "text",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-13-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-13-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-13-Number",
       "type": "number",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-13-Date",
       "type": "date",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-13-Time",
       "type": "time",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-13-Duration",
       "type": "duration",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-14-Text",
       "type": "text",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-14-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-14-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-14-Number",
       "type": "number",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-14-Date",
       "type": "date",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-14-Time",
       "type": "time",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-14-Duration",
       "type": "duration",
       "parentNodeId": "ND-RepeatableInSubNode2",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode2/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-21-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-21-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-21-Number",
       "type": "number",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-21-Date",
       "type": "date",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-21-Time",
       "type": "time",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-21-Duration",
       "type": "duration",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-22-Text",
       "type": "text",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-22-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-22-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-22-Number",
       "type": "number",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-22-Date",
       "type": "date",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-22-Time",
       "type": "time",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-22-Duration",
       "type": "duration",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-23-Text",
       "type": "text",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-23-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-23-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-23-Number",
       "type": "number",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-23-Date",
       "type": "date",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-23-Time",
       "type": "time",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-23-Duration",
       "type": "duration",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-24-Text",
       "type": "text",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Text",
-      "xpathRelative": "Text"
+      "xpathRelative": "Text",
+      "repeatable": false
     },
     {
       "id": "BT-24-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-24-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-24-Number",
       "type": "number",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-24-Date",
       "type": "date",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-24-Time",
       "type": "time",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-24-Duration",
       "type": "duration",
       "parentNodeId": "ND-RepeatableInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode2/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-25-TextMultilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/TextMultilingual",
-      "xpathRelative": "TextMultilingual"
+      "xpathRelative": "TextMultilingual",
+      "repeatable": false
     },
     {
       "id": "BT-25-Indicator",
       "type": "indicator",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/Indicator",
-      "xpathRelative": "Indicator"
+      "xpathRelative": "Indicator",
+      "repeatable": false
     },
     {
       "id": "BT-25-Number",
       "type": "number",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/Number",
-      "xpathRelative": "Number"
+      "xpathRelative": "Number",
+      "repeatable": false
     },
     {
       "id": "BT-25-Date",
       "type": "date",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/Date",
-      "xpathRelative": "Date"
+      "xpathRelative": "Date",
+      "repeatable": false
     },
     {
       "id": "BT-25-Time",
       "type": "time",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/Time",
-      "xpathRelative": "Time"
+      "xpathRelative": "Time",
+      "repeatable": false
     },
     {
       "id": "BT-25-Duration",
       "type": "duration",
       "parentNodeId": "ND-RepeatableSubSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/RepeatableSubSubNode/Duration",
-      "xpathRelative": "Duration"
+      "xpathRelative": "Duration",
+      "repeatable": false
     },
     {
       "id": "BT-00-Number-In-Repeatable-Node",
@@ -955,13 +901,10 @@
       "parentNodeId": "ND-RepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/NumberField",
       "xpathRelative": "NumberField",
-      "privacy": {
-        "code": "num-priv",
-        "unpublishedFieldId": "BT-195(BT-00)-Number-In-Repeatable-Node",
-        "reasonCodeFieldId": "BT-197(BT-00)-Number-In-Repeatable-Node",
-        "reasonDescriptionFieldId": "BT-196(BT-00)-Number-In-Repeatable-Node",
-        "publicationDateFieldId": "BT-198(BT-00)-Number-In-Repeatable-Node"
-      }
+      "disclosureControl": {
+        "groupId": "num-priv"
+      },
+      "repeatable": false
     },
     {
       "id": "BT-195(BT-00)-Number-In-Repeatable-Node",
@@ -969,28 +912,31 @@
       "parentNodeId": "ND-PrivacyInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']/FieldIdentifierCode",
       "xpathRelative": "FieldIdentifierCode",
-      "presetValue": "num-priv"
+      "repeatable": false
     },
     {
       "id": "BT-196(BT-00)-Number-In-Repeatable-Node",
       "type": "text-multilingual",
       "parentNodeId": "ND-PrivacyInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']/ReasonDescription",
-      "xpathRelative": "ReasonDescription"
+      "xpathRelative": "ReasonDescription",
+      "repeatable": false
     },
     {
       "id": "BT-197(BT-00)-Number-In-Repeatable-Node",
       "type": "code",
       "parentNodeId": "ND-PrivacyInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']/ReasonCode",
-      "xpathRelative": "ReasonCode"
+      "xpathRelative": "ReasonCode",
+      "repeatable": false
     },
     {
       "id": "BT-198(BT-00)-Number-In-Repeatable-Node",
       "type": "date",
       "parentNodeId": "ND-PrivacyInRepeatableNode2",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='num-priv']/PublicationDate",
-      "xpathRelative": "PublicationDate"
+      "xpathRelative": "PublicationDate",
+      "repeatable": false
     },
     {
       "id": "BT-195(BT-00)-Text-In-Repeatable-Node",
@@ -998,28 +944,31 @@
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/FieldIdentifierCode",
       "xpathRelative": "FieldIdentifierCode",
-      "presetValue": "test-priv"
+      "repeatable": false
     },
     {
       "id": "BT-196(BT-00)-Text-In-Repeatable-Node",
       "type": "text-multilingual",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/ReasonDescription",
-      "xpathRelative": "ReasonDescription"
+      "xpathRelative": "ReasonDescription",
+      "repeatable": false
     },
     {
       "id": "BT-197(BT-00)-Text-In-Repeatable-Node",
       "type": "code",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/ReasonCode",
-      "xpathRelative": "ReasonCode"
+      "xpathRelative": "ReasonCode",
+      "repeatable": false
     },
     {
       "id": "BT-198(BT-00)-Text-In-Repeatable-Node",
       "type": "date",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/PublicationDate",
-      "xpathRelative": "PublicationDate"
+      "xpathRelative": "PublicationDate",
+      "repeatable": false
     },
     {
       "id": "BT-195(BT-00)-Date-In-Repeatable-Node",
@@ -1027,28 +976,31 @@
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/FieldIdentifierCode",
       "xpathRelative": "FieldIdentifierCode",
-      "presetValue": "test-priv"
+      "repeatable": false
     },
     {
       "id": "BT-196(BT-00)-Date-In-Repeatable-Node",
       "type": "text-multilingual",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/ReasonDescription",
-      "xpathRelative": "ReasonDescription"
+      "xpathRelative": "ReasonDescription",
+      "repeatable": false
     },
     {
       "id": "BT-197(BT-00)-Date-In-Repeatable-Node",
       "type": "code",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/ReasonCode",
-      "xpathRelative": "ReasonCode"
+      "xpathRelative": "ReasonCode",
+      "repeatable": false
     },
     {
       "id": "BT-198(BT-00)-Date-In-Repeatable-Node",
       "type": "date",
       "parentNodeId": "ND-PrivacyInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/FieldsPrivacy[FieldIdentifierCode/text()='test-priv']/PublicationDate",
-      "xpathRelative": "PublicationDate"
+      "xpathRelative": "PublicationDate",
+      "repeatable": false
     },
     {
       "id": "BT-195(BT-00)-Repeatable-Text",
@@ -1056,28 +1008,31 @@
       "parentNodeId": "ND-PrivacyForRepeatableText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']/FieldIdentifierCode",
       "xpathRelative": "FieldIdentifierCode",
-      "presetValue": "rep-text-priv"
+      "repeatable": false
     },
     {
       "id": "BT-196(BT-00)-Repeatable-Text",
       "type": "text-multilingual",
       "parentNodeId": "ND-PrivacyForRepeatableText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']/ReasonDescription",
-      "xpathRelative": "ReasonDescription"
+      "xpathRelative": "ReasonDescription",
+      "repeatable": false
     },
     {
       "id": "BT-197(BT-00)-Repeatable-Text",
       "type": "code",
       "parentNodeId": "ND-PrivacyForRepeatableText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']/ReasonCode",
-      "xpathRelative": "ReasonCode"
+      "xpathRelative": "ReasonCode",
+      "repeatable": false
     },
     {
       "id": "BT-198(BT-00)-Repeatable-Text",
       "type": "date",
       "parentNodeId": "ND-PrivacyForRepeatableText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='rep-text-priv']/PublicationDate",
-      "xpathRelative": "PublicationDate"
+      "xpathRelative": "PublicationDate",
+      "repeatable": false
     },
     {
       "id": "BT-195(BT-00)-Text-Multilingual",
@@ -1085,28 +1040,75 @@
       "parentNodeId": "ND-PrivacyForMultilingualText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']/FieldIdentifierCode",
       "xpathRelative": "FieldIdentifierCode",
-      "presetValue": "ml-text-priv"
+      "repeatable": false
     },
     {
       "id": "BT-196(BT-00)-Text-Multilingual",
       "type": "text-multilingual",
       "parentNodeId": "ND-PrivacyForMultilingualText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']/ReasonDescription",
-      "xpathRelative": "ReasonDescription"
+      "xpathRelative": "ReasonDescription",
+      "repeatable": false
     },
     {
       "id": "BT-197(BT-00)-Text-Multilingual",
       "type": "code",
       "parentNodeId": "ND-PrivacyForMultilingualText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']/ReasonCode",
-      "xpathRelative": "ReasonCode"
+      "xpathRelative": "ReasonCode",
+      "repeatable": false
     },
     {
       "id": "BT-198(BT-00)-Text-Multilingual",
       "type": "date",
       "parentNodeId": "ND-PrivacyForMultilingualText",
       "xpathAbsolute": "/*/PathNode/FieldsPrivacy[FieldIdentifierCode/text()='ml-text-priv']/PublicationDate",
-      "xpathRelative": "PublicationDate"
+      "xpathRelative": "PublicationDate",
+      "repeatable": false
+    },
+    {
+      "id": "BT-195-notice",
+      "parentNodeId": "ND-UndisclosedGroupReference",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID",
+      "xpathRelative": "NondisclosureID",
+      "type": "code",
+      "repeatable": false,
+      "codelist": {
+        "value": {
+          "id": "undisclosed-data-group",
+          "type": "flat"
+        }
+      }
+    },
+    {
+      "id": "BT-196-notice",
+      "parentNodeId": "ND-NondisclosureJustification",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription",
+      "xpathRelative": "NondisclosureJustificationDescription",
+      "type": "text-multilingual",
+      "repeatable": false
+    },
+    {
+      "id": "BT-197-notice",
+      "parentNodeId": "ND-NondisclosureJustification",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode",
+      "xpathRelative": "NondisclosureJustificationCode",
+      "type": "code",
+      "repeatable": false,
+      "codelist": {
+        "value": {
+          "id": "non-publication-justification",
+          "type": "flat"
+        }
+      }
+    },
+    {
+      "id": "BT-198-notice",
+      "parentNodeId": "ND-NoticeInformationNondisclosure",
+      "xpathAbsolute": "/*/NoticeInformationNondisclosure/InformationDisclosureDate",
+      "xpathRelative": "InformationDisclosureDate",
+      "type": "date",
+      "repeatable": false
     }
   ]
 }

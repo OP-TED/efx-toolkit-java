@@ -228,6 +228,7 @@ public class EfxTemplateTranslatorV1 extends EfxExpressionTranslatorV1
     super.enterEveryRule(ctx);
   }
 
+  @SuppressWarnings("removal")
   @Override
   public void exitTemplateFile(TemplateFileContext ctx) {
     // The end of the file closes the levels still open, as a line back at level 0 would: the block of
