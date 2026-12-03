@@ -14,6 +14,7 @@
 package eu.europa.ted.efx.xpath;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -25,7 +26,7 @@ import eu.europa.ted.efx.model.expressions.Precedence;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NodePath;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
-import eu.europa.ted.efx.model.expressions.scalar.StringPath;
+import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.SequencePath;
@@ -60,18 +61,24 @@ class XPathScriptGeneratorTest {
   }
 
   @Test
-  void testFieldInExternalReferenceAfterAForExpression() {
-    assertEquals("(for $x in /*/n return $x)/a",
-        new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT)
-            .composeFieldInExternalReference(this.loop(), new StringPath("/a")).getScript());
+  void testSdk1KeepsTheGroupingOfXPath() {
+    final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
+    // EFX-1 reads "a and b == false" as "(a and b) == false", but SDK 1 has always written the
+    // XPath without parentheses, which XPath reads as "a and (b = false())".
+    assertEquals("a and b = false()",
+        v1.composeComparisonOperation(
+            v1.composeLogicalAnd(new BooleanExpression("a"), new BooleanExpression("b")), "==",
+            new BooleanExpression("false()")).getScript());
   }
 
   @Test
-  void testSdk1PresenceOfAForExpression() {
+  void testSdk1KeepsTheNamesOfItsVariables() {
     final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
-    assertEquals("true() and (for $x in /*/n return $x)",
-        v1.composeLogicalAnd(new BooleanExpression("true()"),
-            v1.composeExistsCondition(this.loop())).getScript());
+    assertEquals("count(for $x in a, $y in /*/b[. = $x] return $y) = 1",
+        v1.composeUniqueValueCondition(new NodePath("a"), new NodeSequencePath("/*/b")).getScript());
+    // Before 2.0.0-alpha.10, the variables of repeat already had the prefix.
+    assertTrue(v1.composeRepeatFunction(new StringExpression("'a'"), new NumericExpression("2"))
+        .getScript().contains("$__s"));
   }
 
   @Test

@@ -9,6 +9,10 @@ These changes are on the `develop` branch and will be part of the next pre-relea
 - **Fields that can be withheld**: in EFX-2, when a template displays a field that can be withheld from publication directly, as `${BT-00-Text}`, `${BT-00-Text[BT-00-Code == 'x']}` or `$value`, or the label of its value, as `#value`, a markup generator receives it with the privacy of the field (`FieldPrivacy`) and decides what to display. A value computed from such a field is displayed as before.
 - **Withholding conditions**: some fields can be withheld only for some of their occurrences, such as the name of an organisation, only for tenderers and subcontractors. For such a field, `:wasWithheld`, `:isWithheld`, `:isMasked` and `:isDisclosed`, and the same four in the privacy that a markup generator receives, concern only the occurrences for which the withholding condition of the field is true.
 
+## Corrections
+
+- **EFX 1 is translated as before 2.0.0-alpha.10 again**: 2.0.0-alpha.10 changed the XPath generated from EFX 1. It put an operand in parentheses where the precedence of EFX 1 requires it, so a condition such as `BT-195-notice is present and BT-193-Tender == FALSE` was read as `(... and BT-193-Tender) == FALSE`, and the view templates of SDK 1 displayed wrong values. It also renamed the variables of its own XPath, for example `$T` to `$__T`. The XPath of EFX 1 is now again the same as with 2.0.0-alpha.9. The release notes of 2.0.0-alpha.10 wrongly said that EFX 1 translation works as before.
+
 ## What you need to change
 
 - This version requires the next pre-release of the eForms Core Library.
