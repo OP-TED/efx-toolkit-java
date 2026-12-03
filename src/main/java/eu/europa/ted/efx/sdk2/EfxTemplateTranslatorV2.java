@@ -110,8 +110,10 @@ import eu.europa.ted.efx.model.templates.LineMarker;
 import eu.europa.ted.efx.model.templates.TextContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.ContentBlock;
 import eu.europa.ted.efx.model.templates.ContentBlockStack;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.TemplateDefinition;
 import eu.europa.ted.efx.model.templates.ViewTemplate;
+import eu.europa.ted.efx.model.templates.WithholdableFieldContentTemplateFragment;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeTokenLookup;
 import eu.europa.ted.efx.model.types.FieldTypes;
@@ -647,24 +649,31 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /**
    * Formats the value of an expression: ${BT-00-Number * 2}, or with options, ${BT-00-Number * 2|2}. A
    * calculated duration is the only value of an expression that has a unit, and it is formatted as a
-   * number.
+   * number. The text of a multilingual field in the preferred language, ${BT-00-Text-Multilingual:preferredLanguageText},
+   * is still the value of the field: it is displayed with the privacy of the field when the field can be withheld.
    */
   @Override
   public void exitComputedExpressionBlock(ComputedExpressionBlockContext ctx) {
     FormatOptions options = ctx.formatOptions() != null ? this.translation.stack().pop(FormatOptions.class) : new DefaultFormatOptions(false);
+    Subexpression<?> expression = this.expressions.visit(ctx.expression());
     TypedExpression value =
-        this.expressions.valueOf(ctx.expression(), EXPRESSION_BLOCK).at(0, TypedExpression.class);
+        this.expressions.valueOf(expression, EXPRESSION_BLOCK, ctx.expression()).at(0, TypedExpression.class);
     Optional<NumberFormatOptions> numberOptions = options.forNumbers();
+    FormatContentTemplateFragment fragment;
     if (value.is(EfxDataType.DurationScalar.class) && numberOptions.isPresent()) {
-      this.translation.stack().push(this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationExpression.class),
-          numberOptions.get()));
+      fragment = this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationExpression.class),
+          numberOptions.get());
     } else if (value.is(EfxDataType.DurationSequence.class) && numberOptions.isPresent()) {
-      this.translation.stack().push(this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationSequenceExpression.class),
-          numberOptions.get()));
+      fragment = this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationSequenceExpression.class),
+          numberOptions.get());
     } else {
-      this.translation.stack().push(this.createFormattedExpressionBlockFragment(value,
-          EfxTypeTokenLookup.toEformsType(value.getDataType()), options));
+      fragment = this.createFormattedExpressionBlockFragment(value,
+          EfxTypeTokenLookup.toEformsType(value.getDataType()), options);
     }
+    Optional<FieldPrivacy> privacy = expression.privacy();
+    this.translation.stack().push(privacy.isPresent()
+        ? new WithholdableFieldContentTemplateFragment(fragment, privacy.get())
+        : fragment);
   }
 
   /**
@@ -674,7 +683,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   public void exitFieldExpressionBlock(FieldExpressionBlockContext ctx) {
     FormatOptions options = ctx.formatOptions() != null ? this.translation.stack().pop(FormatOptions.class) : new DefaultFormatOptions(false);
     this.lookingUpField(ctx.FieldId(), () -> this.translation.stack().push(
-        this.createFormattedExpressionBlockFragment(ctx.FieldId().getText(), options)));
+        this.createFieldExpressionBlockFragment(ctx.FieldId().getText(), options)));
   }
 
   /**
@@ -685,7 +694,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     if (!this.translation.efxContext().isFieldContext()) {
       throw InvalidUsageException.shorthandRequiresFieldContext(ctx, "$value");
     }
-    this.translation.stack().push(this.createFormattedExpressionBlockFragment(this.translation.efxContext().symbol(), new DefaultFormatOptions(false)));
+    this.translation.stack().push(this.createFieldExpressionBlockFragment(this.translation.efxContext().symbol(), new DefaultFormatOptions(false)));
   }
 
   /**
@@ -708,6 +717,32 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     } else if (style.FormatLong() != null) {
       this.translation.stack().push(new DateTimeFormatOptions(FormatStyle.LONG));
     }
+  }
+
+  /**
+   * Creates the fragment of an expression block that displays a field: its value, with the privacy of the field
+   * when the field can be withheld from publication, whatever the format options.
+   */
+  private ContentTemplateFragment createFieldExpressionBlockFragment(String fieldId, FormatOptions options) {
+    return this.withPrivacyOf(fieldId, this.createFormattedExpressionBlockFragment(fieldId, options));
+  }
+
+  /**
+   * Gives what the template displays for a field read from the current context, its value or the
+   * label of its value, with the privacy of the field when the field can be withheld from
+   * publication.
+   *
+   * @param fieldId the field
+   * @param displayed what the template displays for the field
+   * @return what the template displays, with the privacy of the field if it can be withheld
+   */
+  private ContentTemplateFragment withPrivacyOf(final String fieldId,
+      final ContentTemplateFragment displayed) {
+    if (this.expressions.isWithholdable(fieldId)) {
+      return new WithholdableFieldContentTemplateFragment(displayed,
+          this.expressions.privacyOf(fieldId));
+    }
+    return displayed;
   }
 
   /**
@@ -1065,6 +1100,21 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
           this.translation.stack().pop(LabelContentTemplateFragment.class);
       this.translation.stack().push(label.pluralisedBy(quantity));
     }
+    if (ctx.labelId() instanceof ShorthandIndirectLabelIdContext) {
+      this.withPrivacyOfIndirectLabel(
+          ((ShorthandIndirectLabelIdContext) ctx.labelId()).FieldId().getText());
+    }
+  }
+
+  /**
+   * Gives the label of the value of a field, which is on the stack, the privacy of the field when
+   * the field can be withheld from publication, once the label block is complete.
+   *
+   * @param fieldId the field whose value the label is of
+   */
+  private void withPrivacyOfIndirectLabel(final String fieldId) {
+    this.translation.stack().push(this.withPrivacyOf(fieldId,
+        this.translation.stack().pop(LabelContentTemplateFragment.class)));
   }
 
   /**
@@ -1426,6 +1476,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       throw InvalidUsageException.shorthandRequiresFieldContext(ctx, "#value");
     }
     this.shorthandIndirectLabelReference(ctx, this.translation.efxContext().symbol());
+    this.withPrivacyOfIndirectLabel(this.translation.efxContext().symbol());
   }
 
   /**

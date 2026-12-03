@@ -907,6 +907,96 @@
       "repeatable": false
     },
     {
+      "id": "BT-00-Conditional-In-Repeatable-Node",
+      "type": "text",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/ConditionalField",
+      "xpathRelative": "ConditionalField",
+      "disclosureControl": {
+        "groupId": "test-priv",
+        "withholdingCondition": "WITH BT-00-Conditional-In-Repeatable-Node COMPUTE BT-00-Text-In-Repeatable-Node == 'x'",
+        "undisclosedFieldSelector": "WITH ND-Root SELECT /BT-00-Conditional-In-Repeatable-Node[BT-00-Text-In-Repeatable-Node == 'x']"
+      },
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-Code-In-Repeatable-Node",
+      "type": "code",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/CodeField",
+      "xpathRelative": "CodeField",
+      "codelist": {
+        "value": {
+          "id": "accessibility",
+          "type": "flat"
+        }
+      },
+      "disclosureControl": {
+        "groupId": "code-priv"
+      },
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-Indicator-In-Repeatable-Node",
+      "type": "indicator",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/IndicatorField",
+      "xpathRelative": "IndicatorField",
+      "disclosureControl": {
+        "groupId": "code-priv"
+      },
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-Conditional-Code-In-Repeatable-Node",
+      "type": "code",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/ConditionalCodeField",
+      "xpathRelative": "ConditionalCodeField",
+      "codelist": {
+        "value": {
+          "id": "accessibility",
+          "type": "flat"
+        }
+      },
+      "disclosureControl": {
+        "groupId": "test-priv",
+        "withholdingCondition": "WITH BT-00-Conditional-Code-In-Repeatable-Node COMPUTE BT-00-Text-In-Repeatable-Node == 'x'",
+        "undisclosedFieldSelector": "WITH ND-Root SELECT /BT-00-Conditional-Code-In-Repeatable-Node[BT-00-Text-In-Repeatable-Node == 'x']"
+      },
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-Amount-In-Repeatable-Node",
+      "type": "amount",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/AmountField",
+      "xpathRelative": "AmountField",
+      "attributes": [
+        "BT-00-Amount-In-Repeatable-Node-Currency"
+      ],
+      "disclosureControl": {
+        "groupId": "amount-priv"
+      },
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-Amount-In-Repeatable-Node-Currency",
+      "type": "code",
+      "parentNodeId": "ND-RepeatableNode",
+      "xpathAbsolute": "/*/RepeatableNode/AmountField/@currencyID",
+      "xpathRelative": "AmountField/@currencyID",
+      "attributeOf": "BT-00-Amount-In-Repeatable-Node",
+      "attributeName": "currencyID",
+      "codelist": {
+        "value": {
+          "id": "currency",
+          "type": "flat"
+        }
+      },
+      "repeatable": false
+    },
+    {
       "id": "BT-195(BT-00)-Number-In-Repeatable-Node",
       "type": "code",
       "parentNodeId": "ND-PrivacyInRepeatableNode2",

@@ -22,7 +22,10 @@ public class SdkInconsistencyException extends IllegalStateException {
     public enum ErrorCode {
         MISSING_PRIVACY_CODE_FIELD,
         MISSING_PUBLICATION_DATE_FIELD,
-        UNKNOWN_DATA_TYPE
+        MISSING_JUSTIFICATION_CODE_FIELD,
+        MISSING_JUSTIFICATION_DESCRIPTION_FIELD,
+        UNKNOWN_DATA_TYPE,
+        INVALID_WITHHOLDING_CONDITION
     }
 
     private static final String MISSING_PRIVACY_CODE_FIELD =
@@ -32,6 +35,18 @@ public class SdkInconsistencyException extends IllegalStateException {
     private static final String MISSING_PUBLICATION_DATE_FIELD =
         "Field '%s' has a privacy code but no publication date field ID. "
         + "This indicates inconsistent privacy settings in the SDK data.";
+
+    private static final String MISSING_JUSTIFICATION_CODE_FIELD =
+        "Field '%s' has a privacy code but no justification code field ID. "
+        + "This indicates inconsistent privacy settings in the SDK data.";
+
+    private static final String MISSING_JUSTIFICATION_DESCRIPTION_FIELD =
+        "Field '%s' has a privacy code but no justification description field ID. "
+        + "This indicates inconsistent privacy settings in the SDK data.";
+
+    private static final String INVALID_WITHHOLDING_CONDITION =
+        "The withholding condition of field '%s' cannot be translated: %s. "
+        + "The SDK gives this condition: %s";
 
     private static final String UNKNOWN_DATA_TYPE =
         "Unknown data type '%s'. "
@@ -56,6 +71,28 @@ public class SdkInconsistencyException extends IllegalStateException {
     public static SdkInconsistencyException missingPublicationDateField(String fieldId) {
         return new SdkInconsistencyException(ErrorCode.MISSING_PUBLICATION_DATE_FIELD,
                 String.format(MISSING_PUBLICATION_DATE_FIELD, fieldId));
+    }
+
+    public static SdkInconsistencyException missingJustificationCodeField(String fieldId) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_JUSTIFICATION_CODE_FIELD,
+                String.format(MISSING_JUSTIFICATION_CODE_FIELD, fieldId));
+    }
+
+    public static SdkInconsistencyException missingJustificationDescriptionField(String fieldId) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_JUSTIFICATION_DESCRIPTION_FIELD,
+                String.format(MISSING_JUSTIFICATION_DESCRIPTION_FIELD, fieldId));
+    }
+
+    /**
+     * @param fieldId the field
+     * @param condition the withholding condition of the field, as the SDK writes it
+     * @param reason why the condition cannot be translated
+     * @return the exception
+     */
+    public static SdkInconsistencyException invalidWithholdingCondition(String fieldId,
+            String condition, String reason) {
+        return new SdkInconsistencyException(ErrorCode.INVALID_WITHHOLDING_CONDITION,
+                String.format(INVALID_WITHHOLDING_CONDITION, fieldId, reason, condition));
     }
 
     public static SdkInconsistencyException unknownDataType(String fieldType) {

@@ -1159,7 +1159,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "GLOBALS:",
             "let d index /*/PathNode/TextField by ./normalize-space(text());",
             "TEMPLATES:",
-            "let body01() -> { eval((PathNode/RepeatableTextField)[count(key('d', 'x'))]/normalize-space(text())) }",
+            "let body01() -> { withholdable(eval((PathNode/RepeatableTextField)[count(key('d', 'x'))]/normalize-space(text())), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (PathNode/RepeatableTextField)[count(key('d', 'x'))]/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not((PathNode/RepeatableTextField)[count(key('d', 'x'))]/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
@@ -4518,7 +4526,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testPreferredLanguageTextFunction() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(efx:preferred-language-text(PathNode/TextMultilingualField)) }",
+            "let body01() -> { withholdable(eval(efx:preferred-language-text(PathNode/TextMultilingualField)), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'ml-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:", "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${preferred-language-text(BT-00-Text-Multilingual)};"));
   }
@@ -4536,7 +4552,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testPreferredLanguageTextFunction_WithPredicate() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(efx:preferred-language-text(PathNode/TextMultilingualField['a' = 'a'])) }",
+            "let body01() -> { withholdable(eval(efx:preferred-language-text(PathNode/TextMultilingualField['a' = 'a'])), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and PathNode/TextMultilingualField['a' = 'a']/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/TextMultilingualField['a' = 'a']/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'ml-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:", "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${preferred-language-text(BT-00-Text-Multilingual['a' == 'a'])};"));
   }
@@ -4613,7 +4637,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testPreferredLanguageTextProperty() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(efx:preferred-language-text(PathNode/TextMultilingualField)) }",
+            "let body01() -> { withholdable(eval(efx:preferred-language-text(PathNode/TextMultilingualField)), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/TextMultilingualField/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'ml-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:", "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Text-Multilingual:preferredLanguageText};"));
   }
@@ -4631,7 +4663,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testPreferredLanguageTextProperty_WithPredicate() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(efx:preferred-language-text(PathNode/TextMultilingualField['a' = 'a'])) }",
+            "let body01() -> { withholdable(eval(efx:preferred-language-text(PathNode/TextMultilingualField['a' = 'a'])), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and PathNode/TextMultilingualField['a' = 'a']/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'ml-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/TextMultilingualField['a' = 'a']/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'ml-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:", "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Text-Multilingual['a' == 'a']:preferredLanguageText};"));
   }
@@ -5435,7 +5475,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01() -> { text('Value: ')eval(PathNode/RepeatableTextField/normalize-space(text())) }",
+            "let body01() -> { text('Value: ')withholdable(eval(PathNode/RepeatableTextField/normalize-space(text())), "
+                + "wasWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and PathNode/RepeatableTextField/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(NoticeInformationNondisclosure/InformationDisclosureDate)) or NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(PathNode/RepeatableTextField/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY Value\\: ${BT-00-Repeatable-Text};"));
@@ -5744,7 +5792,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01() -> { eval(./normalize-space(text())) }",
+            "let body01() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each((/*/PathNode/RepeatableTextField)[1]).call(body01())"),
         translateTemplate("WITH BT-00-Repeatable-Text[at 1] DISPLAY ${BT-00-Repeatable-Text};"));
@@ -5757,7 +5813,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01() -> { eval(./normalize-space(text())) }",
+            "let body01() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each((/*/PathNode/RepeatableTextField)[/*/PathNode/NumberField/number()]).call(body01())"),
         translateTemplate("WITH BT-00-Repeatable-Text[at BT-00-Number] DISPLAY ${BT-00-Repeatable-Text};"));
@@ -5770,7 +5834,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "TEMPLATES:",
             "let body01() -> { #1: eval(PathNode/TextField/normalize-space(text()))",
             "for-each((for $__index in PathNode/NumberField/number() return (PathNode/RepeatableTextField)[$__index])).call(body0101()) }",
-            "let body0101() -> { eval(./normalize-space(text())) }",
+            "let body0101() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
@@ -5794,7 +5866,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01() -> { eval(./normalize-space(text())) }",
+            "let body01() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each((/*/PathNode/RepeatableTextField['a' = 'a'])[1]).call(body01())"),
         translateTemplate("WITH BT-00-Repeatable-Text['a' == 'a'][at 1] DISPLAY ${BT-00-Repeatable-Text};"));
@@ -5816,7 +5896,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01() -> { eval(./normalize-space(text())) }",
+            "let body01() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'rep-text-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'rep-text-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each((/*/PathNode/RepeatableTextField)[1]).call(body01())"),
         translateTemplate("WITH /BT-00-Repeatable-Text[at 1] DISPLAY ${BT-00-Repeatable-Text};"));
@@ -5864,7 +5952,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "TEMPLATES:",
             "let body01() -> { #1: text('a')",
             "for-each((TextField)[2]).call(body0101()) }",
-            "let body0101() -> { eval(./normalize-space(text())) }",
+            "let body0101() -> { withholdable(eval(./normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and ./normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not(./normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'test-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*/RepeatableNode).call(body01())"),
         translateTemplate(lines(
@@ -5946,7 +6042,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "TEMPLATES:",
             "let body01() -> { #1: text('a')",
             "for-each((RepeatableInRepeatableNode)[2]).call(body0101(context:c=.)) }",
-            "let body0101(context:c) -> { eval($c/../TextField/normalize-space(text())) }",
+            "let body0101(context:c) -> { withholdable(eval($c/../TextField/normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and $c/../TextField/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not($c/../TextField/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'test-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*/RepeatableNode).call(body01())"),
         translateTemplate(lines(
@@ -6128,7 +6232,15 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(.).call(body010101(context:c=$c)) }",
             "let body010101(context:c) -> { #1.1.1: text('c')",
             "for-each(.).call(body01010101(context:c=$c)) }",
-            "let body01010101(context:c) -> { eval($c/../TextField/normalize-space(text())) }",
+            "let body01010101(context:c) -> { withholdable(eval($c/../TextField/normalize-space(text())), "
+                + "wasWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv', "
+                + "isWithheld: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and (not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date()), "
+                + "isMasked: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and $c/../TextField/normalize-space(text()) = 'unpublished', "
+                + "isDisclosed: ../../NoticeInformationNondisclosure/NondisclosureReference/NondisclosureID/normalize-space(text()) = 'test-priv' and not((not(exists(../../NoticeInformationNondisclosure/InformationDisclosureDate)) or ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()) > current-date())) and not($c/../TextField/normalize-space(text()) = 'unpublished'), "
+                + "privacyCode: 'test-priv', "
+                + "publicationDate: ../../NoticeInformationNondisclosure/InformationDisclosureDate/xs:date(text()), "
+                + "justificationCode: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationCode/normalize-space(text()), "
+                + "justificationDescription: ../../NoticeInformationNondisclosure/NondisclosureJustification/NondisclosureJustificationDescription/normalize-space(text())) }",
             "MAIN:",
             "for-each(/*/RepeatableNode).call(body01())"),
         translateTemplate(lines(
