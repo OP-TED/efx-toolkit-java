@@ -808,7 +808,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   @Override
   public Subexpression<?> visitPredicateOrLookupExpression(
       final PredicateOrLookupExpressionContext ctx) {
-    return this.visit(ctx.expression(0)).filteredBy(ctx.expression(1));
+    return this.visit(ctx.expression()).filteredBy(ctx.predicate().expression());
   }
 
   /**
