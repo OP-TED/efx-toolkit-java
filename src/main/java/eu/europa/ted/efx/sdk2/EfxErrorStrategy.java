@@ -108,7 +108,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(RULE_primitiveType, "type"),
 
             // Iterators
-            Map.entry(RULE_predicate, "condition"),
+            Map.entry(RULE_predicate, "condition or key"),
             Map.entry(RULE_iteratorList, "iterator list"),
             Map.entry(RULE_iteratorExpression, "iterator"),
 
