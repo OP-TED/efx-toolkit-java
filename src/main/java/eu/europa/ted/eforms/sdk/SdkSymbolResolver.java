@@ -15,8 +15,10 @@ package eu.europa.ted.eforms.sdk;
 
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.Validate;
 
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
@@ -31,8 +33,9 @@ import eu.europa.ted.eforms.sdk.repository.SdkNodeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
 
 /**
- * A {@link XPathSymbolResolver} that loads its SDK metadata from an SDK directory on the
- * filesystem.
+ * A {@link XPathSymbolResolver} that resolves symbols with the repositories of an SDK: read from
+ * an SDK directory on the filesystem, or given by the application, which can obtain them from the
+ * content of the SDK files.
  * <p>
  * All symbol resolution logic lives in {@link XPathSymbolResolver}. What this class adds is the
  * loading strategy: the SDK repositories and the eager wiring of the entity graph.
@@ -66,6 +69,45 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
   public SdkSymbolResolver(final String sdkVersion, final Path sdkRootPath)
       throws InstantiationException {
     this.loadMapData(sdkVersion, sdkRootPath);
+  }
+
+  /**
+   * Creates a symbol resolver from the repositories of an SDK that the application gives, for an
+   * application that has no SDK folder but the content of the SDK files. The application obtains
+   * the nodes, the fields, the data types and the notice subtypes from {@link SdkRepositoryFactory}
+   * with that content ({@code getSdkNodeRepositoryFromJson} and the other {@code ...FromJson}
+   * methods). It builds the map of code lists itself from the code list files: one
+   * {@link eu.europa.ted.eforms.sdk.entity.SdkEntityFactory#getSdkCodelist} per list, with the
+   * parent list of a tailored list, which the file gives as its {@code eFormsParentId}.
+   *
+   * <p>
+   * The resolver reads the given maps; it does not copy them. Do not change them afterwards. As the
+   * resolver that reads an SDK folder, it is not safe for use by several threads at once: it fills
+   * caches of its own and of the nodes it is given. Use one resolver, with its own repositories,
+   * per thread, or synchronise the translations.
+   * </p>
+   *
+   * @param nodes The nodes of the SDK.
+   * @param fields The fields of the SDK, linked to the nodes.
+   * @param codelists The code lists of the SDK, by identifier.
+   * @param noticeTypes The notice subtypes of the SDK, by identifier. Null for none: then the
+   *        templates and expressions can be translated, but not the rules of an EFX-2 rule set,
+   *        which select notice subtypes.
+   * @param dataTypes The data types of the SDK.
+   */
+  public SdkSymbolResolver(final SdkNodeRepository nodes, final SdkFieldRepository fields,
+      final Map<String, ? extends SdkCodelist> codelists,
+      final Map<String, ? extends SdkNoticeSubtype> noticeTypes,
+      final SdkDataTypeRepository dataTypes) {
+    this.nodeById = Validate.notNull(nodes, "Undefined nodes");
+    this.fieldById = Validate.notNull(fields, "Undefined fields");
+    // A view, not a copy, as the folder constructor keeps the repository that reads each code list
+    // when it is first asked for.
+    this.codelistById =
+        Collections.unmodifiableMap(Validate.notNull(codelists, "Undefined code lists"));
+    this.noticeTypesById =
+        noticeTypes == null ? Map.of() : Collections.unmodifiableMap(noticeTypes);
+    this.dataTypeById = Validate.notNull(dataTypes, "Undefined data types");
   }
 
   protected void loadMapData(final String sdkVersion, final Path sdkRootPath)
