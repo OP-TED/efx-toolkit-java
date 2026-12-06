@@ -392,6 +392,31 @@ public interface MarkupGenerator {
      */
     Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy, final TranslatorContext translatorContext);
 
+    /**
+     * Returns the template code that renders the non-disclosure information of fields that can be
+     * withheld from publication: what a template line displays, after its caption, in the place of
+     * its content when any of the fields it names after MASKED is masked, as in
+     * {@code WITH BT-00-Number UNLESS MASKED BT-00-Number DISPLAY #{name}: ${BT-00-Number * 2}} or
+     * {@code WITH BT-00-Indicator WHEN MASKED BT-00-Indicator DISPLAY #{name} OTHERWISE ...}. The line chooses this
+     * alternative with a condition that the template translator composes from the privacy property
+     * isMasked of each field, as for any other WHEN alternative; the markup generator receives it
+     * as the first of the conditionals of the fragment (see
+     * {@link #composeFragmentDefinition(String, FragmentOutline, List, Markup, Markup, Markup, Set, TranslatorContext)}).
+     * The markup generator decides what the information shows: that the value is not disclosed,
+     * and, for example, the justification and the publication date of each group of fields
+     * withheld together, which the privacy code of a field names. A markup generator can display
+     * the same information for a single field in
+     * {@link #renderWithholdableField(Markup, FieldPrivacy, TranslatorContext)}. EFX-1 templates
+     * never call this method.
+     *
+     * @param privacies the privacy of each field that the line names, in the order it names them,
+     *        where the line is displayed.
+     * @param translatorContext additional context information provided by the template translator.
+     * @return the template code that renders the non-disclosure information in the target template
+     *         language.
+     */
+    Markup renderNonDisclosureInformation(final List<FieldPrivacy> privacies, final TranslatorContext translatorContext);
+
 
     /**
      * Returns the markup that represents a line break in the target template.
@@ -501,7 +526,10 @@ public interface MarkupGenerator {
      *                          line that invokes the template.
      * @param conditionals      the WHEN alternatives of the fragment, in the order they are
      *                          written: the first one whose condition is true is displayed. Each
-     *                          has its own caption (see {@link Conditional#getCaption()}).
+     *                          has its own caption (see {@link Conditional#getCaption()}). The
+     *                          alternative that WHEN MASKED or UNLESS MASKED chooses comes first,
+     *                          and has a caption also in a heading (see
+     *                          {@link #renderNonDisclosureInformation(List, TranslatorContext)}).
      * @param caption           the caption of the content: what its template displays before the
      *                          colon that separates it from the content. It is empty when the
      *                          template has no caption, and always in EFX-1. The markup generator decides how to display a

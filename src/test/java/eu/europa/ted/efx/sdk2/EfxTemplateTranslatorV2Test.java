@@ -2955,7 +2955,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
             "* INVOKE t();")));
-    assertEquals("line 4:2 Syntax error: unexpected 'INVOKE' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+    assertEquals("line 4:2 Syntax error: unexpected 'INVOKE' in template line.", exception.getMessage());
   }
 
   @Test
@@ -2975,7 +2975,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testBulletedLine_WithAnOutlineNumber_IsASyntaxError() {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateTemplate("* 1 DISPLAY a;"));
-    assertEquals("line 1:2 Syntax error: unexpected '1' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+    assertEquals("line 1:2 Syntax error: unexpected '1' in template line.", exception.getMessage());
   }
 
   @Test
@@ -3305,7 +3305,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testHeaderSection_IndentedPartUnderALine_IsASyntaxError() {
     assertHeaderSyntaxError(
-        "line 4:1 Syntax error: unexpected '#TITLE' in template line; expected 'WITH' or 'WHEN' or 'DISPLAY'. " + HEADER_PART_ORDER,
+        "line 4:1 Syntax error: unexpected '#TITLE' in template line. " + HEADER_PART_ORDER,
         "DISPLAY x;", "\t#TITLE DISPLAY t;");
   }
 
@@ -3381,7 +3381,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translateTemplate(lines("--- TEMPLATE t ---", "DISPLAY x;", "--- MAIN ---",
             "DISPLAY Main;", "--- HEADER ---", "#TITLE INVOKE t();")));
-    assertEquals("line 6:7 Syntax error: unexpected 'INVOKE' in header section; expected 'WITH' or 'WHEN' or 'DISPLAY'.", exception.getMessage());
+    assertEquals("line 6:7 Syntax error: unexpected 'INVOKE' in header section.", exception.getMessage());
   }
 
   // A main section that ends with lines nested two levels deep, the middle one declaring $x. The

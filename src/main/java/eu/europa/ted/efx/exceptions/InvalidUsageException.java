@@ -118,6 +118,10 @@ public class InvalidUsageException extends EfxCompilationException {
         return new InvalidUsageException(ErrorCode.FIELD_NOT_WITHHOLDABLE, ctx, FIELD_NOT_WITHHOLDABLE, fieldId);
     }
 
+    public static InvalidUsageException fieldNotWithholdable(Token field) {
+        return new InvalidUsageException(ErrorCode.FIELD_NOT_WITHHOLDABLE, field, FIELD_NOT_WITHHOLDABLE, field.getText());
+    }
+
     /**
      * A call, outside a template, of a built-in that only templates can call.
      *

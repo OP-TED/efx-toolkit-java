@@ -1437,8 +1437,10 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    * Translates the withholding condition of a field that has one. The SDK writes it for one occurrence
    * of the field, as {@code WITH BT-1 COMPUTE condition}, which uses no variable, function or
    * parameter: it cannot see those of the template it is needed in. The
-   * translator parses it, and it is translated here, in the context of the field, as the expression
-   * of a {@code WITH} line is. Each condition is translated once in a translation, and then reused.
+   * translator parses it, and a visitor of its own translates it, in a translation of its own, in the
+   * context of the field, as the expression of a {@code WITH} line is: the condition is SDK data, so
+   * nothing of the template being translated reaches it. Each condition is translated once, and
+   * then reused.
    *
    * @param fieldId a field that has a withholding condition
    * @return the condition, relative to an occurrence of the field
@@ -1452,7 +1454,6 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
       return known;
     }
     final String text = this.translation.symbols().getWithholdingConditionOfField(fieldId);
-    final int contexts = this.translation.efxContext().size();
     final BooleanExpression condition;
     try {
       final SingleExpressionContext tree = this.translation.parse(text);
@@ -1471,14 +1472,11 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
             "it uses a privacy property ('" + property.get()
                 + "'), which a withholding condition cannot use");
       }
-      this.translation.efxContext().pushFieldContext(fieldId);
-      condition = this.valueOf(tree.expression(), WITHHOLDING_CONDITION).booleanAt(0);
+      final EfxExpressionVisitor sdkExpressions = new EfxExpressionVisitor(this.translation.next());
+      sdkExpressions.translation.efxContext().pushFieldContext(fieldId);
+      condition = sdkExpressions.valueOf(tree.expression(), WITHHOLDING_CONDITION).booleanAt(0);
     } catch (final ParseCancellationException | IllegalArgumentException e) {
       throw SdkInconsistencyException.invalidWithholdingCondition(fieldId, text, e.getMessage());
-    } finally {
-      while (this.translation.efxContext().size() > contexts) {
-        this.translation.efxContext().pop();
-      }
     }
     this.withholdingConditions.put(fieldId, condition);
     return condition;

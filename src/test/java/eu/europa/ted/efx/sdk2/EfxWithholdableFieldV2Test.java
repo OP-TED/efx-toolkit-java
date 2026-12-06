@@ -622,6 +622,15 @@ class EfxWithholdableFieldV2Test {
   }
 
   /**
+   * A condition is SDK data, translated apart from the template: it cannot use what only a
+   * template can, such as the built-in format-number.
+   */
+  @Test
+  void testCondition_WithABuiltInOfTemplates() {
+    assertInvalidCondition("WITH " + CONDITIONAL + " COMPUTE format-number(1, '0') == '1'");
+  }
+
+  /**
    * A condition cannot use the privacy properties that are translated with withholding conditions,
    * of its own field or of any other.
    */
