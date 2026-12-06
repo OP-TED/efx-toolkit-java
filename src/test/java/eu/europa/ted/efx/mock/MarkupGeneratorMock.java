@@ -128,6 +128,13 @@ public class MarkupGeneratorMock implements MarkupGenerator {
   }
 
   @Override
+  public Markup renderNonDisclosureInformation(List<FieldPrivacy> privacies,
+      TranslatorContext translatorContext) {
+    return new Markup(String.format("nonDisclosure(%s)", privacies.stream()
+        .map(privacy -> privacy.privacyCode().getScript()).collect(Collectors.joining(", "))));
+  }
+
+  @Override
   public Markup renderWithholdableField(Markup value, FieldPrivacy privacy,
       TranslatorContext translatorContext) {
     return new Markup(String.format(

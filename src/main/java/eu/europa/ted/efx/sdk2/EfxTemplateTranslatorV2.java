@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -112,6 +113,7 @@ import eu.europa.ted.efx.model.templates.ContentBlock;
 import eu.europa.ted.efx.model.templates.ContentBlockStack;
 import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.TemplateDefinition;
+import eu.europa.ted.efx.model.templates.NonDisclosureInformationContentTemplateFragment;
 import eu.europa.ted.efx.model.templates.ViewTemplate;
 import eu.europa.ted.efx.model.templates.WithholdableFieldContentTemplateFragment;
 import eu.europa.ted.efx.model.types.EfxDataType;
@@ -1622,6 +1624,62 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     var template = this.translation.stack().pop(DisplayContentTemplate.class);
     template.setCondition(this.expressions.valueOf(condition, WHEN).booleanAt(0));
     this.translation.stack().push(template);
+  }
+
+  /**
+   * The fields that a line names after MASKED make the alternative that the line displays when any
+   * of them is masked: its condition is that one of them is masked, and it displays their
+   * non-disclosure information. The caption of the alternative is set by the clause that holds the
+   * fields.
+   *
+   * @throws InvalidUsageException if a field cannot be withheld
+   */
+  @Override
+  public void exitWithholdableFields(WithholdableFieldsContext ctx) {
+    final List<FieldPrivacy> privacies = new ArrayList<>();
+    for (final TerminalNode field : ctx.FieldId()) {
+      this.lookingUpField(field, () -> {
+        if (!this.expressions.isWithholdable(field.getText())) {
+          throw InvalidUsageException.fieldNotWithholdable(field.getSymbol());
+        }
+        privacies.add(this.expressions.privacyOf(field.getText()));
+      });
+    }
+    final DisplayContentTemplate alternative = new DisplayContentTemplate();
+    alternative.prepend(new NonDisclosureInformationContentTemplateFragment(privacies));
+    alternative.setCondition(privacies.stream().map(FieldPrivacy::isMasked)
+        .reduce(this.translation.script()::composeLogicalOr).orElseThrow());
+    this.translation.stack().push(alternative);
+  }
+
+  /**
+   * A line that displays a template unless any of the fields it names after MASKED is masked: its
+   * first alternative, chosen when one is, displays the caption of the template followed by the
+   * non-disclosure information of the fields; the template is displayed otherwise.
+   */
+  @Override
+  public void exitUnlessMaskedTemplate(UnlessMaskedTemplateContext ctx) {
+    final DisplayContentTemplate template = this.translation.stack().pop(DisplayContentTemplate.class);
+    final DisplayContentTemplate caption = this.translation.stack().pop(DisplayContentTemplate.class);
+    final DisplayContentTemplate masked = this.translation.stack().pop(DisplayContentTemplate.class);
+    template.setCaption(caption);
+    masked.setCaption(caption);
+    this.translation.stack().push(masked);
+    this.translation.stack().push(template);
+  }
+
+  /**
+   * The first alternative of a line that chooses what it displays, chosen when any of the fields it
+   * names after MASKED is masked: what follows DISPLAY, if anything, is its caption.
+   */
+  @Override
+  public void exitWhenMaskedTemplate(WhenMaskedTemplateContext ctx) {
+    if (ctx.caption != null) {
+      final DisplayContentTemplate caption = this.translation.stack().pop(DisplayContentTemplate.class);
+      final DisplayContentTemplate masked = this.translation.stack().pop(DisplayContentTemplate.class);
+      masked.setCaption(caption);
+      this.translation.stack().push(masked);
+    }
   }
 
   @Override

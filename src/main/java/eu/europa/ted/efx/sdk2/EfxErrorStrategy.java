@@ -175,6 +175,9 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(RULE_otherwiseNormalTemplate, "otherwise clause"),
             Map.entry(RULE_otherwiseHeadingTemplate, "otherwise clause"),
             Map.entry(RULE_otherwiseInvokeTemplate, "otherwise clause"),
+            Map.entry(RULE_unlessMaskedTemplate, "unless masked clause"),
+            Map.entry(RULE_whenMaskedTemplate, "when masked clause"),
+            Map.entry(RULE_withholdableFields, "list of fields"),
 
             // Global declarations
             Map.entry(RULE_globalDeclaration, "global declaration"),
@@ -241,6 +244,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.ENDPOINT, "'ENDPOINT'"),
             Map.entry(EfxLexer.WITH, "'WITH'"),
             Map.entry(EfxLexer.WHEN, "'WHEN'"),
+            Map.entry(EfxLexer.UNLESS, "'UNLESS'"),
             Map.entry(EfxLexer.OTHERWISE, "'OTHERWISE'"),
             Map.entry(EfxLexer.DISPLAY, "'DISPLAY'"),
             Map.entry(EfxLexer.INVOKE, "'INVOKE'"),
