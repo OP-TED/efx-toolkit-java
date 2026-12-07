@@ -1629,21 +1629,20 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /**
    * The fields that a line names after MASKED make the alternative that the line displays when any
    * of them is masked: its condition is that one of them is masked, and it displays their
-   * non-disclosure information. The caption of the alternative is set by the clause that holds the
-   * fields.
+   * non-disclosure information. The predicates and indexes after a field select the occurrences
+   * that the line displays, and the privacy of the field is the privacy of these occurrences, as
+   * when a template displays the field itself. The caption of the alternative is set by the clause
+   * that holds the fields.
    *
    * @throws InvalidUsageException if a field cannot be withheld
    */
   @Override
   public void exitWithholdableFields(WithholdableFieldsContext ctx) {
     final List<FieldPrivacy> privacies = new ArrayList<>();
-    for (final TerminalNode field : ctx.FieldId()) {
-      this.lookingUpField(field, () -> {
-        if (!this.expressions.isWithholdable(field.getText())) {
-          throw InvalidUsageException.fieldNotWithholdable(field.getSymbol());
-        }
-        privacies.add(this.expressions.privacyOf(field.getText()));
-      });
+    for (final WithholdableFieldContext field : ctx.withholdableField()) {
+      final Subexpression<?> occurrences = this.expressions.visit(field);
+      privacies.add(occurrences.privacy().orElseThrow(() -> InvalidUsageException
+          .fieldNotWithholdable(field, field.simpleFieldReference().fieldId.getText())));
     }
     final DisplayContentTemplate alternative = new DisplayContentTemplate();
     alternative.prepend(new NonDisclosureInformationContentTemplateFragment(privacies));

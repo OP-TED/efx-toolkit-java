@@ -491,6 +491,15 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   }
 
   /**
+   * A field that a template line names after MASKED, with the predicates and indexes that select
+   * the occurrences of the field that the line displays.
+   */
+  @Override
+  public Subexpression<?> visitWithholdableField(final WithholdableFieldContext ctx) {
+    return this.withBrackets(this.visit(ctx.simpleFieldReference()), ctx.contextBracket());
+  }
+
+  /**
    * A node with its predicates and indexes, where a context is declared.
    */
   @Override

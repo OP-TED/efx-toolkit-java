@@ -57,6 +57,9 @@ class EfxMaskedFieldsV2Test {
   /** A field that cannot be withheld. */
   private static final String ALWAYS_PUBLISHED = "BT-00-Text";
 
+  /** A field that is withheld only where its withholding condition holds, in the same node. */
+  private static final String CONDITIONAL = "BT-00-Conditional-In-Repeatable-Node";
+
   /**
    * What the markup generator receives for each line, the privacies given for the non-disclosure
    * information, and the privacy given with ${F}.
@@ -101,10 +104,14 @@ class EfxMaskedFieldsV2Test {
     return markup;
   }
 
-  /** The privacy that a line gives with ${F} where it displays F from the same context. */
-  private static FieldPrivacy privacyDisplayed(final String context, final String fieldId)
+  /**
+   * The privacy that a line gives with ${F} where it displays F from the same context.
+   *
+   * @param field a field, with the predicates and indexes that select the occurrences displayed
+   */
+  private static FieldPrivacy privacyDisplayed(final String context, final String field)
       throws Exception {
-    return translate("WITH " + context + " DISPLAY ${" + fieldId + "};").displayedPrivacies.get(0);
+    return translate("WITH " + context + " DISPLAY ${" + field + "};").displayedPrivacies.get(0);
   }
 
   /** The first conditional of the only line of a template. */
@@ -244,6 +251,124 @@ class EfxMaskedFieldsV2Test {
 
   // #endregion WHEN MASKED ------------------------------------------------------
 
+  // #region The occurrences of a field -----------------------------------------
+
+  /**
+   * A predicate after a field selects the occurrences that the line displays: only these are asked
+   * whether they are masked, as when the line displays them with ${F[predicate]}.
+   */
+  @Test
+  void testAPredicate_SelectsTheOccurrencesThatAreAskedWhetherTheyAreMasked() throws Exception {
+    final String selected = NUMBER + "[" + INDICATOR + " == TRUE]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root UNLESS MASKED " + selected
+        + " DISPLAY Total: ${sum(" + selected + ")};");
+    final String condition = maskedAlternative(markup).getCondition().getScript();
+    assertEquals(privacyDisplayed("ND-Root", selected).isMasked().getScript(), condition);
+    assertTrue(condition.contains("RepeatableNode/NumberField[../IndicatorField/"), condition);
+  }
+
+  @Test
+  void testAPredicate_GivesThePrivacyOfTheOccurrencesItSelects() throws Exception {
+    final String selected = NUMBER + "[" + INDICATOR + " == TRUE]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root UNLESS MASKED " + selected
+        + " DISPLAY Total: ${sum(" + selected + ")};");
+    final FieldPrivacy displayed = privacyDisplayed("ND-Root", selected);
+    final FieldPrivacy named = markup.nondisclosed.get(0).get(0);
+    assertEquals(displayed.wasWithheld().getScript(), named.wasWithheld().getScript());
+    assertEquals(displayed.isWithheld().getScript(), named.isWithheld().getScript());
+    assertEquals(displayed.isDisclosed().getScript(), named.isDisclosed().getScript());
+    assertEquals(displayed.privacyCode().getScript(), named.privacyCode().getScript());
+  }
+
+  /**
+   * For a field with a withholding condition, the occurrences asked are those that the predicate
+   * selects and that satisfy the condition.
+   */
+  @Test
+  void testAPredicate_OnAFieldWithAWithholdingCondition() throws Exception {
+    final String selected = CONDITIONAL + "[" + NUMBER + " > 1]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root UNLESS MASKED " + selected
+        + " DISPLAY Count: ${count(" + selected + ")};");
+    final String condition = maskedAlternative(markup).getCondition().getScript();
+    assertEquals(privacyDisplayed("ND-Root", selected).isMasked().getScript(), condition);
+    assertTrue(condition.contains("RepeatableNode/ConditionalField[../NumberField/number() > 1]["),
+        condition);
+  }
+
+  @Test
+  void testAPredicate_CanUseAVariableOfTheLine() throws Exception {
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root, number:$least = 2"
+        + " UNLESS MASKED " + NUMBER + "[" + NUMBER + " >= $least]"
+        + " DISPLAY Total: ${sum(" + NUMBER + "[" + NUMBER + " >= $least])};");
+    final String condition = maskedAlternative(markup).getCondition().getScript();
+    assertTrue(condition.contains("NumberField[./number() >= $least]"), condition);
+  }
+
+  @Test
+  void testAnIndex_SelectsOneOccurrence() throws Exception {
+    final String selected = NUMBER + "[at 1]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root UNLESS MASKED " + selected
+        + " DISPLAY First: ${" + selected + " * 2};");
+    assertEquals(privacyDisplayed("ND-Root", selected).isMasked().getScript(),
+        maskedAlternative(markup).getCondition().getScript());
+  }
+
+  @Test
+  void testPredicatesOnSeveralFields_EachSelectsItsOwnOccurrences() throws Exception {
+    final String numbers = NUMBER + "[" + INDICATOR + " == TRUE]";
+    final String indicators = INDICATOR + "[" + NUMBER + " > 1]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root UNLESS MASKED " + numbers
+        + ", " + indicators + " DISPLAY Total: ${sum(" + numbers + ")};");
+    assertEquals(privacyDisplayed("ND-Root", numbers).isMasked().getScript() + " or "
+        + privacyDisplayed("ND-Root", indicators).isMasked().getScript(),
+        maskedAlternative(markup).getCondition().getScript());
+  }
+
+  @Test
+  void testWhenMasked_WithAPredicate() throws Exception {
+    final String selected = INDICATOR + "[" + NUMBER + " > 1]";
+    final RecordingMarkupGenerator markup = translate("WITH ND-Root WHEN MASKED " + selected
+        + " DISPLAY Known OTHERWISE DISPLAY Known: ${count(" + selected + ")};");
+    assertEquals(privacyDisplayed("ND-Root", selected).isMasked().getScript(),
+        maskedAlternative(markup).getCondition().getScript());
+  }
+
+  @Test
+  void testAFieldThatCannotBeWithheld_WithAPredicate_IsRejectedWhereTheLineNamesIt() {
+    final String prefix = "WITH ND-Root UNLESS MASKED " + NUMBER + ", ";
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translate(prefix + ALWAYS_PUBLISHED + "[" + ALWAYS_PUBLISHED + " == 'x']"
+            + " DISPLAY a: b;"));
+    assertEquals(InvalidUsageException.ErrorCode.FIELD_NOT_WITHHOLDABLE, exception.getErrorCode());
+    assertTrue(exception.getMessage().startsWith("line 1:" + prefix.length() + " "),
+        exception.getMessage());
+    assertTrue(exception.getMessage().contains(ALWAYS_PUBLISHED), exception.getMessage());
+  }
+
+  /**
+   * After MASKED, a field is read from the context of the line: from the root, it would be asked
+   * about occurrences that the line does not display. A field linked to the privacy settings of
+   * another, such as its publication date, cannot be withheld.
+   */
+  @Test
+  void testAnAbsoluteOrALinkedField_IsASyntaxError() {
+    final String prefix = "WITH ND-Root UNLESS MASKED ";
+    assertSyntaxErrorAt(prefix.length(), prefix + "/" + NUMBER + " DISPLAY a: b;");
+    assertSyntaxErrorAt((prefix + NUMBER).length(),
+        prefix + NUMBER + ":publicationDate DISPLAY a: b;");
+  }
+
+  /** A syntax error, not an error of the translation, at the given position of the line. */
+  private static void assertSyntaxErrorAt(final int position, final String line) {
+    final ParseCancellationException exception =
+        assertThrows(ParseCancellationException.class, () -> translate(line));
+    assertEquals(ParseCancellationException.class, exception.getClass());
+    assertTrue(exception.getMessage().startsWith("line 1:" + position + " Syntax error: "),
+        exception.getMessage());
+  }
+
+  // #endregion The occurrences of a field --------------------------------------
+
   @Test
   void testALineThatNamesNoField_HasNoNonDisclosureInformation() throws Exception {
     final RecordingMarkupGenerator markup = translate("WITH " + NUMBER
@@ -263,17 +388,19 @@ class EfxMaskedFieldsV2Test {
   }
 
   @Test
-  void testAnUnknownField_IsRejected() {
-    assertThrows(SymbolResolutionException.class,
-        () -> translate("WITH " + NUMBER + " WHEN MASKED BT-00-Unknown DISPLAY a"
-            + " OTHERWISE DISPLAY a: b;"));
+  void testAnUnknownField_IsRejectedWhereTheLineNamesIt() {
+    final String prefix = "WITH " + NUMBER + " WHEN MASKED ";
+    final SymbolResolutionException exception = assertThrows(SymbolResolutionException.class,
+        () -> translate(prefix + "BT-00-Unknown DISPLAY a OTHERWISE DISPLAY a: b;"));
+    assertTrue(exception.getMessage().startsWith("line 1:" + prefix.length() + " "),
+        exception.getMessage());
   }
 
   @Test
   void testASyntaxError_NamesTheClause() {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translate("WITH " + NUMBER + " UNLESS MASKED DISPLAY a: b;"));
-    assertEquals("line 1:51 Syntax error: unexpected 'DISPLAY' in list of fields; expected a field identifier.", exception.getMessage());
+    assertEquals("line 1:51 Syntax error: unexpected 'DISPLAY' in field reference; expected a field identifier.", exception.getMessage());
     exception = assertThrows(ParseCancellationException.class,
         () -> translate("WITH " + NUMBER + " UNLESS MASKED " + NUMBER + " DISPLAY a;"));
     assertEquals("line 1:92 Syntax error: unexpected ';' in unless masked clause; expected ':'.", exception.getMessage());
