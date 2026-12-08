@@ -1,3 +1,42 @@
+# EFX Toolkit 2.0.0-alpha.11 Release Notes
+
+_The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._
+
+EFX Toolkit 2.0.0-alpha.11 is a pre-release of version 2.0.0. It implements the EFX 2 language of eForms SDK 2.0.0-alpha.7, and it continues to support EFX 1 for eForms SDK 1.
+
+## Before you upgrade
+
+This version requires Java 21 or later. For EFX 2, it requires eForms SDK 2.0.0-alpha.7, which it reads from its `fields/fwd` folder; an SDK 2 without this folder, such as 2.0.0-alpha.1, can no longer be loaded. It uses eForms Core Library 2.0.0-alpha.2.
+
+The toolkit now uses Jackson 3 (`tools.jackson`) instead of Jackson 2. Its public API has no Jackson types. If your application used Jackson 2 through the toolkit, declare Jackson 2 in your own build; both versions can be used side by side. In that case, make sure that your build resolves `com.fasterxml.jackson.core:jackson-annotations` to version 2.23 or later, which Jackson 3 needs.
+
+For SDK 2, the privacy properties of a field, for example whether it is withheld and its publication date, now come from the notice-level disclosure fields BT-195-notice to BT-198-notice.
+
+When an SDK cannot be loaded, for example because one of its files is missing, `SdkSymbolResolver` now throws an `InstantiationException` with the reason as its cause.
+
+## Changes for applications that extend the toolkit
+
+An implementation of `MarkupGenerator` must implement two new methods. `renderWithholdableField` receives a field that a template displays directly, with the privacy of the field, and decides what to display when the field is withheld; to display it as before, return its value. `renderNonDisclosureInformation` returns what a line displays in the place of its content when a field named after `MASKED` is masked, for example the label "undisclosed".
+
+An implementation of `SymbolResolver` must implement `getWithholdingConditionOfField`, which returns the withholding condition of a field as the SDK gives it, or null for a field without one.
+
+## New possibilities
+
+Templates can now name the fields that can be withheld on which a line depends. `UNLESS MASKED` displays the line unless one of these fields is masked; `WHEN MASKED` is the first alternative of a line that chooses what it displays. When a field is masked, the line displays its caption and the non-disclosure information of the field. A predicate or an index after a field limits the check to the occurrences that the line displays, also with the properties `:isMasked`, `:isWithheld`, `:wasWithheld` and `:isDisclosed`. For fields that can be withheld only for some of their occurrences, such as the name of a tenderer, these properties now concern only those occurrences.
+
+An application that has the content of the SDK files but no SDK folder can now build an `SdkSymbolResolver` from the repositories that the eForms Core Library builds from that content.
+
+## Corrections
+
+EFX 1 is translated again exactly as with 2.0.0-alpha.9. Version 2.0.0-alpha.10 had changed the XPath generated from EFX 1, so that some conditions were read in the wrong order and some view templates of SDK 1 displayed wrong values.
+
+## Download
+
+You can download the latest EFX Toolkit from Maven Central.
+[![Maven Central](https://img.shields.io/maven-central/v/eu.europa.ted.eforms/efx-toolkit-java?label=Download%20&style=flat-square)](https://central.sonatype.com/artifact/eu.europa.ted.eforms/efx-toolkit-java)
+
+Documentation for the EFX Toolkit is available at: <https://docs.ted.europa.eu/eforms/latest/efx-toolkit>
+
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
 _The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._

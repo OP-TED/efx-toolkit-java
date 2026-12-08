@@ -48,7 +48,7 @@ class MarkupGeneratorRenderVariableExpressionTest {
   }
 
   @Test
-  @SuppressWarnings("deprecation")
+  @SuppressWarnings({"deprecation", "removal"})
   void testWithoutFieldType_CallsTheMethodWithTheFieldTypeOfItsEfxType() {
     final RecordingMarkupGenerator markupGenerator = new RecordingMarkupGenerator();
     final StringExpression text = new StringExpression("'a'");

@@ -1021,7 +1021,7 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
   void testCustomTemplate_WritesNumbersInAsciiDigitsWhateverTheDefaultLocale(
       @TempDir Path templatesRoot) throws IOException, InstantiationException {
     Files.writeString(templatesRoot.resolve("pattern.ftl"), "<pattern id=\"rules-${rules?size}\"/>");
-    assertEquals("<pattern id=\"rules-1\"/>", patternOfOneRule(templatesRoot, new Locale("ar", "EG")));
+    assertEquals("<pattern id=\"rules-1\"/>", patternOfOneRule(templatesRoot, Locale.of("ar", "EG")));
   }
 
   @Test

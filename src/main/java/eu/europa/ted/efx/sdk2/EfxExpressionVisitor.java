@@ -14,18 +14,24 @@
 package eu.europa.ted.efx.sdk2;
 
 import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
+import static eu.europa.ted.efx.model.constructs.ParameterType.INDICATOR;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.Trees;
 
 import eu.europa.ted.efx.exceptions.Diagnosis;
 import eu.europa.ted.efx.exceptions.EfxCompilationException;
@@ -83,6 +89,7 @@ import eu.europa.ted.efx.model.identifiers.Function;
 import eu.europa.ted.efx.model.identifiers.Invocable;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
 import eu.europa.ted.efx.model.identifiers.Variable;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeTokenLookup;
 import eu.europa.ted.efx.model.types.FieldTypes;
@@ -94,6 +101,8 @@ import eu.europa.ted.efx.sdk2.Origin.FieldOrigin;
 import eu.europa.ted.efx.sdk2.Origin.IdentifierOrigin;
 import eu.europa.ted.efx.sdk2.Origin.NodeOrigin;
 import eu.europa.ted.efx.sdk2.Origin.PathOrigin;
+import eu.europa.ted.efx.sdk2.Origin.PreferredLanguageTextOrigin;
+import eu.europa.ted.efx.sdk2.Origin.RawValueOrigin;
 import eu.europa.ted.efx.sdk2.Origin.VariableOrigin;
 import eu.europa.ted.efx.util.EfxRegexValidator;
 
@@ -126,7 +135,20 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   private static final String INDEX_VARIABLE = Translation.RESERVED_PREFIX + "index";
 
+  /**
+   * The withholding condition of a field, as a type error names it.
+   */
+  private static final Clause WITHHOLDING_CONDITION =
+      Clause.of("The withholding condition", parameter("condition", INDICATOR));
+
   private final Translation translation;
+
+  /**
+   * The withholding conditions translated so far in this translation, by the field they are the
+   * condition of. Each is translated once, the first time a field that has one is displayed or its
+   * privacy is asked.
+   */
+  private final Map<String, BooleanExpression> withholdingConditions = new HashMap<>();
   private final Origin<TypedExpression> none;
   private final IteratorDeclarations iteratorDeclarations = new IteratorDeclarations();
 
@@ -192,7 +214,23 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    *         it explains the mistake, and any other value cannot be converted
    */
   Arguments<?> valueOf(final ExpressionContext expression, final Clause clause) {
-    return this.checked(clause, List.of(this.visit(expression)), position -> expression);
+    return this.valueOf(this.visit(expression), clause, expression);
+  }
+
+  /**
+   * Checks the value of an expression already translated, which a clause takes as a whole, as
+   * {@link #valueOf(ExpressionContext, Clause)} does, so that the sub-expression can still be
+   * asked what it is.
+   *
+   * @param subexpression the translated expression
+   * @param clause the clause
+   * @param expression the expression, where an error is reported
+   * @return the value, converted to the parameter of the clause
+   * @throws TypeMismatchException if the value does not fit
+   */
+  Arguments<?> valueOf(final Subexpression<?> subexpression, final Clause clause,
+      final ExpressionContext expression) {
+    return this.checked(clause, List.of(subexpression), position -> expression);
   }
 
   /**
@@ -453,6 +491,17 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   }
 
   /**
+   * A field that a template line names after MASKED, or that one of the four yes/no privacy
+   * properties follows, with the predicate or the index that selects the occurrences of the field
+   * concerned.
+   */
+  @Override
+  public Subexpression<?> visitWithholdableField(final WithholdableFieldContext ctx) {
+    final Subexpression<?> field = this.visit(ctx.simpleFieldReference());
+    return ctx.contextBracket() == null ? field : this.withBracket(field, ctx.contextBracket());
+  }
+
+  /**
    * A node with its predicates and indexes, where a context is declared.
    */
   @Override
@@ -468,11 +517,19 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
       final List<ContextBracketContext> brackets) {
     Subexpression<?> selected = reference;
     for (final ContextBracketContext bracket : brackets) {
-      selected = bracket.predicate() != null
-          ? selected.filteredBy(bracket.predicate().expression())
-          : selected.indexedBy(bracket.position);
+      selected = this.withBracket(selected, bracket);
     }
     return selected;
+  }
+
+  /**
+   * Applies a predicate or an index after a reference.
+   */
+  private Subexpression<?> withBracket(final Subexpression<?> reference,
+      final ContextBracketContext bracket) {
+    return bracket.predicate() != null
+        ? reference.filteredBy(bracket.predicate().expression())
+        : reference.indexedBy(bracket.position);
   }
 
   /**
@@ -650,7 +707,8 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   Subexpression<?> rawValueOf(final Subexpression<?> reference, final ParserRuleContext step) {
     return reference.readFromField(step, Spelling.operator(":rawValue"),
         (field, origin) -> new Subexpression<>(
-            this.translation.script().composeFieldRawValueReference(field), origin.asValue()));
+            this.translation.script().composeFieldRawValueReference(field),
+            new RawValueOrigin(this, origin, field)));
   }
 
   @Override
@@ -663,7 +721,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   @Override
   public Subexpression<?> visitPreferredLanguageTextExpression(
       final PreferredLanguageTextExpressionContext ctx) {
-    return this.preferredLanguage(ctx, ctx.expression(), TemplateFunctions.PREFERRED_LANGUAGE_TEXT,
+    return this.preferredLanguageText(ctx, ctx.expression(),
         Spelling.operator(":" + ctx.PreferredLanguageText().getText()));
   }
 
@@ -682,6 +740,25 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
       final ExpressionContext field, final BuiltIn builtIn, final Spelling spelling) {
     return this.visit(field).readFromField(call, spelling, (path, origin) -> this.pathCall(call,
         builtIn, spelling, List.of(new Subexpression<>(path, origin))));
+  }
+
+  /**
+   * Translates the text of a multilingual field in the preferred language, as {@link
+   * #preferredLanguage} does. The text is still the value of the field, so its origin gives the
+   * privacy of the field.
+   *
+   * @param call the postfix form or the call of the function
+   * @param field the sub-expression, which must be a field
+   * @param spelling the built-in as the form spells it
+   * @return the text of the field in the preferred language
+   */
+  private Subexpression<?> preferredLanguageText(final ParserRuleContext call,
+      final ExpressionContext field, final Spelling spelling) {
+    return this.visit(field).readFromField(call, spelling,
+        (path, origin) -> new Subexpression<>(
+            this.pathCall(call, TemplateFunctions.PREFERRED_LANGUAGE_TEXT, spelling,
+                List.of(new Subexpression<>(path, origin))).expression(),
+            new PreferredLanguageTextOrigin(this, origin, path)));
   }
 
   /**
@@ -750,7 +827,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   @Override
   public Subexpression<?> visitPredicateOrLookupExpression(
       final PredicateOrLookupExpressionContext ctx) {
-    return this.visit(ctx.expression(0)).filteredBy(ctx.expression(1));
+    return this.visit(ctx.expression()).filteredBy(ctx.predicate().expression());
   }
 
   /**
@@ -1228,17 +1305,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
 
   @Override
   public Subexpression<?> visitFieldWasWithheldProperty(final FieldWasWithheldPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    return this.subexpression(
-        this.composeWasWithheldCondition(fieldId, this.privacyCodeOf(ctx, fieldId)));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).wasWithheld());
   }
 
   @Override
   public Subexpression<?> visitFieldIsWithheldProperty(final FieldIsWithheldPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    return this.subexpression(this.translation.script().composeLogicalAnd(
-        this.composeWasWithheldCondition(fieldId, this.privacyCodeOf(ctx, fieldId)),
-        this.composeStillWithheldCondition(fieldId)));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isWithheld());
   }
 
   @Override
@@ -1253,13 +1325,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   @Override
   public Subexpression<?> visitFieldIsDisclosedProperty(final FieldIsDisclosedPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    return this.subexpression(this.translation.script().composeLogicalAnd(
-        this.translation.script().composeLogicalAnd(
-            this.composeWasWithheldCondition(fieldId, this.privacyCodeOf(ctx, fieldId)),
-            this.translation.script().composeLogicalNot(
-                this.composeStillWithheldCondition(fieldId))),
-        this.translation.script().composeLogicalNot(this.composeIsMaskedCondition(fieldId))));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isDisclosed());
   }
 
   /**
@@ -1267,25 +1333,59 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   @Override
   public Subexpression<?> visitFieldIsMaskedProperty(final FieldIsMaskedPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    return this.subexpression(this.translation.script().composeLogicalAnd(
-        this.composeWasWithheldCondition(fieldId, this.privacyCodeOf(ctx, fieldId)),
-        this.composeIsMaskedCondition(fieldId)));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isMasked());
   }
 
   @Override
   public Subexpression<?> visitFieldPrivacyCodeProperty(final FieldPrivacyCodePropertyContext ctx) {
     final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    return this.subexpression(this.translation.script().getStringLiteralFromUnquotedString(
-        this.privacyCodeOf(ctx, fieldId)));
+    this.requireWithholdable(ctx, fieldId);
+    return this.subexpression(this.composePrivacyCode(fieldId));
   }
 
   /**
+   * Gives what the privacy properties of a field that can be withheld translate to in the current
+   * context, as a template displays them with the field.
+   *
+   * @param fieldId a field that can be withheld
+   * @return what each privacy property of the field gives in the current context
+   * @throws SdkInconsistencyException if a field linked to its privacy settings is missing
+   */
+  FieldPrivacy privacyOf(final String fieldId) {
+    return this.privacyOf(fieldId, null);
+  }
+
+  /**
+   * Gives the privacy of the occurrences of a field that can be withheld that a field written with
+   * its predicate or its index selects, after MASKED or before a privacy property: the privacy that
+   * a template displays these occurrences with.
+   *
+   * @param field the field, with its predicate or its index
+   * @return what each privacy property of the field gives for these occurrences
    * @throws InvalidUsageException if the field cannot be withheld
    */
-  private String privacyCodeOf(final ParserRuleContext property, final String fieldId) {
-    this.requireWithholdable(property, fieldId);
-    return this.translation.symbols().getPrivacyCodeOfField(fieldId);
+  FieldPrivacy privacyOf(final WithholdableFieldContext field) {
+    return this.visit(field).privacy().orElseThrow(() -> InvalidUsageException
+        .fieldNotWithholdable(field, field.simpleFieldReference().fieldId.getText()));
+  }
+
+  /**
+   * Gives the privacy of a field that can be withheld where the template displays the occurrences of
+   * the field that a path selects, such as {@code BT-1[BT-2 == $x]}: for a field with a withholding
+   * condition, the field was withheld only if one of these occurrences satisfies the condition.
+   *
+   * @param fieldId a field that can be withheld
+   * @param displayed the path to the occurrences displayed, or {@code null} for the field read from the
+   *        current context
+   * @return what each privacy property of the field gives there
+   */
+  FieldPrivacy privacyOf(final String fieldId, final PathExpression displayed) {
+    return new FieldPrivacy(this.composeWasWithheldCondition(fieldId, displayed),
+        this.composeIsWithheldCondition(fieldId, displayed),
+        this.composeIsMaskedCondition(fieldId, displayed),
+        this.composeIsDisclosedCondition(fieldId, displayed), this.composePrivacyCode(fieldId),
+        this.composePublicationDate(fieldId), this.composeJustificationCode(fieldId),
+        this.composeJustificationDescription(fieldId));
   }
 
   /**
@@ -1306,23 +1406,218 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    * @param fieldId a field
    * @return whether the field can be withheld from publication: whether it has a privacy code
    */
-  private boolean isWithholdable(final String fieldId) {
+  boolean isWithholdable(final String fieldId) {
     final String privacyCode = this.translation.symbols().getPrivacyCodeOfField(fieldId);
     return privacyCode != null && !privacyCode.isEmpty();
   }
 
+  /**
+   * A field was withheld if the notice gives its privacy code and, for a field with a withholding
+   * condition, if one of the occurrences displayed satisfies the condition: {@code :wasWithheld}.
+   *
+   * @param displayed the path to the occurrences displayed, or {@code null} for the field read from
+   *        the current context
+   */
   private BooleanExpression composeWasWithheldCondition(final String fieldId,
-      final String privacyCode) {
+      final PathExpression displayed) {
     final String privacyCodeFieldId =
         this.translation.symbols().getPrivacySettingOfField(fieldId,
             PrivacySetting.PRIVACY_CODE_FIELD);
     if (privacyCodeFieldId == null) {
       throw SdkInconsistencyException.missingPrivacyCodeField(fieldId);
     }
-    return this.translation.script().composeComparisonOperation(
+    final BooleanExpression listed = this.translation.script().composeComparisonOperation(
         Expression.from(this.translation.script().composeFieldValueReference(
             this.relativePathOfField(privacyCodeFieldId)), StringExpression.class),
-        "==", this.translation.script().getStringLiteralFromUnquotedString(privacyCode));
+        "==", this.composePrivacyCode(fieldId));
+    if (this.translation.symbols().getWithholdingConditionOfField(fieldId) == null) {
+      return listed;
+    }
+    return this.translation.script().composeLogicalAnd(listed,
+        this.translation.script().composeExistsCondition(
+            this.withholdableOccurrencesOf(fieldId, displayed)));
+  }
+
+  /**
+   * The occurrences of a field that its privacy concerns where it is displayed: the occurrences
+   * displayed, and, for a field with a withholding condition, of those, the ones that satisfy it.
+   *
+   * @param fieldId a field that can be withheld
+   * @param displayed the path to the occurrences displayed, or {@code null} for the field read from
+   *        the current context
+   * @return the path to these occurrences
+   */
+  private PathExpression withholdableOccurrencesOf(final String fieldId,
+      final PathExpression displayed) {
+    final PathExpression occurrences =
+        displayed != null ? displayed : this.relativePathOfField(fieldId);
+    if (this.translation.symbols().getWithholdingConditionOfField(fieldId) == null) {
+      return occurrences;
+    }
+    return this.translation.script().composeFieldReferenceWithPredicate(occurrences,
+        this.translateWithholdingCondition(fieldId));
+  }
+
+  /**
+   * Translates the withholding condition of a field that has one. The SDK writes it for one occurrence
+   * of the field, as {@code WITH BT-1 COMPUTE condition}, which uses no variable, function or
+   * parameter: it cannot see those of the template it is needed in. The
+   * translator parses it, and a visitor of its own translates it, in a translation of its own, in the
+   * context of the field, as the expression of a {@code WITH} line is: the condition is SDK data, so
+   * nothing of the template being translated reaches it. Each condition is translated once, and
+   * then reused.
+   *
+   * @param fieldId a field that has a withholding condition
+   * @return the condition, relative to an occurrence of the field
+   * @throws SdkInconsistencyException if the condition cannot be parsed or translated, is not
+   *         written for the field, uses a parameter, a variable, a function or a privacy property
+   *         that needs a withholding condition, or does not give an indicator
+   */
+  private BooleanExpression translateWithholdingCondition(final String fieldId) {
+    final BooleanExpression known = this.withholdingConditions.get(fieldId);
+    if (known != null) {
+      return known;
+    }
+    final String text = this.translation.symbols().getWithholdingConditionOfField(fieldId);
+    final BooleanExpression condition;
+    try {
+      final SingleExpressionContext tree = this.translation.parse(text);
+      if (tree.FieldId() == null || !fieldId.equals(tree.FieldId().getText())
+          || tree.parameterList() != null || tree.expression() == null) {
+        throw SdkInconsistencyException.invalidWithholdingCondition(fieldId, text,
+            "it is not written as WITH " + fieldId + " COMPUTE followed by the condition");
+      }
+      if (usesIdentifiers(tree)) {
+        throw SdkInconsistencyException.invalidWithholdingCondition(fieldId, text,
+            "it uses a variable or a function, which a withholding condition cannot use");
+      }
+      final Optional<String> property = privacyPropertyIn(tree);
+      if (property.isPresent()) {
+        throw SdkInconsistencyException.invalidWithholdingCondition(fieldId, text,
+            "it uses a privacy property ('" + property.get()
+                + "'), which a withholding condition cannot use");
+      }
+      final EfxExpressionVisitor sdkExpressions = new EfxExpressionVisitor(this.translation.next());
+      sdkExpressions.translation.efxContext().pushFieldContext(fieldId);
+      condition = sdkExpressions.valueOf(tree.expression(), WITHHOLDING_CONDITION).booleanAt(0);
+    } catch (final ParseCancellationException | IllegalArgumentException e) {
+      throw SdkInconsistencyException.invalidWithholdingCondition(fieldId, text, e.getMessage());
+    }
+    this.withholdingConditions.put(fieldId, condition);
+    return condition;
+  }
+
+  /**
+   * @param tree a single expression
+   * @return whether it names a variable or a function, which a withholding condition of the SDK
+   *         cannot see: those of the template it is needed in
+   */
+  private static boolean usesIdentifiers(final ParseTree tree) {
+    return Stream.of(EfxLexer.VariablePrefix, EfxLexer.FunctionPrefix)
+        .anyMatch(type -> !Trees.findAllTokenNodes(tree, type).isEmpty());
+  }
+
+  /**
+   * Finds a privacy property that needs the withholding condition of its field:
+   * {@code :wasWithheld}, {@code :isWithheld}, {@code :isMasked} or {@code :isDisclosed}. A
+   * withholding condition cannot use them, because they are translated with withholding conditions.
+   *
+   * @param tree a single expression
+   * @return the first such property in it, as it is written after the field, such as
+   *         {@code :wasWithheld}
+   */
+  private static Optional<String> privacyPropertyIn(final ParseTree tree) {
+    return Trees.getDescendants(tree).stream()
+        .filter(node -> node instanceof FieldWasWithheldPropertyContext
+            || node instanceof FieldIsWithheldPropertyContext
+            || node instanceof FieldIsMaskedPropertyContext
+            || node instanceof FieldIsDisclosedPropertyContext)
+        .map(node -> ":" + node.getChild(2).getText())
+        .findFirst();
+  }
+
+  /**
+   * A field is withheld if it was withheld and is still withheld: {@code :isWithheld}.
+   */
+  private BooleanExpression composeIsWithheldCondition(final String fieldId,
+      final PathExpression displayed) {
+    return this.translation.script().composeLogicalAnd(
+        this.composeWasWithheldCondition(fieldId, displayed),
+        this.composeStillWithheldCondition(fieldId));
+  }
+
+  /**
+   * A field is disclosed if it was withheld, is no longer withheld, and is not masked:
+   * {@code :isDisclosed}.
+   */
+  private BooleanExpression composeIsDisclosedCondition(final String fieldId,
+      final PathExpression displayed) {
+    return this.translation.script().composeLogicalAnd(
+        this.translation.script().composeLogicalAnd(
+            this.composeWasWithheldCondition(fieldId, displayed),
+            this.translation.script().composeLogicalNot(
+                this.composeStillWithheldCondition(fieldId))),
+        this.translation.script().composeLogicalNot(this.composeValueIsPrivacyMaskCondition(fieldId, displayed)));
+  }
+
+  /**
+   * A field is masked if it was withheld and its value is the privacy mask: {@code :isMasked}.
+   */
+  private BooleanExpression composeIsMaskedCondition(final String fieldId,
+      final PathExpression displayed) {
+    return this.translation.script().composeLogicalAnd(
+        this.composeWasWithheldCondition(fieldId, displayed),
+        this.composeValueIsPrivacyMaskCondition(fieldId, displayed));
+  }
+
+  /**
+   * The privacy code of a field: {@code :privacyCode}.
+   */
+  private StringExpression composePrivacyCode(final String fieldId) {
+    return this.translation.script().getStringLiteralFromUnquotedString(
+        this.translation.symbols().getPrivacyCodeOfField(fieldId));
+  }
+
+  /**
+   * The date from which a field can be published: {@code :publicationDate}.
+   */
+  private PathExpression composePublicationDate(final String fieldId) {
+    final String publicationDateFieldId =
+        this.translation.symbols().getPrivacySettingOfField(fieldId,
+            PrivacySetting.PUBLICATION_DATE_FIELD);
+    if (publicationDateFieldId == null) {
+      throw SdkInconsistencyException.missingPublicationDateField(fieldId);
+    }
+    return this.fieldValueOf(publicationDateFieldId,
+        this.relativePathOfField(publicationDateFieldId));
+  }
+
+  /**
+   * The code of the reason why a field is withheld: {@code :justificationCode}.
+   */
+  private PathExpression composeJustificationCode(final String fieldId) {
+    final String justificationCodeFieldId =
+        this.translation.symbols().getPrivacySettingOfField(fieldId,
+            PrivacySetting.JUSTIFICATION_CODE_FIELD);
+    if (justificationCodeFieldId == null) {
+      throw SdkInconsistencyException.missingJustificationCodeField(fieldId);
+    }
+    return this.fieldValueOf(justificationCodeFieldId,
+        this.relativePathOfField(justificationCodeFieldId));
+  }
+
+  /**
+   * The description of the reason why a field is withheld: {@code :justificationDescription}.
+   */
+  private PathExpression composeJustificationDescription(final String fieldId) {
+    final String justificationDescriptionFieldId =
+        this.translation.symbols().getPrivacySettingOfField(fieldId,
+            PrivacySetting.JUSTIFICATION_DESCRIPTION_FIELD);
+    if (justificationDescriptionFieldId == null) {
+      throw SdkInconsistencyException.missingJustificationDescriptionField(fieldId);
+    }
+    return this.fieldValueOf(justificationDescriptionFieldId,
+        this.relativePathOfField(justificationDescriptionFieldId));
   }
 
   private BooleanExpression composeStillWithheldCondition(final String fieldId) {
@@ -1344,9 +1639,17 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
         BooleanExpression.class);
   }
 
-  private BooleanExpression composeIsMaskedCondition(final String fieldId) {
-    final PathExpression fieldValue =
-        this.translation.script().composeFieldValueReference(this.relativePathOfField(fieldId));
+  /**
+   * The value of an occurrence of the field that its privacy concerns is the privacy mask of its
+   * type.
+   *
+   * @param displayed the path to the occurrences displayed, or {@code null} for the field read from
+   *        the current context
+   */
+  private BooleanExpression composeValueIsPrivacyMaskCondition(final String fieldId,
+      final PathExpression displayed) {
+    final PathExpression fieldValue = this.translation.script().composeFieldValueReference(
+        this.withholdableOccurrencesOf(fieldId, displayed));
     return this.translation.script().composeComparisonOperation(
         TypedExpression.from(fieldValue, ScalarExpression.class), "==",
         this.literalOf(this.translation.symbols().getPrivacyMask(fieldId),
@@ -1782,7 +2085,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   @Override
   public Subexpression<?> visitPreferredLanguageTextFunction(
       final PreferredLanguageTextFunctionContext ctx) {
-    return this.preferredLanguage(ctx, ctx.expression(), TemplateFunctions.PREFERRED_LANGUAGE_TEXT,
+    return this.preferredLanguageText(ctx, ctx.expression(),
         Spelling.function(ctx.PreferredLanguageTextFunction().getText()));
   }
 

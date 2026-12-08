@@ -1,0 +1,185 @@
+{
+  "dataTypes" : [ {
+    "type" : "amount",
+    "description" : "Monetary value with currency",
+    "valueType" : "decimal",
+    "maskingValue" : "-1",
+    "displayTypes" : [ "TEXTBOX" ],
+    "attribute" : {
+      "name" : "currencyID",
+      "description" : "ISO 4217 currency code",
+      "type" : "currency"
+    }
+  }, {
+    "type" : "code",
+    "description" : "Value from a codelist",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX", "RADIO" ],
+    "attribute" : {
+      "name" : "listName",
+      "description" : "Codelist identifier",
+      "type" : "text"
+    }
+  }, {
+    "type" : "currency",
+    "description" : "Currency code (ISO 4217)",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX" ],
+    "listName" : "currency"
+  }, {
+    "type" : "date",
+    "description" : "Date value with timezone",
+    "valueType" : "date",
+    "maskingValue" : "1970-01-01Z",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "duration",
+    "description" : "DateTime duration",
+    "valueType" : "integer",
+    "maskingValue" : "-1",
+    "displayTypes" : [ "TEXTBOX" ],
+    "attribute" : {
+      "name" : "unitCode",
+      "description" : "Unit of the duration",
+      "type" : "duration-unit"
+    }
+  }, {
+    "type" : "duration-unit",
+    "description" : "Unit of a duration",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX" ],
+    "listName" : "timeperiod"
+  }, {
+    "type" : "email",
+    "description" : "Email address string",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "id",
+    "description" : "Identifier value",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX" ],
+    "attribute" : {
+      "name" : "schemeName",
+      "description" : "Identifier scheme name",
+      "type" : "text"
+    }
+  }, {
+    "type" : "id-ref",
+    "description" : "Reference to an identifier",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX" ],
+    "attribute" : {
+      "name" : "schemeName",
+      "description" : "Identifier scheme name",
+      "type" : "text"
+    }
+  }, {
+    "type" : "indicator",
+    "description" : "Boolean value (true/false)",
+    "valueType" : "boolean",
+    "maskingValue" : "0",
+    "displayTypes" : [ "RADIO", "CHECKBOX", "COMBOBOX" ]
+  }, {
+    "type" : "integer",
+    "description" : "Whole number",
+    "valueType" : "integer",
+    "maskingValue" : "-1",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "internal-code",
+    "description" : "Value from an internal codelist",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX", "RADIO" ],
+    "attribute" : {
+      "name" : "listName",
+      "description" : "Codelist identifier",
+      "type" : "text"
+    }
+  }, {
+    "type" : "language",
+    "description" : "Language code",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX" ],
+    "listName" : "language"
+  }, {
+    "type" : "measure",
+    "description" : "Numeric value with unit of measure",
+    "valueType" : "decimal",
+    "maskingValue" : "-1",
+    "displayTypes" : [ "TEXTBOX" ],
+    "attribute" : {
+      "name" : "unitCode",
+      "description" : "UN/ECE Recommendation 20 unit code",
+      "type" : "measurement-unit"
+    }
+  }, {
+    "type" : "measurement-unit",
+    "description" : "Unit of measure",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "COMBOBOX" ],
+    "listName" : "measurement-unit"
+  }, {
+    "type" : "number",
+    "description" : "Numeric value with optional decimals",
+    "valueType" : "decimal",
+    "maskingValue" : "-1",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "phone",
+    "description" : "Phone number string",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "text",
+    "description" : "Language-independent string value",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX", "TEXTAREA" ]
+  }, {
+    "type" : "text-multilingual",
+    "description" : "Translatable string with language indicator",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX", "TEXTAREA" ],
+    "attribute" : {
+      "name" : "languageID",
+      "description" : "ISO 639-1 language code",
+      "type" : "language"
+    }
+  }, {
+    "type" : "time",
+    "description" : "Time value with timezone",
+    "valueType" : "time",
+    "maskingValue" : "00:00:00Z",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "url",
+    "description" : "URL string",
+    "valueType" : "string",
+    "maskingValue" : "unpublished",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "zoned-date",
+    "description" : "Date value with timezone",
+    "valueType" : "date",
+    "maskingValue" : "1970-01-01Z",
+    "displayTypes" : [ "TEXTBOX" ]
+  }, {
+    "type" : "zoned-time",
+    "description" : "Time value with timezone",
+    "valueType" : "time",
+    "maskingValue" : "00:00:00Z",
+    "displayTypes" : [ "TEXTBOX" ]
+  } ]
+}

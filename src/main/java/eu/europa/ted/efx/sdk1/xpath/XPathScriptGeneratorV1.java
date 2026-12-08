@@ -13,6 +13,8 @@
  */
 package eu.europa.ted.efx.sdk1.xpath;
 
+import java.util.Set;
+
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.eforms.xpath.XPathInfo;
@@ -32,8 +34,40 @@ import eu.europa.ted.efx.xpath.XPathScriptGenerator;
 @SdkComponent(versions = {"1"}, componentType = SdkComponentType.SCRIPT_GENERATOR)
 public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
 
+    /** The variables that SDK 1 XPath named without the prefix "__" before 2.0.0-alpha.10. */
+    private static final Set<String> NAMES_WITHOUT_PREFIX =
+        Set.of("F", "T", "x", "y", "n", "v", "L1", "L2");
+
     public XPathScriptGeneratorV1(TranslatorOptions translatorOptions) {
         super(translatorOptions);
+    }
+
+    /**
+     * SDK 1 does not add the parentheses that the precedence of an operand's place requires, so
+     * that its generated output does not change. The XPath then applies its own precedence, which
+     * is what the authors of the SDK 1 templates and rules relied on. In EFX-1, "or" binds more
+     * tightly than "and", and both bind more tightly than a comparison of two booleans or an "in"
+     * after a boolean; in XPath, it is the other way round. Parentheses that the expression itself
+     * contains are kept.
+     *
+     * <p>This holds even where the XPath is then not valid, such as for {@code 1 == 1 == TRUE}:
+     * the precedence of an expression is that of the EFX-1 expression, which is not always how
+     * XPath reads the script written without parentheses, so adding parentheses there could change
+     * the result of XPath that was valid before.</p>
+     */
+    @Override
+    protected String operandScript(final Expression operand, final Precedence required) {
+        return operand.getScript();
+    }
+
+    /**
+     * SDK 1 keeps the names that its translations have always given to the variables of their
+     * own XPath, without the prefix "__", so that its generated output does not change. The
+     * variables that already had the prefix before 2.0.0-alpha.10 keep it.
+     */
+    @Override
+    protected String ownVariable(final String name) {
+        return NAMES_WITHOUT_PREFIX.contains(name) ? "$" + name : super.ownVariable(name);
     }
 
     /**
@@ -57,6 +91,7 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
         return Expression.from(reference, BooleanExpression.class);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeFieldReferenceWithAxis(final PathExpression fieldReference,
         final String axis) {
@@ -117,15 +152,17 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
         return super.getTextInPreferredLanguage(fieldReference);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeExternalReference(StringExpression externalReference) {
         return new NodePath(
             "fn:doc(concat($urlPrefix, " + externalReference.getScript() + "))");
     }
 
+    @SuppressWarnings("removal")
     @Override
     public PathExpression composeFieldInExternalReference(PathExpression externalReference,
         PathExpression fieldReference) {
-        return Expression.instantiate(operand(externalReference, Precedence.PRIMARY) + fieldReference.getScript(), fieldReference.getClass());
+        return Expression.instantiate(operandScript(externalReference, Precedence.PRIMARY) + fieldReference.getScript(), fieldReference.getClass());
     }
 }

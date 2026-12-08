@@ -58,51 +58,53 @@ Fields use the pattern `BT-XY-Type` where:
 
 ## Privacy Test Data
 
-Privacy metadata is stored in `FieldsPrivacy` elements which are **siblings** of the field
-elements they protect (not children — fields are leaf XML elements). Each `FieldsPrivacy` element
-is identified by a `FieldIdentifierCode` predicate matching the privacy code.
+As in SDK 2, the disclosure data is given once for the whole notice, not per field. A field that
+can be withheld names its disclosure group in `disclosureControl.groupId`, and the SDK field
+repository links it to the four notice-level disclosure fields:
 
-### Text and date fields sharing privacy code `test-priv`
+| Field ID | Purpose | Type | Parent node |
+|----------|---------|------|-------------|
+| BT-195-notice | Identifier of an undisclosed group | code | ND-UndisclosedGroupReference |
+| BT-196-notice | Justification description | text-multilingual | ND-NondisclosureJustification |
+| BT-197-notice | Justification code | code | ND-NondisclosureJustification |
+| BT-198-notice | Disclosure date | date | ND-NoticeInformationNondisclosure |
 
-Both `BT-00-Text-In-Repeatable-Node` (text) and `BT-00-Date-In-Repeatable-Node` (date) share the
-same privacy code and thus the same `FieldsPrivacy` node, but each has its own companion fields.
-This tests that multiple fields can share a privacy node and that type-specific masking works
-(string mask `'unpublished'` vs date mask `'1970-01-01Z'`).
+The nodes: `ND-NoticeInformationNondisclosure` (parent `ND-Root`, element
+`NoticeInformationNondisclosure`) holds `ND-UndisclosedGroupReference` (repeatable, element
+`NondisclosureReference`) and `ND-NondisclosureJustification` (element `NondisclosureJustification`).
 
-Privacy node: `ND-PrivacyInRepeatableNode` (parent: `ND-RepeatableNode`)
+The test data has no `specialPurpose` map, like the SDK 2 files, so the repository uses these four
+identifiers by default.
 
-Text field companions:
+Fields that can be withheld:
 
-| Field ID | Purpose | Type |
-|----------|---------|------|
-| BT-195(BT-00)-Text-In-Repeatable-Node | Unpublished field identifier | code |
-| BT-196(BT-00)-Text-In-Repeatable-Node | Reason description | text-multilingual |
-| BT-197(BT-00)-Text-In-Repeatable-Node | Reason code | code |
-| BT-198(BT-00)-Text-In-Repeatable-Node | Publication date | date |
+| Field ID | Type | Disclosure group |
+|----------|------|------------------|
+| BT-00-Text-In-Repeatable-Node | text | test-priv |
+| BT-00-Date-In-Repeatable-Node | date | test-priv |
+| BT-00-Number-In-Repeatable-Node | number | num-priv |
+| BT-00-Conditional-In-Repeatable-Node | text, withheld only where its withholding condition is true (`BT-00-Text-In-Repeatable-Node == 'x'`) | test-priv |
+| BT-00-Code-In-Repeatable-Node | code | code-priv |
+| BT-00-Indicator-In-Repeatable-Node | indicator | code-priv |
+| BT-00-Conditional-Code-In-Repeatable-Node | code, withheld only where its withholding condition is true (`BT-00-Text-In-Repeatable-Node == 'x'`) | test-priv |
+| BT-00-Amount-In-Repeatable-Node | amount, with a unit (its currency, `BT-00-Amount-In-Repeatable-Node-Currency`) | amount-priv |
+| BT-00-Repeatable-Text | text (repeatable) | rep-text-priv |
+| BT-00-Text-Multilingual | text-multilingual | ml-text-priv |
 
-Date field companions:
+`BT-00-Text-In-Repeatable-Node` and `BT-00-Date-In-Repeatable-Node` share a group, which tests
+that several fields can share one and that the mask depends on the type (string mask
+`'unpublished'` versus date mask `'1970-01-01Z'`).
 
-| Field ID | Purpose | Type |
-|----------|---------|------|
-| BT-195(BT-00)-Date-In-Repeatable-Node | Unpublished field identifier | code |
-| BT-196(BT-00)-Date-In-Repeatable-Node | Reason description | text-multilingual |
-| BT-197(BT-00)-Date-In-Repeatable-Node | Reason code | code |
-| BT-198(BT-00)-Date-In-Repeatable-Node | Publication date | date |
-
-### Numeric field: `BT-00-Number-In-Repeatable-Node` (code: `num-priv`)
-
-Privacy node: `ND-PrivacyInRepeatableNode2` (parent: `ND-RepeatableNode`)
-
-| Field ID | Purpose | Type |
-|----------|---------|------|
-| BT-195(BT-00)-Number-In-Repeatable-Node | Unpublished field identifier | code |
-| BT-196(BT-00)-Number-In-Repeatable-Node | Reason description | text-multilingual |
-| BT-197(BT-00)-Number-In-Repeatable-Node | Reason code | code |
-| BT-198(BT-00)-Number-In-Repeatable-Node | Publication date | date |
+The nodes `ND-PrivacyInRepeatableNode`, `ND-PrivacyInRepeatableNode2`, `ND-PrivacyForRepeatableText`
+and `ND-PrivacyForMultilingualText`, and their fields `BT-195(BT-00)-…` to `BT-198(BT-00)-…`, come
+from the per-field model of SDK 1. They are no longer disclosure fields; some tests still use them
+as ordinary nodes and fields with predicates in their XPath.
 
 ## Files
 
-- `sdk2-fields.json` - Field and node definitions with XPath expressions
+- `2.0/fields/fwd/nodes.json` and `2.0/fields/fwd/fields.json` - Node and field definitions with XPath expressions, in the fwd format of SDK 2
+- `2.0/fields/fwd/data-types.json` - An exact copy of the data types of SDK 2
+- `1.0/fields/fields.json` - Node and field definitions of SDK 1, in its fields.json format
 
 ## Test Scenarios Enabled
 

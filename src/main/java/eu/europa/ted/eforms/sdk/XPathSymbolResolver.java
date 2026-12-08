@@ -325,6 +325,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
    * @deprecated Use {@link #getRelativePathOfField(String, String)} instead.
    */
   @Deprecated(forRemoval = true)
+  @SuppressWarnings("removal")
   @Override
   public PathExpression getRelativePathOfField(String fieldId, PathExpression contextPath) {
     return XPathContextualizer.contextualize(contextPath, this.getAbsolutePathOfField(fieldId));
@@ -385,6 +386,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
    * @deprecated Use {@link #getRelativePathOfNode(String, String)} instead.
    */
   @Deprecated(forRemoval = true)
+  @SuppressWarnings("removal")
   @Override
   public PathExpression getRelativePathOfNode(String nodeId, PathExpression contextPath) {
     return XPathContextualizer.contextualize(contextPath, this.getAbsolutePathOfNode(nodeId));
@@ -434,6 +436,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Deprecated(forRemoval = true)
+  @SuppressWarnings("removal")
   @Override
   public PathExpression getRelativePath(PathExpression absolutePath, PathExpression contextPath) {
     return XPathContextualizer.contextualize(contextPath, absolutePath);
@@ -631,6 +634,16 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     }
 
     return sdkField.getPrivacyCode();
+  }
+
+  @Override
+  public String getWithholdingConditionOfField(final String fieldId) {
+    final SdkField sdkField = this.resolveField(fieldId);
+    if (sdkField == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+
+    return sdkField.getWithholdingCondition();
   }
 
   @Override

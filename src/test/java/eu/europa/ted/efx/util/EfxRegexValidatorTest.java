@@ -380,7 +380,7 @@ class EfxRegexValidatorTest {
         void testPosition_WrittenInAsciiDigitsWhateverTheDefaultLocale() {
             Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
             try {
-                Locale.setDefault(Locale.Category.FORMAT, new Locale("ar", "EG"));
+                Locale.setDefault(Locale.Category.FORMAT, Locale.of("ar", "EG"));
                 InvalidUsageException ex = assertThrows(InvalidUsageException.class,
                         () -> EfxRegexValidator.validate("'abc)'"));
                 assertEquals("Invalid regex pattern 'abc)' at position 4: unmatched closing parenthesis",

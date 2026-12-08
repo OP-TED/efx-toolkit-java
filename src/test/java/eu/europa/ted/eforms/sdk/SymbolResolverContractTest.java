@@ -653,13 +653,13 @@ public abstract class SymbolResolverContractTest {
     final String fieldId = "BT-00-Text-In-Repeatable-Node";
 
     assertAll(
-        () -> assertEquals("BT-195(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-195-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.PRIVACY_CODE_FIELD)),
-        () -> assertEquals("BT-198(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-198-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.PUBLICATION_DATE_FIELD)),
-        () -> assertEquals("BT-197(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-197-notice",
             resolver.getPrivacySettingOfField(fieldId, PrivacySetting.JUSTIFICATION_CODE_FIELD)),
-        () -> assertEquals("BT-196(BT-00)-Text-In-Repeatable-Node",
+        () -> assertEquals("BT-196-notice",
             resolver.getPrivacySettingOfField(fieldId,
                 PrivacySetting.JUSTIFICATION_DESCRIPTION_FIELD)));
   }
@@ -676,6 +676,30 @@ public abstract class SymbolResolverContractTest {
             PrivacySetting.JUSTIFICATION_CODE_FIELD)),
         () -> assertNull(resolver.getPrivacySettingOfField("BT-00-Text",
             PrivacySetting.JUSTIFICATION_DESCRIPTION_FIELD)));
+  }
+
+  @Test
+  @DisplayName("getWithholdingConditionOfField returns the condition as the SDK writes it")
+  protected void getWithholdingConditionOfField_returnsTheConditionAsWritten() {
+    assertEquals(
+        "WITH BT-00-Conditional-In-Repeatable-Node COMPUTE BT-00-Text-In-Repeatable-Node == 'x'",
+        resolver.getWithholdingConditionOfField("BT-00-Conditional-In-Repeatable-Node"));
+  }
+
+  @Test
+  @DisplayName("getWithholdingConditionOfField returns null for a field without a condition")
+  protected void getWithholdingConditionOfField_withoutCondition_returnsNull() {
+    assertAll(
+        () -> assertNull(resolver.getWithholdingConditionOfField("BT-00-Text-In-Repeatable-Node")),
+        () -> assertNull(resolver.getWithholdingConditionOfField("BT-00-Text")));
+  }
+
+  @Test
+  @DisplayName("getWithholdingConditionOfField rejects a field that does not exist")
+  protected void getWithholdingConditionOfField_unknownField_throws() {
+    final SymbolResolutionException exception = assertThrows(SymbolResolutionException.class,
+        () -> resolver.getWithholdingConditionOfField("BT-00-No-Such-Field"));
+    assertEquals(ErrorCode.UNKNOWN_SYMBOL, exception.getErrorCode());
   }
 
   @Test

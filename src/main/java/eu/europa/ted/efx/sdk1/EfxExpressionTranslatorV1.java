@@ -1080,6 +1080,7 @@ public class EfxExpressionTranslatorV1 extends EfxBaseListener
     this.efxContext.pop();
   }
 
+  @SuppressWarnings("removal")
   @Override
   public void exitFieldReferenceWithAxis(FieldReferenceWithAxisContext ctx) {
     if (ctx.axis() != null) {
@@ -1092,6 +1093,7 @@ public class EfxExpressionTranslatorV1 extends EfxBaseListener
 
   // #region External References ----------------------------------------------
 
+  @SuppressWarnings("removal")
   @Override
   public void exitNoticeReference(NoticeReferenceContext ctx) {
     this.stack.push(this.script.composeExternalReference(this.stack.pop(StringExpression.class)));
@@ -1105,6 +1107,7 @@ public class EfxExpressionTranslatorV1 extends EfxBaseListener
     }
   }
 
+  @SuppressWarnings("removal")
   @Override
   public void exitFieldReferenceInOtherNotice(FieldReferenceInOtherNoticeContext ctx) {
     if (ctx.noticeReference() != null) {

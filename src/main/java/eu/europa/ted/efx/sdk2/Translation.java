@@ -13,11 +13,14 @@
  */
 package eu.europa.ted.efx.sdk2;
 
+import java.util.function.Function;
+
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.interfaces.TypeChecker;
 import eu.europa.ted.efx.model.CallStack;
 import eu.europa.ted.efx.model.ContextStack;
+import eu.europa.ted.efx.sdk2.EfxParser.SingleExpressionContext;
 
 /**
  * The state that the translators of SDK 2 share during one translation: the symbols that
@@ -40,10 +43,17 @@ final class Translation {
   private final ScriptGenerator script;
   private final CallStack stack = new CallStack(TypeChecker.V2, RESERVED_PREFIX);
   private final ContextStack efxContext;
+  private final Function<String, SingleExpressionContext> parser;
 
-  Translation(final SymbolResolver symbols, final ScriptGenerator script) {
+  /**
+   * @param parser parses a single expression that the SDK gives, such as the withholding condition
+   *        of a field, with the parser of the translator
+   */
+  Translation(final SymbolResolver symbols, final ScriptGenerator script,
+      final Function<String, SingleExpressionContext> parser) {
     this.symbols = symbols;
     this.script = script;
+    this.parser = parser;
     this.efxContext = new ContextStack(symbols);
   }
 
@@ -64,6 +74,14 @@ final class Translation {
   }
 
   /**
+   * @param text a single expression that the SDK gives, such as the withholding condition of a field
+   * @return its parse tree
+   */
+  SingleExpressionContext parse(final String text) {
+    return this.parser.apply(text);
+  }
+
+  /**
    * Gives the translation that follows this one: the same symbols and script generator, with an
    * empty call stack and no context, so that the declarations and contexts of this translation are
    * not visible in it.
@@ -71,6 +89,6 @@ final class Translation {
    * @return the next translation
    */
   Translation next() {
-    return new Translation(this.symbols, this.script);
+    return new Translation(this.symbols, this.script, this.parser);
   }
 }
