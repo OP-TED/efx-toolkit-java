@@ -491,12 +491,14 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   }
 
   /**
-   * A field that a template line names after MASKED, with the predicates and indexes that select
-   * the occurrences of the field that the line displays.
+   * A field that a template line names after MASKED, or that one of the four yes/no privacy
+   * properties follows, with the predicate or the index that selects the occurrences of the field
+   * concerned.
    */
   @Override
   public Subexpression<?> visitWithholdableField(final WithholdableFieldContext ctx) {
-    return this.withBrackets(this.visit(ctx.simpleFieldReference()), ctx.contextBracket());
+    final Subexpression<?> field = this.visit(ctx.simpleFieldReference());
+    return ctx.contextBracket() == null ? field : this.withBracket(field, ctx.contextBracket());
   }
 
   /**
@@ -515,11 +517,19 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
       final List<ContextBracketContext> brackets) {
     Subexpression<?> selected = reference;
     for (final ContextBracketContext bracket : brackets) {
-      selected = bracket.predicate() != null
-          ? selected.filteredBy(bracket.predicate().expression())
-          : selected.indexedBy(bracket.position);
+      selected = this.withBracket(selected, bracket);
     }
     return selected;
+  }
+
+  /**
+   * Applies a predicate or an index after a reference.
+   */
+  private Subexpression<?> withBracket(final Subexpression<?> reference,
+      final ContextBracketContext bracket) {
+    return bracket.predicate() != null
+        ? reference.filteredBy(bracket.predicate().expression())
+        : reference.indexedBy(bracket.position);
   }
 
   /**
@@ -1295,16 +1305,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
 
   @Override
   public Subexpression<?> visitFieldWasWithheldProperty(final FieldWasWithheldPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    this.requireWithholdable(ctx, fieldId);
-    return this.subexpression(this.composeWasWithheldCondition(fieldId, null));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).wasWithheld());
   }
 
   @Override
   public Subexpression<?> visitFieldIsWithheldProperty(final FieldIsWithheldPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    this.requireWithholdable(ctx, fieldId);
-    return this.subexpression(this.composeIsWithheldCondition(fieldId, null));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isWithheld());
   }
 
   @Override
@@ -1319,9 +1325,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   @Override
   public Subexpression<?> visitFieldIsDisclosedProperty(final FieldIsDisclosedPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    this.requireWithholdable(ctx, fieldId);
-    return this.subexpression(this.composeIsDisclosedCondition(fieldId, null));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isDisclosed());
   }
 
   /**
@@ -1329,9 +1333,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   @Override
   public Subexpression<?> visitFieldIsMaskedProperty(final FieldIsMaskedPropertyContext ctx) {
-    final String fieldId = this.fieldIdOf(ctx.fieldMention());
-    this.requireWithholdable(ctx, fieldId);
-    return this.subexpression(this.composeIsMaskedCondition(fieldId, null));
+    return this.subexpression(this.privacyOf(ctx.withholdableField()).isMasked());
   }
 
   @Override
@@ -1351,6 +1353,20 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
    */
   FieldPrivacy privacyOf(final String fieldId) {
     return this.privacyOf(fieldId, null);
+  }
+
+  /**
+   * Gives the privacy of the occurrences of a field that can be withheld that a field written with
+   * its predicate or its index selects, after MASKED or before a privacy property: the privacy that
+   * a template displays these occurrences with.
+   *
+   * @param field the field, with its predicate or its index
+   * @return what each privacy property of the field gives for these occurrences
+   * @throws InvalidUsageException if the field cannot be withheld
+   */
+  FieldPrivacy privacyOf(final WithholdableFieldContext field) {
+    return this.visit(field).privacy().orElseThrow(() -> InvalidUsageException
+        .fieldNotWithholdable(field, field.simpleFieldReference().fieldId.getText()));
   }
 
   /**

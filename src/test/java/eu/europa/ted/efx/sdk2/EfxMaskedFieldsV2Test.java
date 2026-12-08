@@ -107,7 +107,7 @@ class EfxMaskedFieldsV2Test {
   /**
    * The privacy that a line gives with ${F} where it displays F from the same context.
    *
-   * @param field a field, with the predicates and indexes that select the occurrences displayed
+   * @param field a field, with the predicate or the index that selects the occurrences displayed
    */
   private static FieldPrivacy privacyDisplayed(final String context, final String field)
       throws Exception {
@@ -358,6 +358,13 @@ class EfxMaskedFieldsV2Test {
         prefix + NUMBER + ":publicationDate DISPLAY a: b;");
   }
 
+  /** A field named after MASKED takes one predicate or one index, not several. */
+  @Test
+  void testSeveralBrackets_AreASyntaxError() {
+    final String prefix = "WITH ND-Root UNLESS MASKED " + NUMBER + "[" + INDICATOR + " == TRUE]";
+    assertSyntaxErrorAt(prefix.length(), prefix + "[at 1] DISPLAY a: b;");
+  }
+
   /** A syntax error, not an error of the translation, at the given position of the line. */
   private static void assertSyntaxErrorAt(final int position, final String line) {
     final ParseCancellationException exception =
@@ -365,6 +372,18 @@ class EfxMaskedFieldsV2Test {
     assertEquals(ParseCancellationException.class, exception.getClass());
     assertTrue(exception.getMessage().startsWith("line 1:" + position + " Syntax error: "),
         exception.getMessage());
+  }
+
+  /** WHEN MASKED F[predicate] chooses its alternative when F[predicate]:isMasked is true. */
+  @Test
+  void testWhenMasked_MeansTheSameAsIsMasked() throws Exception {
+    final String selected = NUMBER + "[" + INDICATOR + " == TRUE]";
+    final RecordingMarkupGenerator masked = translate("WITH ND-Root WHEN MASKED " + selected
+        + " DISPLAY a OTHERWISE DISPLAY b;");
+    final RecordingMarkupGenerator isMasked = translate("WITH ND-Root WHEN " + selected
+        + ":isMasked DISPLAY a OTHERWISE DISPLAY b;");
+    assertEquals(maskedAlternative(isMasked).getCondition().getScript(),
+        maskedAlternative(masked).getCondition().getScript());
   }
 
   // #endregion The occurrences of a field --------------------------------------

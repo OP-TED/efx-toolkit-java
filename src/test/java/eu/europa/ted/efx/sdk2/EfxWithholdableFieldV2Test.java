@@ -25,11 +25,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.antlr.v4.runtime.BaseErrorListener;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.Test;
 
 import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.EfxTranslatorOptions;
 import eu.europa.ted.efx.component.EfxTranslatorFactory;
+import eu.europa.ted.efx.exceptions.InvalidUsageException;
 import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.interfaces.EfxTemplateTranslator;
 import eu.europa.ted.efx.interfaces.MarkupGenerator;
@@ -302,6 +304,86 @@ class EfxWithholdableFieldV2Test {
   }
 
   // #endregion A field that can be withheld -----------------------------------
+
+  // #region The privacy properties of some occurrences of a field -------------
+
+  /**
+   * The four yes/no privacy properties of a field written with predicates or indexes are those of
+   * the occurrences selected: the same as the privacy that a template displays these occurrences
+   * with.
+   */
+  private static void assertPropertiesOfTheOccurrences(final String context, final String field)
+      throws Exception {
+    final FieldPrivacy displayed = privacyDisplayed(context, "${" + field + "}");
+    final Map<String, TypedExpression> parts = Map.of(
+        "wasWithheld", displayed.wasWithheld(),
+        "isWithheld", displayed.isWithheld(),
+        "isMasked", displayed.isMasked(),
+        "isDisclosed", displayed.isDisclosed());
+    for (Map.Entry<String, TypedExpression> part : parts.entrySet()) {
+      final TypedExpression property = propertyOf(context, field, part.getKey());
+      assertEquals(property.getClass(), part.getValue().getClass(), part.getKey());
+      assertEquals(property.getScript(), part.getValue().getScript(), part.getKey());
+    }
+  }
+
+  @Test
+  void testPropertiesOfTheOccurrences_SelectedByAPredicate() throws Exception {
+    final String field =
+        NUMBER_IN_REPEATABLE_NODE + "[" + INDICATOR_IN_REPEATABLE_NODE + " == TRUE]";
+    assertPropertiesOfTheOccurrences("ND-Root", field);
+    assertTrue(propertyOf("ND-Root", field, "isMasked").getScript()
+        .contains("RepeatableNode/NumberField[../IndicatorField/"));
+  }
+
+  @Test
+  void testPropertiesOfTheOccurrences_SelectedByAnIndex() throws Exception {
+    assertPropertiesOfTheOccurrences("ND-Root", NUMBER_IN_REPEATABLE_NODE + "[at 1]");
+  }
+
+  /**
+   * For a field with a withholding condition, the occurrences selected by the predicate that
+   * satisfy the condition.
+   */
+  @Test
+  void testPropertiesOfTheOccurrences_OfAFieldWithAWithholdingCondition() throws Exception {
+    final String field = CONDITIONAL + "[" + NUMBER_IN_REPEATABLE_NODE + " > 1]";
+    assertPropertiesOfTheOccurrences("ND-Root", field);
+    assertEquals(listedFrom("") + " and exists(RepeatableNode/ConditionalField"
+        + "[../NumberField/number() > 1][" + CONDITION + "])",
+        propertyOf("ND-Root", field, "wasWithheld").getScript());
+  }
+
+  /** Without predicates or indexes, the properties concern the field read from the context. */
+  @Test
+  void testPropertiesOfTheOccurrences_WithoutPredicate_AreThoseOfTheField() throws Exception {
+    assertPropertiesOfTheOccurrences("ND-RepeatableNode", NUMBER_IN_REPEATABLE_NODE);
+  }
+
+  @Test
+  void testPropertiesOfTheOccurrences_OfAFieldThatCannotBeWithheld_AreRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> propertyOf("ND-Root", "BT-00-Text[BT-00-Text == 'x']", "isMasked"));
+    assertEquals(InvalidUsageException.ErrorCode.FIELD_NOT_WITHHOLDABLE, exception.getErrorCode());
+  }
+
+  /**
+   * Whether a field can be withheld, and its privacy code, concern the field, not some of its
+   * occurrences; a field linked to the privacy settings of another cannot be withheld.
+   */
+  @Test
+  void testPropertiesOfTheField_TakeNoPredicate() {
+    final String field =
+        NUMBER_IN_REPEATABLE_NODE + "[" + INDICATOR_IN_REPEATABLE_NODE + " == TRUE]";
+    assertThrows(ParseCancellationException.class,
+        () -> propertyOf("ND-Root", field, "isWithholdable"));
+    assertThrows(ParseCancellationException.class,
+        () -> propertyOf("ND-Root", field, "privacyCode"));
+    assertThrows(ParseCancellationException.class,
+        () -> propertyOf("ND-Root", NUMBER_IN_REPEATABLE_NODE + ":publicationDate", "isMasked"));
+  }
+
+  // #endregion The privacy properties of some occurrences of a field ----------
 
   // #region Any other value ---------------------------------------------------
 
