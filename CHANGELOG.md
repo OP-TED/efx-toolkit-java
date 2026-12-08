@@ -1,31 +1,41 @@
-# Changes since 2.0.0-alpha.10
+# EFX Toolkit 2.0.0-alpha.11 Release Notes
 
-These changes are on the `develop` branch and will be part of the next pre-release.
+_The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._
 
-## Improvements
+EFX Toolkit 2.0.0-alpha.11 is a pre-release of version 2.0.0. It implements the EFX 2 language of eForms SDK 2.0.0-alpha.7, and it continues to support EFX 1 for eForms SDK 1.
 
-- **SDK 2 is read from its `fields/fwd` folder**: the nodes and fields of an SDK 2 now come from `fields/fwd`, no longer from `fields/fields.json`. Its data types now come from `fields/fwd/data-types.json`, no longer from the built-in list of the eForms Core Library. An SDK 1 is read as before.
-- **The disclosure fields of SDK 2 are the notice-level ones**: BT-195-notice, BT-196-notice, BT-197-notice and BT-198-notice. This changes what EFX-2 generates for the privacy properties of a field, for example whether it is withheld and its publication date.
-- **Fields that can be withheld**: in EFX-2, when a template displays a field that can be withheld from publication directly, as `${BT-00-Text}`, `${BT-00-Text[BT-00-Code == 'x']}` or `$value`, or the label of its value, as `#value`, a markup generator receives it with the privacy of the field (`FieldPrivacy`) and decides what to display. A value computed from such a field is displayed as before.
-- **Withholding conditions**: some fields can be withheld only for some of their occurrences, such as the name of an organisation, only for tenderers and subcontractors. For such a field, `:wasWithheld`, `:isWithheld`, `:isMasked` and `:isDisclosed`, and the same four in the privacy that a markup generator receives, concern only the occurrences for which the withholding condition of the field is true.
-- **Lines that check whether fields are masked**: in EFX-2, `WHEN MASKED f1, f2 DISPLAY caption` is the first alternative of a line that chooses what it displays, followed by WHEN, OTHERWISE or both; the caption after DISPLAY is optional. `UNLESS MASKED f1, f2 DISPLAY caption: content;` displays its template unless any of the fields is masked. The fields can only be fields that can be withheld. Each can be followed by a predicate or an index, which selects the occurrences that the line displays, and only these are asked whether they are masked, as when a template displays the field itself (`UNLESS MASKED BT-500-Organization-Company[OPT-200-Organization-Company == $id] DISPLAY …`). The alternative is chosen when any of the fields is masked (`f1:isMasked or f2:isMasked` for fields named without a predicate or an index), and displays its caption, if any, followed by the non-disclosure information of the fields, which a markup generator renders with the new method `renderNonDisclosureInformation`. A markup generator receives the alternative as the first of the conditionals of the line, like any other WHEN alternative. In a heading, this alternative is the only one that can have a caption.
-- **Privacy properties of some occurrences of a field**: in EFX-2, `:wasWithheld`, `:isWithheld`, `:isDisclosed` and `:isMasked` can follow a field with a predicate or an index, as after MASKED: `BT-00-Text[BT-00-Code == 'x']:isMasked` concerns only the occurrences selected, and is true when any of them is masked. `WHEN MASKED F[...]` and `WHEN F[...]:isMasked` choose the same alternative. `:isWithholdable` and `:privacyCode` describe the field itself and take no predicate. A field linked to the privacy settings of another, such as `BT-00-Text:publicationDate`, can no longer be written before these four properties: it cannot be withheld.
-- **An SDK from the content of its files**: `SdkSymbolResolver` has a public constructor that takes the nodes, fields, code lists, notice subtypes and data types of an SDK, for an application that has the content of the SDK files but no SDK folder. The application obtains the nodes, fields, notice subtypes and data types from `SdkRepositoryFactory` with that content (`getSdkNodeRepositoryFromJson` and the other `...FromJson` methods, from the next pre-release of the eForms Core Library), and builds the map of code lists itself, with `SdkEntityFactory.getSdkCodelist`. The resolver resolves the symbols as the resolver that reads an SDK folder.
+## Before you upgrade
+
+This version requires Java 21 or later. For EFX 2, it requires eForms SDK 2.0.0-alpha.7, which it reads from its `fields/fwd` folder; an SDK 2 without this folder, such as 2.0.0-alpha.1, can no longer be loaded. It uses eForms Core Library 2.0.0-alpha.2.
+
+The toolkit now uses Jackson 3 (`tools.jackson`) instead of Jackson 2. Its public API has no Jackson types. If your application used Jackson 2 through the toolkit, declare Jackson 2 in your own build; both versions can be used side by side. In that case, make sure that your build resolves `com.fasterxml.jackson.core:jackson-annotations` to version 2.23 or later, which Jackson 3 needs.
+
+For SDK 2, the privacy properties of a field, for example whether it is withheld and its publication date, now come from the notice-level disclosure fields BT-195-notice to BT-198-notice.
+
+When an SDK cannot be loaded, for example because one of its files is missing, `SdkSymbolResolver` now throws an `InstantiationException` with the reason as its cause.
+
+## Changes for applications that extend the toolkit
+
+An implementation of `MarkupGenerator` must implement two new methods. `renderWithholdableField` receives a field that a template displays directly, with the privacy of the field, and decides what to display when the field is withheld; to display it as before, return its value. `renderNonDisclosureInformation` returns what a line displays in the place of its content when a field named after `MASKED` is masked, for example the label "undisclosed".
+
+An implementation of `SymbolResolver` must implement `getWithholdingConditionOfField`, which returns the withholding condition of a field as the SDK gives it, or null for a field without one.
+
+## New possibilities
+
+Templates can now name the fields that can be withheld on which a line depends. `UNLESS MASKED` displays the line unless one of these fields is masked; `WHEN MASKED` is the first alternative of a line that chooses what it displays. When a field is masked, the line displays its caption and the non-disclosure information of the field. A predicate or an index after a field limits the check to the occurrences that the line displays, also with the properties `:isMasked`, `:isWithheld`, `:wasWithheld` and `:isDisclosed`. For fields that can be withheld only for some of their occurrences, such as the name of a tenderer, these properties now concern only those occurrences.
+
+An application that has the content of the SDK files but no SDK folder can now build an `SdkSymbolResolver` from the repositories that the eForms Core Library builds from that content.
 
 ## Corrections
 
-- **EFX 1 is translated as before 2.0.0-alpha.10 again**: 2.0.0-alpha.10 changed the XPath generated from EFX 1. It put an operand in parentheses where the precedence of EFX 1 requires it, so a condition such as `BT-195-notice is present and BT-193-Tender == FALSE` was read as `(... and BT-193-Tender) == FALSE`, and the view templates of SDK 1 displayed wrong values. It also renamed the variables of its own XPath, for example `$T` to `$__T`. The XPath of EFX 1 is now again the same as with 2.0.0-alpha.9. The release notes of 2.0.0-alpha.10 wrongly said that EFX 1 translation works as before.
+EFX 1 is translated again exactly as with 2.0.0-alpha.9. Version 2.0.0-alpha.10 had changed the XPath generated from EFX 1, so that some conditions were read in the wrong order and some view templates of SDK 1 displayed wrong values.
 
-## What you need to change
+## Download
 
-- This version requires the next pre-release of the eForms Core Library.
-- **Jackson 3**: the toolkit now brings Jackson 3 (`tools.jackson`) instead of Jackson 2. Its public API has no Jackson types. If your application used Jackson 2 through the toolkit, declare Jackson 2 in your own build; both versions can be used side by side. If you keep Jackson 2, make sure your build resolves the shared `com.fasterxml.jackson.core:jackson-annotations` dependency to 2.23 or later, which Jackson 3 needs.
-- An SDK 2 without a `fields/fwd` folder can no longer be loaded. Of the SDK 2 pre-releases, only 2.0.0-alpha.1 has none.
-- To display a duration with its unit, use an SDK 2 whose `fields/fwd/data-types.json` gives the unit of a duration. The SDK 2 pre-releases up to 2.0.0-alpha.6 do not.
-- When an SDK cannot be loaded, for example because its folder or one of its files is missing, `SdkSymbolResolver` now throws `InstantiationException` with the reason as its cause. If you catch `IllegalArgumentException` or `RuntimeException` for this case, catch `InstantiationException` instead.
-- If you wrote your own `MarkupGenerator`, implement `renderWithholdableField`. To display a field that can be withheld as before, return its `value`.
-- If you wrote your own `MarkupGenerator`, implement `renderNonDisclosureInformation`. It receives the privacy of each field that a line names after MASKED, and returns what the line displays in the place of its content when any of them is masked, for example the label "undisclosed". The alternative that WHEN MASKED chooses in a heading has a caption: display it, as for the alternatives of other lines.
-- If you wrote your own `SymbolResolver`, implement `getWithholdingConditionOfField`. It returns the withholding condition of the field as the SDK writes it, or null for a field without one.
+You can download the latest EFX Toolkit from Maven Central.
+[![Maven Central](https://img.shields.io/maven-central/v/eu.europa.ted.eforms/efx-toolkit-java?label=Download%20&style=flat-square)](https://central.sonatype.com/artifact/eu.europa.ted.eforms/efx-toolkit-java)
+
+Documentation for the EFX Toolkit is available at: <https://docs.ted.europa.eu/eforms/latest/efx-toolkit>
 
 # EFX Toolkit 2.0.0-alpha.10 Release Notes
 
