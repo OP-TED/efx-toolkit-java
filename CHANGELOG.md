@@ -1,3 +1,22 @@
+# EFX Toolkit 2.0.0-alpha.12 Release Notes
+
+_The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._
+
+EFX Toolkit 2.0.0-alpha.12 corrects one error of version 2.0.0-alpha.11. It has no other changes: it has the same requirements and the same API as 2.0.0-alpha.11.
+
+## Corrections
+
+The view templates of eForms SDK 1.0.0 to 1.9.1 can be translated again. Versions 2.0.0-alpha.10 and 2.0.0-alpha.11 stopped with the error "Unknown symbol" when a template displayed the label of a field that does not exist in the SDK, such as `#{name|BT-500-grouping}` in X01. This version translates such a label as 2.0.0-alpha.9 did.
+
+The release notes of 2.0.0-alpha.11 said that EFX 1 is translated exactly as with 2.0.0-alpha.9. That was not true for these labels.
+
+## Download
+
+You can download the latest EFX Toolkit from Maven Central.
+[![Maven Central](https://img.shields.io/maven-central/v/eu.europa.ted.eforms/efx-toolkit-java?label=Download%20&style=flat-square)](https://central.sonatype.com/artifact/eu.europa.ted.eforms/efx-toolkit-java)
+
+Documentation for the EFX Toolkit is available at: <https://docs.ted.europa.eu/eforms/latest/efx-toolkit>
+
 # EFX Toolkit 2.0.0-alpha.11 Release Notes
 
 _The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._
