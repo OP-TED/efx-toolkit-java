@@ -196,7 +196,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let all-types-template(string:str, decimal:num, boolean:bool, date:dt, time:tm, duration:dur) -> { text('Params: ')eval($str)text(', ')eval(for $__item in $num return format-number($__item, '# ##0,#########'))text(', ')eval($bool)text(', ')eval(format-date($dt, '[D01]/[M01]/[Y0001]'))text(', ')eval(format-time($tm, '[H01]:[m01] [Z]'))text(', ')eval(for $__item in (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else days-from-duration($dur)) return format-number($__item, '# ##0,#########'))eval(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return ' ')label(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return concat('code', '|', 'name', '|', 'timeperiod.', $__code), (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else days-from-duration($dur))) }",
+            "let all-types-template(string:str, decimal:num, boolean:bool, date:dt, time:tm, duration:dur) -> { text('Params: ')eval($str)text(', ')eval(for $__item in $num return format-number($__item, '# ##0,#########'))text(', ')eval($bool)text(', ')eval(format-date($dt, '[D01]/[M01]/[Y0001]'))text(', ')eval(format-time($tm, '[H01]:[m01] [Z]'))text(', ')eval(for $__item in (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else (xs:dayTimeDuration($dur) div xs:dayTimeDuration('P1D'))) return format-number(round($__item, 1), '# ##0,#'))eval(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return ' ')label(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return concat('code', '|', 'name', '|', 'timeperiod.', $__code), round((if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else (xs:dayTimeDuration($dur) div xs:dayTimeDuration('P1D'))), 1)) }",
             "let body01() -> { call(all-types-template(string:str='text', decimal:num=123, boolean:bool=true(), date:dt=xs:date('2023-01-01'), time:tm=xs:time('12:00:00'), duration:dur=xs:dayTimeDuration('P1D'))) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
@@ -4110,12 +4110,14 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testFormattedExpressionBlock_CalculatedDuration_DisplaysMonthsOrDays() {
     final String duration = "xs:dayTimeDuration(PathNode/EndDateField/xs:date(text()) - PathNode/StartDateField/xs:date(text()))";
     final String months = "(years-from-duration(" + duration + ") * 12 + months-from-duration(" + duration + "))";
-    final String number = "(if (" + months + " != 0) then " + months + " else days-from-duration(" + duration + "))";
+    final String days = "(if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration(" + duration
+        + ") div xs:dayTimeDuration('P1D')))";
+    final String number = "round(" + days + ", 1)";
     final String unitCode = "for $__item in " + duration + " return (if ((years-from-duration($__item) * 12"
         + " + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY')";
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in " + number + " return format-number($__item, '# ##0,#########'))"
+            "let body01() -> { eval(for $__item in " + days + " return format-number(round($__item, 1), '# ##0,#'))"
                 + "eval(for $__code in " + unitCode + " return ' ')"
                 + "label(for $__code in " + unitCode + " return concat('code', '|', 'name', '|', 'timeperiod.', $__code), "
                 + number + ") }",
@@ -4237,7 +4239,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_NumberWithDecimals() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Number|2};"));
@@ -4246,7 +4248,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_NumberWithoutDecimals() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number($__item, '# ##0')) }",
+            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number(round($__item, 0), '# ##0')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Number|0};"));
@@ -4255,7 +4257,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_NumberWithNineDecimals() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number($__item, '# ##0,000000000')) }",
+            "let body01() -> { eval(for $__item in PathNode/NumberField/number() return format-number(round($__item, 9), '# ##0,000000000')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Number|9};"));
@@ -4289,7 +4291,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testFormattedExpressionBlock_Amount_DisplaysItsCurrency() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/AmountField/number() return format-number($__item, '# ##0,00'))eval(for $__code in PathNode/AmountField/@currencyID return ' ')label(for $__code in PathNode/AmountField/@currencyID return concat('code', '|', 'name', '|', 'currency.', $__code), PathNode/AmountField/number()) }",
+            "let body01() -> { eval(for $__item in PathNode/AmountField/number() return format-number(round($__item, 2), '# ##0,00'))eval(for $__code in PathNode/AmountField/@currencyID return ' ')label(for $__code in PathNode/AmountField/@currencyID return concat('code', '|', 'name', '|', 'currency.', $__code), round(PathNode/AmountField/number(), 2)) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Amount|2};"));
@@ -4298,7 +4300,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_AmountWithoutUnit() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/AmountField/number() return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in PathNode/AmountField/number() return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Amount|2 no-unit};"));
@@ -4319,20 +4321,91 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // BT-11-Duration has no attribute field for its unit: without the unit, none is looked up.
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in SubNode/SubSubNode/Duration/number() return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in SubNode/SubSubNode/Duration/number() return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-11-Duration|2 no-unit};"));
+  }
+
+  /**
+   * The time between two date-times has hours: it is displayed as its days with up to one decimal,
+   * so 21 hours is 0.9 days.
+   */
+  @Test
+  void testFormattedExpressionBlock_DurationBetweenDateTimes_DisplaysDaysWithADecimal() {
+    final String duration = "xs:dayTimeDuration(current-dateTime() - dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())))";
+    final String months = "(years-from-duration(" + duration + ") * 12 + months-from-duration(" + duration + "))";
+    final String days = "(if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration(" + duration
+        + ") div xs:dayTimeDuration('P1D')))";
+    final String number = "round(" + days + ", 1)";
+    final String unitCode = "for $__item in " + duration + " return (if ((years-from-duration($__item) * 12"
+        + " + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY')";
+    assertEquals(
+        lines("TEMPLATES:",
+            "let body01() -> { eval(for $__item in " + days + " return format-number(round($__item, 1), '# ##0,#'))"
+                + "eval(for $__code in " + unitCode + " return ' ')"
+                + "label(for $__code in " + unitCode + " return concat('code', '|', 'name', '|', 'timeperiod.', $__code), "
+                + number + ") }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("DISPLAY ${current-date-time() - BT-00-StartTime:dateTime};"));
+  }
+
+  /**
+   * A number of decimals given in the format options applies to the days of a calculated duration. The number
+   * is rounded to them once, and the rounded number is both displayed and used to choose the plural form of
+   * the unit.
+   */
+  @Test
+  void testFormattedExpressionBlock_CalculatedDurationWithDecimals_IsRoundedToThem() {
+    final String duration = "xs:dayTimeDuration(current-dateTime() - dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())))";
+    final String months = "(years-from-duration(" + duration + ") * 12 + months-from-duration(" + duration + "))";
+    final String days = "(if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration(" + duration
+        + ") div xs:dayTimeDuration('P1D')))";
+    final String number = "round(" + days + ", 2)";
+    final String unitCode = "for $__item in " + duration + " return (if ((years-from-duration($__item) * 12"
+        + " + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY')";
+    assertEquals(
+        lines("TEMPLATES:",
+            "let body01() -> { eval(for $__item in " + days + " return format-number(round($__item, 2), '# ##0,00'))"
+                + "eval(for $__code in " + unitCode + " return ' ')"
+                + "label(for $__code in " + unitCode + " return concat('code', '|', 'name', '|', 'timeperiod.', $__code), "
+                + number + ") }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("DISPLAY ${current-date-time() - BT-00-StartTime:dateTime|2};"));
+  }
+
+  /**
+   * A calculated duration of months is displayed as its months. Its days are only taken when it has no
+   * months, after the duration is converted to a duration of days: a duration of zero months gives zero
+   * days, since a duration of months cannot be divided by a duration of days.
+   */
+  @Test
+  void testFormattedExpressionBlock_CalculatedDurationOfMonths_IsConvertedBeforeItsDaysAreTaken() {
+    final String duration = "xs:yearMonthDuration('P2M')";
+    final String months = "(years-from-duration(" + duration + ") * 12 + months-from-duration(" + duration + "))";
+    final String days = "(if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration(" + duration
+        + ") div xs:dayTimeDuration('P1D')))";
+    final String number = "round(" + days + ", 0)";
+    assertEquals(
+        lines("TEMPLATES:",
+            "let body01() -> { eval(for $__item in " + days + " return format-number(round($__item, 0), '# ##0')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${P2M|0 no-unit};"));
   }
 
   @Test
   void testFormattedExpressionBlock_CalculatedDurationWithoutUnit_DisplaysItsNumber() {
     final String duration = "xs:dayTimeDuration('P1D')";
     final String months = "(years-from-duration(" + duration + ") * 12 + months-from-duration(" + duration + "))";
-    final String number = "(if (" + months + " != 0) then " + months + " else days-from-duration(" + duration + "))";
+    final String days = "(if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration(" + duration
+        + ") div xs:dayTimeDuration('P1D')))";
+    final String number = "round(" + days + ", 1)";
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in " + number + " return format-number($__item, '# ##0,#########')) }",
+            "let body01() -> { eval(for $__item in " + days + " return format-number(round($__item, 1), '# ##0,#')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${P1D|no-unit};"));
@@ -4391,14 +4464,28 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Repeatable-Duration|no-unit};"));
   }
 
+  /** A number of decimals given in the format options applies to each duration of a list. */
   @Test
-  void testFormattedExpressionBlock_CalculatedDurationsWithoutUnit_FormatsEachValue() {
+  void testFormattedExpressionBlock_CalculatedDurationsWithDecimals_AreRoundedToThem() {
     final String months = "(years-from-duration($__item) * 12 + months-from-duration($__item))";
-    final String number = "(if (" + months + " != 0) then " + months + " else days-from-duration($__item))";
+    final String number = "round((if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration($__item) div xs:dayTimeDuration('P1D'))), 2)";
     assertEquals(
         lines("TEMPLATES:",
             "let body01() -> { eval(for $__item in (xs:dayTimeDuration('P1D'),xs:yearMonthDuration('P2M')) return format-number("
-                + number + ", '# ##0,#########')) }",
+                + number + ", '# ##0,00')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${[P1D, P2M]|2 no-unit};"));
+  }
+
+  @Test
+  void testFormattedExpressionBlock_CalculatedDurationsWithoutUnit_FormatsEachValue() {
+    final String months = "(years-from-duration($__item) * 12 + months-from-duration($__item))";
+    final String number = "round((if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration($__item) div xs:dayTimeDuration('P1D'))), 1)";
+    assertEquals(
+        lines("TEMPLATES:",
+            "let body01() -> { eval(for $__item in (xs:dayTimeDuration('P1D'),xs:yearMonthDuration('P2M')) return format-number("
+                + number + ", '# ##0,#')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${[P1D, P2M]|no-unit};"));
@@ -4412,11 +4499,11 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         + " else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y'))"
         + " else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))";
     final String months = "(years-from-duration($__item) * 12 + months-from-duration($__item))";
-    final String number = "(if (" + months + " != 0) then " + months + " else days-from-duration($__item))";
+    final String number = "round((if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration($__item) div xs:dayTimeDuration('P1D'))), 1)";
     assertEquals(
         lines("TEMPLATES:",
             "let body01() -> { eval(for $__item in " + durations + " return format-number(" + number
-                + ", '# ##0,#########')) }",
+                + ", '# ##0,#')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Repeatable-Duration[TRUE]|no-unit};"));
@@ -4495,7 +4582,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_NumericExpression() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/NumberField/number() * 2 return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in PathNode/NumberField/number() * 2 return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Number * 2|2};"));
@@ -4516,7 +4603,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_ExpressionWithHyperlink() {
     assertEquals(lines("TEMPLATES:",
-            "let body01() -> { hyperlink(eval(for $__item in PathNode/NumberField/number() * 2 return format-number($__item, '# ##0,00')), 'http://example.com') }",
+            "let body01() -> { hyperlink(eval(for $__item in PathNode/NumberField/number() * 2 return format-number(round($__item, 2), '# ##0,00')), 'http://example.com') }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Number * 2|2}@{'http://example.com'};"));
@@ -4542,7 +4629,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testFormattedExpressionBlock_RepeatableField_FormatsEachValue() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/RepeatableNumberField/number() return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in PathNode/RepeatableNumberField/number() return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Repeatable-Number|2};"));
@@ -4572,7 +4659,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testFormattedExpressionBlock_SequenceExpression_FormatsEachValue() {
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in PathNode/RepeatableNumberField[./number() > 1]/number() return format-number($__item, '# ##0,00')) }",
+            "let body01() -> { eval(for $__item in PathNode/RepeatableNumberField[./number() > 1]/number() return format-number(round($__item, 2), '# ##0,00')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Repeatable-Number[BT-00-Repeatable-Number > 1]|2};"));
@@ -5090,7 +5177,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(
         lines(
             "TEMPLATES:",
-            "let body01(string:str, decimal:num, boolean:bool, date:dt, time:tm, duration:dur) -> { text('All types: ')eval($str)text(', ')eval(for $__item in $num return format-number($__item, '# ##0,#########'))text(', ')eval($bool)text(', ')eval(format-date($dt, '[D01]/[M01]/[Y0001]'))text(', ')eval(format-time($tm, '[H01]:[m01] [Z]'))text(', ')eval(for $__item in (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else days-from-duration($dur)) return format-number($__item, '# ##0,#########'))eval(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return ' ')label(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return concat('code', '|', 'name', '|', 'timeperiod.', $__code), (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else days-from-duration($dur))) }",
+            "let body01(string:str, decimal:num, boolean:bool, date:dt, time:tm, duration:dur) -> { text('All types: ')eval($str)text(', ')eval(for $__item in $num return format-number($__item, '# ##0,#########'))text(', ')eval($bool)text(', ')eval(format-date($dt, '[D01]/[M01]/[Y0001]'))text(', ')eval(format-time($tm, '[H01]:[m01] [Z]'))text(', ')eval(for $__item in (if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else (xs:dayTimeDuration($dur) div xs:dayTimeDuration('P1D'))) return format-number(round($__item, 1), '# ##0,#'))eval(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return ' ')label(for $__code in for $__item in $dur return (if ((years-from-duration($__item) * 12 + months-from-duration($__item)) != 0) then 'MONTH' else 'DAY') return concat('code', '|', 'name', '|', 'timeperiod.', $__code), round((if ((years-from-duration($dur) * 12 + months-from-duration($dur)) != 0) then (years-from-duration($dur) * 12 + months-from-duration($dur)) else (xs:dayTimeDuration($dur) div xs:dayTimeDuration('P1D'))), 1)) }",
             "MAIN:",
             "for-each(/*).call(body01(string:str='text', decimal:num=42, boolean:bool=true(), date:dt=xs:date('2023-01-01'), time:tm=xs:time('12:00:00'), duration:dur=xs:dayTimeDuration('P1D')))"),
         translateTemplate(

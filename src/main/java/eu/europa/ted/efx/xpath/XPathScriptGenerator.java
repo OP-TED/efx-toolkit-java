@@ -617,6 +617,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public NumericExpression composeRoundFunction(NumericExpression number, int decimals) {
+    return new NumericExpression("round(" + number.getScript() + ", " + decimals + ")");
+  }
+
+  @Override
   public NumericExpression composeFloorFunction(NumericExpression number) {
     return new NumericExpression("floor(" + number.getScript() + ")");
   }
@@ -979,6 +984,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public DurationExpression composeToDayTimeDurationConversion(DurationExpression duration) {
+    return new DurationExpression("xs:dayTimeDuration(" + duration.getScript() + ")");
+  }
+
+  @Override
   public DurationExpression composeToYearMonthDurationConversion(StringExpression text) {
     return new DurationExpression("xs:yearMonthDuration(" + text.getScript() + ")");
   }
@@ -1000,6 +1010,13 @@ public class XPathScriptGenerator implements ScriptGenerator {
       DurationExpression duration) {
     return new DurationExpression("(" + operandScript(number, Precedence.MULTIPLICATIVE) + " * "
         + operandScript(duration, Precedence.UNARY) + ")");
+  }
+
+  @Override
+  public NumericExpression composeDivision(DurationExpression dividend,
+      DurationExpression divisor) {
+    return new NumericExpression("(" + operandScript(dividend, Precedence.MULTIPLICATIVE) + " div "
+        + operandScript(divisor, Precedence.UNARY) + ")");
   }
 
   @Override

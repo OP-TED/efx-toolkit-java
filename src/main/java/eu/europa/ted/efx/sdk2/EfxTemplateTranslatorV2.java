@@ -653,7 +653,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /**
    * Formats the value of an expression: ${BT-00-Number * 2}, or with options, ${BT-00-Number * 2|2}. A
    * calculated duration is the only value of an expression that has a unit, and it is formatted as a
-   * number. The text of a multilingual field in the preferred language, ${BT-00-Text-Multilingual:preferredLanguageText},
+   * number: its months, or its days with up to 1 decimal unless the options give a number of decimals. The text of a multilingual field in the preferred language, ${BT-00-Text-Multilingual:preferredLanguageText},
    * is still the value of the field: it is displayed with the privacy of the field when the field can be withheld.
    */
   @Override
@@ -662,14 +662,14 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     Subexpression<?> expression = this.expressions.visit(ctx.expression());
     TypedExpression value =
         this.expressions.valueOf(expression, EXPRESSION_BLOCK, ctx.expression()).at(0, TypedExpression.class);
-    Optional<NumberFormatOptions> numberOptions = options.forNumbers();
+    Optional<NumberFormatOptions> durationOptions = options.forCalculatedDurations();
     FormatContentTemplateFragment fragment;
-    if (value.is(EfxDataType.DurationScalar.class) && numberOptions.isPresent()) {
+    if (value.is(EfxDataType.DurationScalar.class) && durationOptions.isPresent()) {
       fragment = this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationExpression.class),
-          numberOptions.get());
-    } else if (value.is(EfxDataType.DurationSequence.class) && numberOptions.isPresent()) {
+          durationOptions.get());
+    } else if (value.is(EfxDataType.DurationSequence.class) && durationOptions.isPresent()) {
       fragment = this.createFormattedExpressionBlockFragment(TypedExpression.from(value, DurationSequenceExpression.class),
-          numberOptions.get());
+          durationOptions.get());
     } else {
       fragment = this.createFormattedExpressionBlockFragment(value,
           EfxTypeTokenLookup.toEformsType(value.getDataType()), options);
@@ -783,7 +783,9 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   /**
    * Creates the fragment of an expression block for a field with a unit: the number entered, followed by its
-   * unit unless no-unit is given. The number is also the quantity that selects the plural form of the unit.
+   * unit unless no-unit is given. The number displayed is also the quantity that selects the plural form of
+   * the unit. When a number of decimals is given, it is the number rounded to them: 1.4 with |0 is
+   * displayed as 1, with the singular.
    * A unit can only be displayed with a single value, so the numbers of a repeatable field are displayed
    * without it, and only if no-unit is given. The attribute field that holds the unit, and its code list, are
    * only looked up when the unit is displayed.
@@ -813,14 +815,15 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
         this.composeUnitSeparator(unitCode),
         this.composeCodeLabelKey(this.translation.symbols().getRootCodelistOfField(unitFieldId),
             unitCode),
-        number);
+        this.composeRoundedNumber(number, options));
   }
 
   /**
    * Creates the fragment of an expression block for a calculated duration. It has no unit entered with it, so
-   * it is displayed as a number of months or days, in the unit it is calculated in. That number also
-   * selects the plural form of the unit. It has no field either, so the code list of its unit is the one that
-   * the duration data type defines for its supplementary component, looked up only when the unit is displayed.
+   * it is displayed as a number of months or days, in the unit it is calculated in. The number displayed,
+   * rounded to its decimals, also selects the plural form of the unit: 1 day and 1 hour is displayed as
+   * 1 day, not 1 days. It has no field either, so the code list of its unit is the one that the duration
+   * data type defines for its supplementary component, looked up only when the unit is displayed.
    */
   private FormatContentTemplateFragment createFormattedExpressionBlockFragment(DurationExpression duration, NumberFormatOptions options) {
     NumericExpression number = this.composeGetNumberFromDuration(duration);
@@ -832,7 +835,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     SequenceExpression unitCode = this.composeGetUnitCode(duration);
     return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options), fieldType,
         this.composeUnitSeparator(unitCode), this.composeCodeLabelKey(unitCodelistId, unitCode),
-        number);
+        this.composeRoundedNumber(number, options));
   }
 
   /**
@@ -952,11 +955,23 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * Formats a number that exists.
+   * Formats a number that exists. When the options round it, the number is first rounded to the decimals
+   * displayed, so that a number exactly halfway is rounded up, as by the EFX function round, whatever the
+   * rounding of the formatting of the target language.
    */
   private StringExpression composeFormattedNumber(NumericExpression number, NumberFormatOptions options) {
-    return this.translation.script().composeNumberFormatting(number,
+    return this.translation.script().composeNumberFormatting(this.composeRoundedNumber(number, options),
         this.translation.script().getStringLiteralFromUnquotedString(options.getNumberPattern()));
+  }
+
+  /**
+   * Returns the number displayed, which also selects the plural form of a unit: the number rounded to the
+   * decimals displayed when the options round it, or else the number as it is.
+   */
+  private NumericExpression composeRoundedNumber(NumericExpression number, NumberFormatOptions options) {
+    return options.isRounded()
+        ? this.translation.script().composeRoundFunction(number, options.getMaximumDecimals())
+        : number;
   }
 
   private StringExpression composeFormattedScalar(DateExpression date, DateTimeFormatOptions options) {
@@ -1027,13 +1042,18 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   /**
    * Returns the number of a calculated duration: its months if it is calculated in years and months,
-   * otherwise its whole days, as days() does.
+   * otherwise its days with decimals, so that the hours of a duration between two date-times are not
+   * lost: 1 day and 12 hours is 1.5 days. A duration of months cannot be divided by a duration of days,
+   * and a duration of zero months is not a year-month duration here, so the duration is first converted
+   * to a day-time duration: zero months gives zero days.
    */
   private NumericExpression composeGetNumberFromDuration(DurationExpression duration) {
     return this.translation.script().composeConditionalExpression(
         this.composeIsYearMonthDuration(duration),
         this.translation.script().composeMonthsFromDurationFunction(duration),
-        this.translation.script().composeDaysFromDurationFunction(duration),
+        this.translation.script().composeDivision(
+            this.translation.script().composeToDayTimeDurationConversion(duration),
+            this.translation.script().getDurationLiteralEquivalent("P1D")),
         NumericExpression.class);
   }
 
