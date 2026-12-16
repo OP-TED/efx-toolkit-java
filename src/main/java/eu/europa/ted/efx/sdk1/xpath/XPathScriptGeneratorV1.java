@@ -43,6 +43,15 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
     }
 
     /**
+     * SDK 1 keeps comparing durations by adding them to the current date, so that its generated
+     * output does not change.
+     */
+    @Override
+    protected String momentForDurationComparison() {
+        return "current-date()";
+    }
+
+    /**
      * SDK 1 does not add the parentheses that the precedence of an operand's place requires, so
      * that its generated output does not change. The XPath then applies its own precedence, which
      * is what the authors of the SDK 1 templates and rules relied on. In EFX-1, "or" binds more

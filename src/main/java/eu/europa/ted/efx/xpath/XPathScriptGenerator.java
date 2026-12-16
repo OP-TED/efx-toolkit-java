@@ -460,17 +460,27 @@ public class XPathScriptGenerator implements ScriptGenerator {
   public BooleanExpression composeComparisonOperation(ScalarExpression leftOperand, String operator,
       ScalarExpression rightOperand) {
     if (leftOperand.is(EfxDataType.Duration.class)) {
-      // TODO: Improve this implementation; Check if both are dayTime or yearMonth and compare
-      // directly, otherwise, compare by adding to current-date()
+      // A day-time duration and a year-month duration cannot be compared directly, so both are
+      // added to the same moment and the two moments are compared.
       final String t = this.ownVariable("T");
       return new BooleanExpression(
-          "boolean(for " + t + " in (current-date()) return (" + t + " + "
+          "boolean(for " + t + " in (" + this.momentForDurationComparison() + ") return (" + t + " + "
               + operandScript(leftOperand, Precedence.MULTIPLICATIVE) + " " + operators.get(operator)
               + " " + t + " + " + operandScript(rightOperand, Precedence.MULTIPLICATIVE) + "))");
     }
     return Expression.instantiate(operandScript(leftOperand, Precedence.ADDITIVE) + " "
         + operators.get(operator) + " " + operandScript(rightOperand, Precedence.ADDITIVE),
         Precedence.COMPARISON, BooleanExpression.class);
+  }
+
+  /**
+   * Gives the moment that two durations are added to, to be compared. It must have a time: adding
+   * hours to a date keeps only the date, so 1 hour and 23 hours would compare as equal.
+   *
+   * @return the current date and time
+   */
+  protected String momentForDurationComparison() {
+    return "current-dateTime()";
   }
 
   @Override

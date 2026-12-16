@@ -479,7 +479,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFieldValueComparison_UsingDurationFields() {
     assertEquals(
-        "boolean(for $__T in (current-date()) return ($__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) <= $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) <= $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))",
         translateExpressionWithContext("ND-Root", "BT-00-Duration <= BT-00-Duration"));
   }
 
@@ -653,14 +653,14 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testDurationComparison_UsingYearMonthDurationLiterals() {
     testExpressionTranslationWithContext(
-        "boolean(for $__T in (current-date()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P12M')))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P12M')))",
         "BT-00-Text", "P1Y == P12M");
   }
 
   @Test
   void testDurationComparison_UsingDayTimeDurationLiterals() {
     testExpressionTranslationWithContext(
-        "boolean(for $__T in (current-date()) return ($__T + xs:dayTimeDuration('P21D') > $__T + xs:dayTimeDuration('P7D')))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + xs:dayTimeDuration('P21D') > $__T + xs:dayTimeDuration('P7D')))",
         "BT-00-Text", "P3W > P7D");
   }
 
@@ -671,7 +671,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     try {
       Locale.setDefault(Locale.Category.FORMAT, Locale.of("ar", "EG"));
       testExpressionTranslationWithContext(
-          "boolean(for $__T in (current-date()) return ($__T + xs:dayTimeDuration('P21D') > $__T + xs:dayTimeDuration('P7D')))",
+          "boolean(for $__T in (current-dateTime()) return ($__T + xs:dayTimeDuration('P21D') > $__T + xs:dayTimeDuration('P7D')))",
           "BT-00-Text", "P3W > P7D");
     } finally {
       Locale.setDefault(Locale.Category.FORMAT, formatLocale);
@@ -681,7 +681,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testCalculatedDurationComparison() {
     testExpressionTranslationWithContext(
-        "boolean(for $__T in (current-date()) return ($__T + xs:yearMonthDuration('P3M') > $__T + (xs:dayTimeDuration(PathNode/EndDateField/xs:date(text()) - PathNode/StartDateField/xs:date(text())))))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + xs:yearMonthDuration('P3M') > $__T + (xs:dayTimeDuration(PathNode/EndDateField/xs:date(text()) - PathNode/StartDateField/xs:date(text())))))",
         "ND-Root", "P3M > (BT-00-EndDate - BT-00-StartDate)");
   }
 
@@ -721,7 +721,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testDurationMultiplication_NumberTimesLateBoundDuration() {
     testExpressionTranslationWithContext(
-        "boolean(for $__T in (current-date()) return ($__T + (2 * (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))) > $__T + xs:dayTimeDuration('P1D')))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + (2 * (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))) > $__T + xs:dayTimeDuration('P1D')))",
         "ND-Root", "2 * BT-00-Duration > P1D");
   }
 
@@ -944,14 +944,14 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testDurationQuantifiedExpression_UsingLiterals() {
     testExpressionTranslationWithContext(
-        "every $x in (xs:dayTimeDuration('P1D'),xs:dayTimeDuration('P2D'),xs:dayTimeDuration('P3D')) satisfies boolean(for $__T in (current-date()) return ($__T + $x <= $__T + xs:dayTimeDuration('P1D')))",
+        "every $x in (xs:dayTimeDuration('P1D'),xs:dayTimeDuration('P2D'),xs:dayTimeDuration('P3D')) satisfies boolean(for $__T in (current-dateTime()) return ($__T + $x <= $__T + xs:dayTimeDuration('P1D')))",
         "ND-Root", "every duration:$x in [P1D, P2D, P3D] satisfies $x <= P1D");
   }
 
   @Test
   void testDurationQuantifiedExpression_UsingFieldReference() {
     testExpressionTranslationWithContext(
-      "every $x in (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) satisfies boolean(for $__T in (current-date()) return ($__T + $x <= $__T + xs:dayTimeDuration('P1D')))",
+      "every $x in (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) satisfies boolean(for $__T in (current-dateTime()) return ($__T + $x <= $__T + xs:dayTimeDuration('P1D')))",
         "ND-Root", "every duration:$x in BT-00-Duration satisfies $x <= P1D");
   }
 
@@ -1037,7 +1037,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testConditionalDurationExpression() {
     assertEquals(
-        "(if (boolean(for $__T in (current-date()) return ($__T + xs:dayTimeDuration('P1D') > $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))) then xs:dayTimeDuration('P1D') else xs:dayTimeDuration('P2D'))",
+        "(if (boolean(for $__T in (current-dateTime()) return ($__T + xs:dayTimeDuration('P1D') > $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))) then xs:dayTimeDuration('P1D') else xs:dayTimeDuration('P2D'))",
         translateExpressionWithContext("ND-Root", "if P1D > BT-00-Duration then P1D else P2D"));
   }
 
@@ -4246,7 +4246,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testDurationComparison_WithVariableOfTheSameName() {
     testExpressionTranslationWithContext(
-        "for $T in (xs:dayTimeDuration('P1D')) return boolean(for $__T in (current-date())"
+        "for $T in (xs:dayTimeDuration('P1D')) return boolean(for $__T in (current-dateTime())"
             + " return ($__T + $T > $__T + xs:dayTimeDuration('P2D')))",
         "ND-Root", "for duration:$T in (P1D) return $T > P2D");
   }
@@ -4915,7 +4915,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testParameterizedExpression_WithDurationParameter() {
     testExpressionTranslation(
-        "boolean(for $__T in (current-date()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P2Y')))",
+        "boolean(for $__T in (current-dateTime()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P2Y')))",
         "WITH ND-Root, duration:$p1, duration:$p2 COMPUTE $p1 == $p2", "P1Y", "P2Y");
   }
 

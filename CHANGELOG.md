@@ -1,3 +1,11 @@
+# Changes since 2.0.0-alpha.12
+
+These changes are on the `develop` branch and will be part of the next pre-release.
+
+## Corrections
+
+- **Durations of hours compare correctly in EFX-2**: two durations were compared by adding both to the current date, which drops hours, so 1 hour and 23 hours compared as equal. EFX-2 now adds them to the current date and time. This changes the XPath of every EFX-2 comparison of durations. EFX-1 is translated as before.
+
 # EFX Toolkit 2.0.0-alpha.12 Release Notes
 
 _The EFX Toolkit for Java developers is a library that enables the transpilation of [EFX](https://docs.ted.europa.eu/eforms/latest/efx) expressions and templates to different target languages. It also includes an implementation of an EFX-to-XPath transpiler._
