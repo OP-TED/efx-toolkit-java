@@ -22,6 +22,7 @@ import eu.europa.ted.efx.model.expressions.iteration.IteratorExpression;
 import eu.europa.ted.efx.model.expressions.iteration.IteratorListExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.ScalarExpression;
@@ -29,6 +30,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
@@ -875,6 +877,9 @@ public interface ScriptGenerator {
   public BooleanExpression composeUniqueValueCondition(TimeExpression needle,
       TimeSequenceExpression haystack);
 
+  public BooleanExpression composeUniqueValueCondition(DateTimeExpression needle,
+      DateTimeSequenceExpression haystack);
+
   public BooleanExpression composeUniqueValueCondition(DurationExpression needle,
       DurationSequenceExpression haystack);
 
@@ -953,6 +958,28 @@ public interface ScriptGenerator {
 
   // #endregion Time Functions ------------------------------------------------
 
+  // #region Date-time Functions ----------------------------------------------
+
+  /**
+   * Returns the target language script that joins a date and a time into a date-time. The
+   * date-time has the timezone of the time: the timezone of the date is always ignored, also when
+   * the two differ. When the date or the time is missing, there is no date-time.
+   *
+   * @param date The date.
+   * @param time The time of that date.
+   * @return A date-time expression representing the moment.
+   */
+  public DateTimeExpression composeDateTime(DateExpression date, TimeExpression time);
+
+  /**
+   * Returns the current moment as a date-time expression in the target language.
+   *
+   * @return A date-time expression representing the current date and time.
+   */
+  public DateTimeExpression getCurrentDateTime();
+
+  // #endregion Date-time Functions -------------------------------------------
+
   // #region Duration Functions -----------------------------------------------
 
   /**
@@ -974,6 +1001,16 @@ public interface ScriptGenerator {
   public DurationExpression composeToYearMonthDurationConversion(StringExpression text);
 
   public DurationExpression composeSubtraction(DateExpression startDate, DateExpression endDate);
+
+  /**
+   * Returns the target language script that gives the time between two date-times, as a
+   * day-time duration.
+   *
+   * @param start The earlier date-time.
+   * @param end The later date-time.
+   * @return A duration expression, negative when the start is after the end.
+   */
+  public DurationExpression composeSubtraction(DateTimeExpression start, DateTimeExpression end);
 
   public StringExpression composeNumberFormatting(NumericExpression number,
       StringExpression format);
@@ -1028,6 +1065,33 @@ public interface ScriptGenerator {
    * @return A string expression representing the formatted time.
    */
   public StringExpression composeFormatTimeLong(TimeExpression time);
+
+  /**
+   * Formats a date-time as the short format of its date followed by the short format of its time
+   * (e.g. 15/02/2026 14:30 +01:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeShort(DateTimeExpression dateTime);
+
+  /**
+   * Formats a date-time as the medium format of its date followed by the medium format of its time
+   * (e.g. 15 Feb 2026 14:30:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeMedium(DateTimeExpression dateTime);
+
+  /**
+   * Formats a date-time as the long format of its date followed by the long format of its time
+   * (e.g. 15 February 2026 14:30:00 +01:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeLong(DateTimeExpression dateTime);
 
   public DurationExpression composeMultiplication(final NumericExpression number,
       final DurationExpression duration);

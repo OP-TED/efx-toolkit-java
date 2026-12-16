@@ -44,7 +44,7 @@ import eu.europa.ted.efx.EfxAutocomplete;
  * and properties have no {@code parameters}.</p>
  *
  * <p>Order: the functions in the order of the signature catalogue, {@code BuiltIns.getAll()}, enum
- * by enum (LogicalOperators, StringFunctions, NumericFunctions, DateTimeFunctions,
+ * by enum (LogicalOperators, StringFunctions, NumericFunctions, TemporalFunctions,
  * ConversionFunctions, SequenceFunctions, TemplateFunctions), each built-in's overloads in their
  * order, and an overload over T once per value type in the order T knows them (text, indicator,
  * number, date, time, duration); a form folded into a longer one, whose extra parameters it makes

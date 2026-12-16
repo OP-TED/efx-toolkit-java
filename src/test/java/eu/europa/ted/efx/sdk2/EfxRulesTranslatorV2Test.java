@@ -775,6 +775,39 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
     assertAllOutputs(testName, outputFiles);
   }
 
+  /**
+   * A date-time variable holds the current moment, and a rule compares the time since a date and
+   * time field with durations: the moment must be within the last day.
+   */
+  @Test
+  void testVariable_DateTime_GlobalLevel() throws IOException {
+    String testName = "testVariable_DateTime_GlobalLevel";
+    Map<String, String> outputFiles = translator.translateRules(readInput(testName));
+
+    assertEquals(7, outputFiles.size(), "Should generate exactly 7 files");
+    assertAllOutputs(testName, outputFiles);
+  }
+
+  /** A variable can hold a list of date-times, one for each occurrence of a field. */
+  @Test
+  void testVariable_DateTimeSequence_GlobalLevel() throws IOException {
+    String rules = "LET date-time* : $deadlines = BT-13-Time:dateTime;\n"
+        + "---- STAGE 1a ----\n"
+        + "WITH ND-Root\n"
+        + "ASSERT every date-time:$d in $deadlines satisfies $d > current-date-time()\n"
+        + "AS ERROR R-VAR-DT2\n"
+        + "FOR BT-13-Time IN *;\n";
+    Map<String, String> outputFiles = translator.translateRules(rules);
+    String complete = outputFiles.get("static/complete-validation.sch");
+    assertTrue(complete.contains("<let name=\"deadlines\" value=\"for $__occurrence in "
+        + "/*/SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone("
+        + "$__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text()))\"/>"),
+        complete);
+    assertTrue(outputFiles.values().stream().anyMatch(file -> file.contains(
+        "test=\"every $d in $deadlines satisfies $d &gt; current-dateTime()\"")),
+        "the rule compares each date-time of the variable");
+  }
+
   //#endregion Variable tests (output verification)
 
   //#region Sequence variable tests
@@ -1529,6 +1562,23 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
     Map<String, String> outputFiles = translator.translateRules(readInput(testName));
 
     assertAllOutputs(testName, outputFiles);
+  }
+
+  /** The dynamic rules API takes no date-time, so a dynamic function cannot declare one. */
+  @Test
+  void testApiCall_DateTimeParameter_IsRejected() {
+    String rules = "ENDPOINT 'default' AT 'https://api.ted.europa.eu/v1';\n"
+        + "LET dynamic : ?after(date-time : $moment) CALL API;\n"
+        + "---- STAGE 1a ----\n"
+        + "WITH ND-Root\n"
+        + "ASSERT ?after(BT-00-StartTime:dateTime)\n"
+        + "AS ERROR R-API-DT1\n"
+        + "FOR BT-00-StartTime IN *;\n";
+    InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translator.translateRules(rules));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_API_PARAMETER, exception.getErrorCode());
+    assertEquals("line 2:21 Parameter '$moment' cannot be a date-time: the API that a dynamic "
+        + "function calls takes no date-time values.", exception.getMessage());
   }
 
   @Test

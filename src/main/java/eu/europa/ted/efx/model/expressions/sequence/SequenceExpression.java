@@ -28,7 +28,7 @@ import eu.europa.ted.efx.model.types.FieldTypes;
  *
  * Concrete implementations are typed by primitive: {@link BooleanSequenceExpression},
  * {@link StringSequenceExpression}, {@link NumericSequenceExpression}, {@link DateSequenceExpression},
- * {@link TimeSequenceExpression}, {@link DurationSequenceExpression}.
+ * {@link TimeSequenceExpression}, {@link DateTimeSequenceExpression}, {@link DurationSequenceExpression}.
  *
  * @see eu.europa.ted.efx.model.expressions.scalar.ScalarExpression for single-value expressions
  */
@@ -69,6 +69,7 @@ public interface SequenceExpression extends TypedExpression {
           entry(EfxDataType.Number.class, NumericSequenceExpression.class), //
           entry(EfxDataType.Date.class, DateSequenceExpression.class), //
           entry(EfxDataType.Time.class, TimeSequenceExpression.class), //
+          entry(EfxDataType.DateTime.class, DateTimeSequenceExpression.class), //
           entry(EfxDataType.Duration.class, DurationSequenceExpression.class) //
       );
 

@@ -567,6 +567,23 @@ class EfxInvalidOperationV2Test extends EfxTestsBase {
         typeError("'a':rawValue", CANNOT_CONVERT,
             "Operator ':rawValue' cannot take 'text'"),
 
+        // A date-time is read from a field, and is only subtracted and compared
+        typeError("ND-SubNode:dateTime", CANNOT_CONVERT,
+            "Operator ':dateTime' cannot take 'node'"),
+        typeError("current-date():dateTime", CANNOT_CONVERT,
+            "Operator ':dateTime' cannot take 'date'"),
+        typeError("current-date-time() + P1D", INCOMPATIBLE_OPERANDS,
+            "Operator '+' cannot take 'date-time' and 'duration'"),
+        typeError("current-date-time() - current-date()", INCOMPATIBLE_OPERANDS,
+            "Operator '-' cannot take 'date-time' and 'date'"),
+        typeError("current-date() < current-date-time()", INCOMPATIBLE_OPERANDS,
+            "Operator '<' cannot take 'date' and 'date-time'"),
+        typeError("BT-00-StartTime:dateTime == BT-00-StartTime", INCOMPATIBLE_OPERANDS,
+            "Operator '==' cannot take 'date-time' and 'time'"),
+        typeError("text(current-date-time())", CANNOT_CONVERT,
+            "Function 'text' cannot take 'date-time'"),
+        syntaxError("current-date-time(1)"),
+
         // Each argument of a built-in function has the type its parameter declares
         typeError("string-length(1)", CANNOT_CONVERT,
             "Function 'string-length' cannot take 'number'"),

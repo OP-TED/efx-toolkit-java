@@ -9,6 +9,8 @@ import eu.europa.ted.efx.model.types.EfxDataType.BooleanScalar;
 import eu.europa.ted.efx.model.types.EfxDataType.BooleanSequence;
 import eu.europa.ted.efx.model.types.EfxDataType.DateScalar;
 import eu.europa.ted.efx.model.types.EfxDataType.DateSequence;
+import eu.europa.ted.efx.model.types.EfxDataType.DateTimeScalar;
+import eu.europa.ted.efx.model.types.EfxDataType.DateTimeSequence;
 import eu.europa.ted.efx.model.types.EfxDataType.DurationScalar;
 import eu.europa.ted.efx.model.types.EfxDataType.DurationSequence;
 import eu.europa.ted.efx.model.types.EfxDataType.NumberScalar;
@@ -31,12 +33,14 @@ public enum EfxDataType {
   INDICATOR(BooleanScalar.class),
   DATE(DateScalar.class),
   TIME(TimeScalar.class),
+  DATE_TIME(DateTimeScalar.class),
   DURATION(DurationScalar.class),
   TEXT_SEQUENCE(StringSequence.class),
   NUMBER_SEQUENCE(NumberSequence.class),
   INDICATOR_SEQUENCE(BooleanSequence.class),
   DATE_SEQUENCE(DateSequence.class),
   TIME_SEQUENCE(TimeSequence.class),
+  DATE_TIME_SEQUENCE(DateTimeSequence.class),
   DURATION_SEQUENCE(DurationSequence.class);
 
   private final Class<? extends eu.europa.ted.efx.model.types.EfxDataType> type;

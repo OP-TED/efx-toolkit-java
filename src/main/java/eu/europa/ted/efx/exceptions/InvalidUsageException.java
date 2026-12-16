@@ -21,6 +21,7 @@ import eu.europa.ted.efx.model.identifiers.DynamicFunction;
 import eu.europa.ted.efx.model.templates.FormatOptions.FormatStyle;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeTokenLookup;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 /**
  * Exception thrown when an EFX construct is used incorrectly, such as referencing
@@ -53,7 +54,11 @@ public class InvalidUsageException extends EfxCompilationException {
         RECURSIVE_TEMPLATE_INVOCATION,
         LINES_NESTED_IN_INVOCATION,
         LINES_NESTED_IN_HEADER_PART,
-        BETWEEN_BOUNDS_NOT_IN_ORDER
+        BETWEEN_BOUNDS_NOT_IN_ORDER,
+        DATE_TIME_NEEDS_DATE_OR_TIME_FIELD,
+        DATE_OR_TIME_FIELD_NOT_PAIRED,
+        DATE_TIME_EXPRESSION_PARAMETER,
+        DATE_TIME_API_PARAMETER
     }
 
     private static final String SHORTHAND_REQUIRES_CODE_OR_INDICATOR = "'#{%1$s}' needs a field of type 'code' or 'indicator', but '%1$s' is of type '%2$s'.";
@@ -67,7 +72,7 @@ public class InvalidUsageException extends EfxCompilationException {
     private static final String DYNAMIC_FUNCTION_OUTSIDE_RULE = "%s can only be called inline within a rule expression (ASSERT/REPORT). Use 'LET dynamic : $var = ?%s(...)' to declare a dynamic variable at this scope.";
     private static final String INVALID_ENDPOINT_NAME = "Endpoint name '%s' is not valid. Endpoint names must start with a letter and contain only letters, digits, hyphens, and underscores.";
     private static final String DECIMALS_NOT_APPLICABLE = "Format option '%d' cannot format a value of type '%s': it is for a number or a duration.";
-    private static final String STYLE_NOT_APPLICABLE = "Format option '%s' cannot format a value of type '%s': it is for a date or a time.";
+    private static final String STYLE_NOT_APPLICABLE = "Format option '%s' cannot format a value of type '%s': it is for a date, a time or a date-time.";
     private static final String UNIT_FOR_LIST = "A unit can only be displayed with a single value. Add no-unit to display the values without their unit.";
     private static final String NO_UNIT_NOT_APPLICABLE = "Format option 'no-unit' cannot format a value of type '%s': it is for an amount, a measure or a duration.";
     private static final String OUTLINE_NUMBER_TOO_LARGE = "Outline number '%s' is too large: the largest is %d.";
@@ -79,6 +84,10 @@ public class InvalidUsageException extends EfxCompilationException {
     private static final String LINES_NESTED_IN_INVOCATION = "A line that invokes a template cannot have nested lines.";
     private static final String LINES_NESTED_IN_HEADER_PART = "A line that displays a part of the header, such as #TITLE, cannot have nested lines.";
     private static final String RECURSIVE_TEMPLATE_INVOCATION = "Template '%s' invokes itself, directly or through other templates. A template cannot be invoked recursively.";
+    private static final String DATE_TIME_NEEDS_DATE_OR_TIME_FIELD = "':dateTime' needs a date field or a time field, but '%s' is of type '%s'.";
+    private static final String DATE_OR_TIME_FIELD_NOT_PAIRED = "Field '%s' has no %s field paired with it, so ':dateTime' has nothing to join it with.";
+    private static final String DATE_TIME_EXPRESSION_PARAMETER = "%s cannot be a date-time: EFX has no date-time literal, so no value can be passed for it.";
+    private static final String DATE_TIME_API_PARAMETER = "%s cannot be a date-time: the API that a dynamic function calls takes no date-time values.";
     private static final String BETWEEN_BOUNDS_NOT_IN_ORDER = "The lower bound %s of BETWEEN is greater than its upper bound %s, so this semantic assertion can never be satisfied. Write the lower bound first.";
 
     private final ErrorCode errorCode;
@@ -321,5 +330,60 @@ public class InvalidUsageException extends EfxCompilationException {
      */
     public static InvalidUsageException betweenBoundsNotInOrder(Token between, String lower, String upper) {
         return new InvalidUsageException(ErrorCode.BETWEEN_BOUNDS_NOT_IN_ORDER, between, BETWEEN_BOUNDS_NOT_IN_ORDER, lower, upper);
+    }
+
+    /**
+     * {@code :dateTime} after a field that is neither a date field nor a time field.
+     *
+     * @param ctx the field followed by the property, where the error is placed
+     * @param fieldId the field
+     * @param fieldType the type of the field
+     * @return the exception
+     */
+    public static InvalidUsageException dateTimeNeedsDateOrTimeField(ParserRuleContext ctx, String fieldId,
+            String fieldType) {
+        return new InvalidUsageException(ErrorCode.DATE_TIME_NEEDS_DATE_OR_TIME_FIELD, ctx,
+                DATE_TIME_NEEDS_DATE_OR_TIME_FIELD, fieldId, fieldType);
+    }
+
+    /**
+     * {@code :dateTime} after a date field that the SDK pairs with no time field, or after a time
+     * field that it pairs with no date field.
+     *
+     * @param ctx the field followed by the property, where the error is placed
+     * @param fieldId the field
+     * @param missing the type of the field that is missing: date or time
+     * @return the exception
+     */
+    public static InvalidUsageException dateOrTimeFieldNotPaired(ParserRuleContext ctx, String fieldId,
+            FieldTypes missing) {
+        return new InvalidUsageException(ErrorCode.DATE_OR_TIME_FIELD_NOT_PAIRED, ctx,
+                DATE_OR_TIME_FIELD_NOT_PAIRED, fieldId, missing.getName());
+    }
+
+    /**
+     * A parameter of a single expression declared as a date-time: its value is passed as a literal,
+     * and EFX has no date-time literal.
+     *
+     * @param ctx the declaration of the parameter, where the error is placed
+     * @param parameter the parameter as an error names it, such as "Parameter '$p'"
+     * @return the exception
+     */
+    public static InvalidUsageException dateTimeExpressionParameter(ParserRuleContext ctx, String parameter) {
+        return new InvalidUsageException(ErrorCode.DATE_TIME_EXPRESSION_PARAMETER, ctx,
+                DATE_TIME_EXPRESSION_PARAMETER, parameter);
+    }
+
+    /**
+     * A parameter of a dynamic function declared as a date-time: the API it calls receives text,
+     * numbers, indicators, dates, times and durations only.
+     *
+     * @param ctx the declaration of the parameter, where the error is placed
+     * @param parameter the parameter as an error names it, such as "Parameter '$p'"
+     * @return the exception
+     */
+    public static InvalidUsageException dateTimeApiParameter(ParserRuleContext ctx, String parameter) {
+        return new InvalidUsageException(ErrorCode.DATE_TIME_API_PARAMETER, ctx,
+                DATE_TIME_API_PARAMETER, parameter);
     }
 }

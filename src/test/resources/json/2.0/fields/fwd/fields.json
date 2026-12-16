@@ -85,6 +85,7 @@
     {
       "id": "BT-00-StartDate",
       "type": "date",
+      "timeFieldId": "BT-00-StartTime",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/StartDateField",
       "xpathRelative": "PathNode/StartDateField",
@@ -101,9 +102,18 @@
     {
       "id": "BT-00-StartTime",
       "type": "time",
+      "dateFieldId": "BT-00-StartDate",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/StartTimeField",
       "xpathRelative": "PathNode/StartTimeField",
+      "repeatable": false
+    },
+    {
+      "id": "BT-00-DateTime",
+      "type": "date-time",
+      "parentNodeId": "ND-Root",
+      "xpathAbsolute": "/*/PathNode/DateTimeField",
+      "xpathRelative": "PathNode/DateTimeField",
       "repeatable": false
     },
     {
@@ -214,6 +224,7 @@
     {
       "id": "BT-00-Zoned-Date",
       "type": "zoned-date",
+      "timeFieldId": "BT-00-Zoned-Time",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/ZonedDateField",
       "xpathRelative": "PathNode/ZonedDateField",
@@ -222,6 +233,7 @@
     {
       "id": "BT-00-Zoned-Time",
       "type": "zoned-time",
+      "dateFieldId": "BT-00-Zoned-Date",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/ZonedTimeField",
       "xpathRelative": "PathNode/ZonedTimeField",
@@ -329,6 +341,7 @@
     {
       "id": "BT-00-Repeatable-Date",
       "type": "date",
+      "timeFieldId": "BT-00-Repeatable-Time",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableDateField",
       "xpathRelative": "PathNode/RepeatableDateField",
@@ -337,6 +350,7 @@
     {
       "id": "BT-00-Repeatable-Time",
       "type": "time",
+      "dateFieldId": "BT-00-Repeatable-Date",
       "parentNodeId": "ND-Root",
       "xpathAbsolute": "/*/PathNode/RepeatableTimeField",
       "xpathRelative": "PathNode/RepeatableTimeField",
@@ -391,6 +405,7 @@
     {
       "id": "BT-00-Date-In-Repeatable-Node",
       "type": "date",
+      "timeFieldId": "BT-00-Text-In-Repeatable-Node",
       "parentNodeId": "ND-RepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/DateField",
       "xpathRelative": "DateField",
@@ -554,6 +569,7 @@
     {
       "id": "BT-13-Date",
       "type": "date",
+      "timeFieldId": "BT-13-Time",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Date",
       "xpathRelative": "Date",
@@ -562,6 +578,7 @@
     {
       "id": "BT-13-Time",
       "type": "time",
+      "dateFieldId": "BT-13-Date",
       "parentNodeId": "ND-RepeatableInSubNode",
       "xpathAbsolute": "/*/SubNode/RepeatableInSubNode/Time",
       "xpathRelative": "Time",
@@ -658,6 +675,7 @@
     {
       "id": "BT-21-Date",
       "type": "date",
+      "timeFieldId": "BT-Missing",
       "parentNodeId": "ND-NonRepeatableSubNode",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode/Date",
       "xpathRelative": "Date",
@@ -714,6 +732,7 @@
     {
       "id": "BT-22-Date",
       "type": "date",
+      "timeFieldId": "BT-22-Time",
       "parentNodeId": "ND-NonRepeatableSubNode2",
       "xpathAbsolute": "/*/RepeatableNode/NonRepeatableSubNode2/Date",
       "xpathRelative": "Date",
@@ -770,6 +789,7 @@
     {
       "id": "BT-23-Date",
       "type": "date",
+      "timeFieldId": "BT-23-Time",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Date",
       "xpathRelative": "Date",
@@ -778,6 +798,7 @@
     {
       "id": "BT-23-Time",
       "type": "time",
+      "dateFieldId": "BT-23-Date",
       "parentNodeId": "ND-RepeatableInRepeatableNode",
       "xpathAbsolute": "/*/RepeatableNode/RepeatableInRepeatableNode/Time",
       "xpathRelative": "Time",

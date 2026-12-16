@@ -1,0 +1,8 @@
+// Test: :dateTime reads the time field written and the date field paired with it
+
+---- STAGE test ----
+
+WITH ND-Root
+    ASSERT BT-00-StartTime:dateTime < current-date-time()
+    AS ERROR R-T09-001
+    FOR BT-00-StartTime IN *;

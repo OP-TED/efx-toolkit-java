@@ -33,6 +33,7 @@ import eu.europa.ted.efx.exceptions.EfxCompilationException;
 import eu.europa.ted.efx.exceptions.InvalidArgumentException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.ThrowingErrorListener;
 import eu.europa.ted.efx.exceptions.TypeMismatchException;
@@ -3585,6 +3586,264 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   // #endregion: Time functions
+
+  // #region: Date-time -------------------------------------------------------
+
+  @Test
+  void testCurrentDateTimeFunction() {
+    testExpressionTranslationWithContext("current-dateTime()", "ND-Root", "current-date-time()");
+  }
+
+  /** The time field joined with the date field the SDK pairs it with, read from the same element. */
+  @Test
+  void testDateTimeOfATimeField() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text()))",
+        "ND-Root", "BT-00-StartTime:dateTime");
+  }
+
+  /** The date field joined with the time field the SDK pairs it with, read from the same element. */
+  @Test
+  void testDateTimeOfADateField() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartDateField/xs:date(text()), ()), PathNode/StartDateField/../StartTimeField/xs:time(text()))",
+        "ND-Root", "BT-00-StartDate:dateTime");
+  }
+
+  @Test
+  void testDateTimeOfZonedFields() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/ZonedTimeField/../ZonedDateField/xs:date(text()), ()), PathNode/ZonedTimeField/xs:time(text()))",
+        "ND-Root", "BT-00-Zoned-Time:dateTime");
+  }
+
+  /** In the context of the field itself, the date-time is read from that field. */
+  @Test
+  void testDateTimeOfTheContextField() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(./../StartDateField/xs:date(text()), ()), ./xs:time(text()))",
+        "BT-00-StartTime", "BT-00-StartTime:dateTime");
+  }
+
+  /** A field that repeats from the context gives a date-time for each of its occurrences. */
+  @Test
+  void testDateTimeOfARepeatableField_IsASequence() {
+    testExpressionTranslationWithContext(
+        "count(for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text())))",
+        "ND-Root", "count(BT-13-Time:dateTime)");
+  }
+
+  @Test
+  void testDateTimeOfAFieldWithAPredicate() {
+    testExpressionTranslationWithContext(
+        "count(for $__occurrence in SubNode/RepeatableInSubNode/Time[../Date/xs:date(text()) > xs:date('2020-01-01Z')] return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text())))",
+        "ND-Root", "count(BT-13-Time[BT-13-Date > 2020-01-01Z]:dateTime)");
+  }
+
+  /** An index before the property: the paired field is read from the occurrence it selects. */
+  @Test
+  void testDateTimeOfAnIndexedOccurrence() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone((SubNode/RepeatableInSubNode/Time)[1]/../Date/xs:date(text()), ()), (SubNode/RepeatableInSubNode/Time)[1]/xs:time(text()))",
+        "ND-Root", "BT-13-Time[at 1]:dateTime");
+  }
+
+  @Test
+  void testDateTimeSubtraction_GivesADuration() {
+    testExpressionTranslationWithContext(
+        "boolean(for $__T in (current-dateTime()) return ($__T + xs:dayTimeDuration(current-dateTime() - dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text()))) < $__T + xs:dayTimeDuration('P1D')))",
+        "ND-Root", "current-date-time() - BT-00-StartTime:dateTime < P1D");
+  }
+
+  @Test
+  void testDateTimeComparison() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) <= current-dateTime()",
+        "ND-Root", "BT-00-StartTime:dateTime <= current-date-time()");
+  }
+
+  @Test
+  void testDateTimeIterator() {
+    testExpressionTranslationWithContext(
+        "every $d in for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text())) satisfies $d < current-dateTime()",
+        "ND-Root", "every date-time:$d in BT-13-Time:dateTime satisfies $d < current-date-time()");
+  }
+
+  @Test
+  void testDateTimeIsUniqueIn() {
+    testExpressionTranslationWithContext(
+        "count(for $__n in current-dateTime(), $__x in (for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text())))[. = $__n] return $__x) = 1",
+        "ND-Root", "current-date-time() is unique in BT-13-Time:dateTime");
+  }
+
+  @Test
+  void testDateTimeSequenceFunction() {
+    testExpressionTranslationWithContext(
+        "count(distinct-values(for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text()))))",
+        "ND-Root", "count(distinct-values(BT-13-Time:dateTime))");
+  }
+
+  @Test
+  void testDateTimeOfAFieldOfAnotherType_IsRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-Text:dateTime"));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_NEEDS_DATE_OR_TIME_FIELD,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage()
+        .contains("':dateTime' needs a date field or a time field, but 'BT-00-Text' is of type 'text'."),
+        exception.getMessage());
+  }
+
+  @Test
+  void testDateTimeOfADateFieldWithoutTime_IsRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-EndDate:dateTime"));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_OR_TIME_FIELD_NOT_PAIRED,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(
+        "Field 'BT-00-EndDate' has no time field paired with it, so ':dateTime' has nothing to join it with."),
+        exception.getMessage());
+  }
+
+  @Test
+  void testDateTimeOfATimeFieldWithoutDate_IsRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-EndTime:dateTime"));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_OR_TIME_FIELD_NOT_PAIRED,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(
+        "Field 'BT-00-EndTime' has no date field paired with it, so ':dateTime' has nothing to join it with."),
+        exception.getMessage());
+  }
+
+  /** In the context of the paired field, the field is read from it. */
+  @Test
+  void testDateTimeInTheContextOfThePairedField() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(../StartTimeField/../StartDateField/xs:date(text()), ()), ../StartTimeField/xs:time(text()))",
+        "BT-00-StartDate", "BT-00-StartTime:dateTime");
+  }
+
+  @Test
+  void testDateTimeAfterAContextOverride() {
+    testExpressionTranslationWithContext(
+        "every $c in SubNode/RepeatableInSubNode satisfies dateTime(adjust-date-to-timezone($c/Time/../Date/xs:date(text()), ()), $c/Time/xs:time(text())) < current-dateTime()",
+        "ND-Root",
+        "every context:$c in ND-RepeatableInSubNode satisfies $c::BT-13-Time:dateTime < current-date-time()");
+  }
+
+  @Test
+  void testDateTimeInAConditionalAndAList() {
+    testExpressionTranslationWithContext(
+        "count(((if (PathNode/IndicatorField/(normalize-space(text()) = ('true', '1'))) then current-dateTime() else dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text()))),current-dateTime()))",
+        "ND-Root",
+        "count([if BT-00-Indicator then current-date-time() else BT-00-StartTime:dateTime, current-date-time()])");
+  }
+
+  @Test
+  void testDateTimeSort() {
+    testExpressionTranslationWithContext(
+        "count(sort(for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text()))))",
+        "ND-Root", "count(sort(BT-13-Time:dateTime))");
+  }
+
+  @Test
+  void testDateTimeParameterOfAnExpression_IsRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translateExpression("WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()",
+            "2026-01-01Z"));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(
+        "Parameter '$p' cannot be a date-time: EFX has no date-time literal, so no value can be passed for it."),
+        exception.getMessage());
+  }
+
+  /**
+   * No field can have the type date-time: a notice records a date and a time in two fields. A field of
+   * that type is an error in the SDK data, reported when the field is referred to.
+   */
+  @Test
+  void testFieldOfTypeDateTime_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-DateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.DATE_TIME_FIELD, exception.getErrorCode());
+    assertEquals("Field 'BT-00-DateTime' has the type 'date-time', which no field can have: a notice records a "
+        + "date and a time in two fields, which ':dateTime' joins. This indicates an error in the SDK data.",
+        exception.getMessage());
+  }
+
+  /** A field of type date-time is an error also when it is referred to from the root of the notice. */
+  @Test
+  void testFieldOfTypeDateTime_FromTheRoot_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("ND-Root", "/BT-00-DateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.DATE_TIME_FIELD, exception.getErrorCode());
+  }
+
+  /** A field of type date-time is an error also when it is referred to from the context of another field. */
+  @Test
+  void testFieldOfTypeDateTime_FromAField_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("BT-00-Text", "BT-00-DateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.DATE_TIME_FIELD, exception.getErrorCode());
+  }
+
+  /** The SDK pairs a date field with a time field that can occur several times beside it. */
+  @Test
+  void testDateTimeOfAFieldPairedWithARepeatableField_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-Repeatable-Date:dateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.INVALID_DATE_TIME_PAIR,
+        exception.getErrorCode());
+    assertEquals("Field 'BT-00-Repeatable-Date' is paired with field 'BT-00-Repeatable-Time' to give a date-time, "
+        + "but 'BT-00-Repeatable-Time' can occur several times for one occurrence of 'BT-00-Repeatable-Date'. "
+        + "This indicates an inconsistent pair of date and time fields in the SDK data.",
+        exception.getMessage());
+  }
+
+  /** The SDK pairs a date field with a field that it does not have. */
+  @Test
+  void testDateTimeOfAFieldPairedWithAMissingField_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("ND-Root", "every context:$n in ND-RepeatableNode satisfies count($n::BT-21-Date:dateTime) > 0"));
+    assertEquals(SdkInconsistencyException.ErrorCode.INVALID_DATE_TIME_PAIR,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains("but 'BT-Missing' does not exist."),
+        exception.getMessage());
+  }
+
+  /** The SDK pairs a date field with a time field that is not paired with it in return. */
+  @Test
+  void testDateTimeOfAFieldPairedOneWay_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("BT-22-Date", "BT-22-Date:dateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.INVALID_DATE_TIME_PAIR,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(
+        "but 'BT-22-Time' is not paired with 'BT-22-Date' in return."), exception.getMessage());
+  }
+
+  @Test
+  void testDateTimeSequenceParameterOfAnExpression_IsRejected() {
+    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
+        () -> translateExpression("WITH ND-Root, date-time*:$p COMPUTE count($p)", "[2026-01-01Z]"));
+    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
+        exception.getErrorCode());
+  }
+
+  /** The SDK pairs a date field with a field that is not a time field. */
+  @Test
+  void testDateTimeOfAFieldPairedWithAFieldOfAnotherType_IsAnSdkInconsistency() {
+    final SdkInconsistencyException exception = assertThrows(SdkInconsistencyException.class,
+        () -> translateExpressionWithContext("ND-Root", "BT-00-Date-In-Repeatable-Node:dateTime"));
+    assertEquals(SdkInconsistencyException.ErrorCode.INVALID_DATE_TIME_PAIR,
+        exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(
+        "but 'BT-00-Text-In-Repeatable-Node' is not a time field."), exception.getMessage());
+  }
+
+  // #endregion: Date-time
 
   // #region Duration functions
 

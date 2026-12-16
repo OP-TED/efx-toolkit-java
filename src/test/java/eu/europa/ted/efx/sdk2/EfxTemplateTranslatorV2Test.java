@@ -1375,6 +1375,87 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "DISPLAY days\\: ${days(?week())};")));
   }
 
+  /** A function can give a date-time, which the template compares with another. */
+  @Test
+  void testDisplayTemplate_WithDateTimeFunction() {
+    assertEquals(
+        lines(
+            "GLOBALS:",
+            "dateTime:now() -> { current-dateTime() }",
+            "TEMPLATES:",
+            "let body01() -> { text('late: ')eval(dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) < udf:now()) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate(lines(
+            "LET date-time:?now() = current-date-time();",
+            "DISPLAY late\\: ${BT-00-StartTime:dateTime < ?now()};")));
+  }
+
+  /** A template parameter can be a date-time, and an invocation passes it. */
+  @Test
+  void testTemplateParameter_DateTime() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let late(dateTime:p) -> { text('late: ')eval(dateTime(adjust-date-to-timezone(/*/PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), /*/PathNode/StartTimeField/xs:time(text())) < $p) }",
+            "let body01() -> { call(late(dateTime:p=current-dateTime())) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate(lines(
+            "--- TEMPLATE late ---",
+            "LET date-time:$p;",
+            "DISPLAY late\\: ${BT-00-StartTime:dateTime < $p};",
+            "--- MAIN ---",
+            "INVOKE late(current-date-time());")));
+  }
+
+  /** A date-time is displayed as its date followed by its time, by default in the short style. */
+  @Test
+  void testExpressionBlock_DateTime_DisplaysItsDateAndTime() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(format-dateTime(current-dateTime(), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${current-date-time()};"));
+  }
+
+  @Test
+  void testExpressionBlock_DateTimeInTheLongStyle() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(format-dateTime(current-dateTime(), '[D01] [MNn] [Y0001] [H01]:[m01]:[s01] [Z]', 'en', (), ())) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${current-date-time()|long};"));
+  }
+
+  /** A list of date-times displays each, as dates and times do. */
+  @Test
+  void testExpressionBlock_DateTimesOfAField_DisplaysEach() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(for $__item in for $__occurrence in SubNode/RepeatableInSubNode/Time return dateTime(adjust-date-to-timezone($__occurrence/../Date/xs:date(text()), ()), $__occurrence/xs:time(text())) return format-dateTime($__item, '[D01] [MNn,3-3] [Y0001] [H01]:[m01]:[s01]', 'en', (), ())) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${BT-13-Time:dateTime|medium};"));
+  }
+
+  /** format-short of a date-time reads the same as format-short of its date and its time. */
+  @Test
+  void testFormatShortFunction_DateTime() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(format-dateTime(current-dateTime(), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${format-short(current-date-time())};"));
+  }
+
   // A function's parameters are declared in its own scope, which closes after its body.
 
   @Test
@@ -4122,6 +4203,24 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testFormattedExpressionBlock_DateTimeShort() {
+    assertEquals(translateTemplate("WITH ND-Root DISPLAY ${format-short(BT-00-StartTime:dateTime)};"),
+        translateTemplate("WITH ND-Root DISPLAY ${BT-00-StartTime:dateTime|short};"));
+  }
+
+  @Test
+  void testFormattedExpressionBlock_DateTimeMedium() {
+    assertEquals(translateTemplate("WITH ND-Root DISPLAY ${format-medium(BT-00-StartTime:dateTime)};"),
+        translateTemplate("WITH ND-Root DISPLAY ${BT-00-StartTime:dateTime|medium};"));
+  }
+
+  @Test
+  void testFormattedExpressionBlock_DateTimeLong() {
+    assertEquals(translateTemplate("WITH ND-Root DISPLAY ${format-long(BT-00-StartTime:dateTime)};"),
+        translateTemplate("WITH ND-Root DISPLAY ${BT-00-StartTime:dateTime|long};"));
+  }
+
+  @Test
   void testFormattedExpressionBlock_WithSurroundingText() {
     assertEquals(translateTemplate("WITH ND-Root DISPLAY Date: ${format-medium(BT-00-StartDate)} end;"),
         translateTemplate("WITH ND-Root DISPLAY Date: ${BT-00-StartDate|medium} end;"));
@@ -4261,14 +4360,14 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_StyleOnDurationField_IsError() {
     assertInvalidUsage(InvalidUsageException.ErrorCode.STYLE_NOT_APPLICABLE,
-        "line 1:21 Format option 'short' cannot format a value of type 'duration': it is for a date or a time.",
+        "line 1:21 Format option 'short' cannot format a value of type 'duration': it is for a date, a time or a date-time.",
         "WITH ND-Root DISPLAY ${BT-00-Duration|short};");
   }
 
   @Test
   void testFormattedExpressionBlock_StyleOnRepeatableDurationField_IsErrorOfTheStyle() {
     assertInvalidUsage(InvalidUsageException.ErrorCode.STYLE_NOT_APPLICABLE,
-        "line 1:21 Format option 'short' cannot format a value of type 'duration*': it is for a date or a time.",
+        "line 1:21 Format option 'short' cannot format a value of type 'duration*': it is for a date, a time or a date-time.",
         "WITH ND-Root DISPLAY ${BT-00-Repeatable-Duration|short};");
   }
 
@@ -4433,7 +4532,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_DateStyleOnNumericExpression_IsError() {
     assertInvalidUsage(InvalidUsageException.ErrorCode.STYLE_NOT_APPLICABLE,
-        "line 1:21 Format option 'short' cannot format a value of type 'number': it is for a date or a time.",
+        "line 1:21 Format option 'short' cannot format a value of type 'number': it is for a date, a time or a date-time.",
         "WITH ND-Root DISPLAY ${BT-00-Number * 2|short};");
   }
 
@@ -4490,6 +4589,20 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertInvalidUsage(InvalidUsageException.ErrorCode.DECIMALS_NOT_APPLICABLE,
         "line 1:21 Format option '2' cannot format a value of type 'date': it is for a number or a duration.",
         "WITH ND-Root DISPLAY ${BT-00-StartDate|2};");
+  }
+
+  @Test
+  void testFormattedExpressionBlock_DecimalsOnDateTime_IsError() {
+    assertInvalidUsage(InvalidUsageException.ErrorCode.DECIMALS_NOT_APPLICABLE,
+        "line 1:21 Format option '2' cannot format a value of type 'date-time': it is for a number or a duration.",
+        "WITH ND-Root DISPLAY ${BT-00-StartTime:dateTime|2};");
+  }
+
+  @Test
+  void testFormattedExpressionBlock_NoUnitOnDateTime_IsError() {
+    assertInvalidUsage(InvalidUsageException.ErrorCode.NO_UNIT_NOT_APPLICABLE,
+        "line 1:21 Format option 'no-unit' cannot format a value of type 'date-time': it is for an amount, a measure or a duration.",
+        "WITH ND-Root DISPLAY ${BT-00-StartTime:dateTime|no-unit};");
   }
 
   @Test

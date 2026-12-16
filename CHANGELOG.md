@@ -2,9 +2,23 @@
 
 These changes are on the `develop` branch and will be part of the next pre-release.
 
+## Improvements
+
+- **Date-times in EFX-2**: a new data type, `date-time`, for a moment given by a date field and its time field, with single values and lists like every other type. `BT-05(b)-notice:dateTime` joins a date field or a time field with the field that the SDK pairs it with (`timeFieldId` and `dateFieldId` in `fields/fwd/fields.json`); where the field occurs several times, it gives one date-time for each occurrence, and an occurrence whose date or time is missing gives none. `current-date-time()` gives the current moment. A date-time minus a date-time gives a duration, two date-times can be compared, and the list functions take lists of date-times. `date-time` is a type keyword for variables, functions, template parameters and iterators; a parameter of a single expression or of an API function cannot be a date-time. The date-time has the timezone of its time: the timezone of the date is ignored. No field can have the type `date-time`: a field of that type is reported as an error in the SDK data.
+- **Displaying date-times**: a template displays a date-time as its date followed by its time, in the same style: `15/12/2026 23:34 +01:00` (short, the default), `15 Dec 2026 23:34:00` (medium) or `15 December 2026 23:34:00 +01:00` (long). `format-short`, `format-medium` and `format-long` also take a date-time.
+
 ## Corrections
 
 - **Durations of hours compare correctly in EFX-2**: two durations were compared by adding both to the current date, which drops hours, so 1 hour and 23 hours compared as equal. EFX-2 now adds them to the current date and time. This changes the XPath of every EFX-2 comparison of durations. EFX-1 is translated as before.
+
+## What you need to change
+
+- This version requires the next pre-release of the eForms Core Library, which reads the date and time field of each field.
+- For date-times, use an SDK 2 whose `fields/fwd/fields.json` pairs date and time fields.
+- If you wrote your own `SymbolResolver`, implement `getDateFieldIdOfTimeField` and `getTimeFieldIdOfDateField`. They return the field that the SDK pairs a time field or a date field with, or null for a field without one.
+- If you wrote your own `ScriptGenerator`, implement `composeDateTime`, `getCurrentDateTime`, `composeSubtraction(DateTimeExpression, DateTimeExpression)`, `composeUniqueValueCondition(DateTimeExpression, DateTimeSequenceExpression)`, `composeFormatDateTimeShort`, `composeFormatDateTimeMedium` and `composeFormatDateTimeLong`.
+- The enum of the built-in functions on dates, times and durations, `eu.europa.ted.efx.model.builtins.DateTimeFunctions`, is now `TemporalFunctions`: it also holds a function on date-times, so its old name read as if it held only those. If your code refers to it, use the new name.
+- If you wrote your own `MarkupGenerator`, map the new primitive type `EfxDataType.DateTime` in `getEfxDataTypeEquivalent`, for example to `xs:dateTime` for XSLT. A displayed date-time comes with the field type `FieldTypes.DATE_TIME`.
 
 # EFX Toolkit 2.0.0-alpha.12 Release Notes
 

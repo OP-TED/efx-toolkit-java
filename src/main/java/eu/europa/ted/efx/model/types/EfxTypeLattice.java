@@ -22,7 +22,7 @@ import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
  * Provides type conversion operations for the EFX type system.
  *
  * The EFX type system is a two-dimensional lattice with primitive types
- * (String, Boolean, Number, Date, Time, Duration, Node) and cardinalities
+ * (String, Boolean, Number, Date, Time, DateTime, Duration, Node) and cardinalities
  * (Scalar for single values, Sequence for multiple values).
  *
  * @see #toPrimitive(Class) Get the primitive type (e.g., String from StringScalar)
@@ -79,6 +79,9 @@ public final class EfxTypeLattice {
         new TypeVariants(EfxDataType.Time.class,
                          EfxDataType.TimeScalar.class,
                          EfxDataType.TimeSequence.class),
+        new TypeVariants(EfxDataType.DateTime.class,
+                         EfxDataType.DateTimeScalar.class,
+                         EfxDataType.DateTimeSequence.class),
         new TypeVariants(EfxDataType.Duration.class,
                          EfxDataType.DurationScalar.class,
                          EfxDataType.DurationSequence.class),

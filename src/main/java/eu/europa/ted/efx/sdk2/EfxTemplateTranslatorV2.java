@@ -75,6 +75,7 @@ import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.iteration.IteratorListExpression;
@@ -82,6 +83,7 @@ import eu.europa.ted.efx.model.expressions.scalar.NumericPath;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequencePath;
@@ -869,12 +871,14 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /**
    * Formats a value, or each value of a sequence, according to its type. Format options are a shorthand
    * for the formatting functions: ${BT-00-Number|2} displays the same as
-   * ${format-number(BT-00-Number, '#,##0.00')}, and ${BT-00-Date|medium} the same as
-   * ${format-medium(BT-00-Date)}. A number is formatted with options for numbers, and a date or a time
-   * with options for dates and times. Any other value is displayed as it is, unless the options give a
-   * number of decimals or a style, which it cannot be formatted with: the error names the option and the
-   * type of the value. Options that give a number of decimals are for numbers only, and options that give
-   * a style for dates and times only.
+   * ${format-number(BT-00-Number, '#,##0.00')}, except that a number exactly halfway is rounded up, and
+   * ${BT-00-Date|medium} the same as
+   * ${format-medium(BT-00-Date)}. A number is formatted with options for numbers, and a date, a time or a
+   * date-time with options for dates and times; a date-time reads as its date followed by its time. Any
+   * other value is displayed as it is, unless the options give a number of decimals or a style, which it
+   * cannot be formatted with: the error names the option and the type of the value. Options that give a
+   * number of decimals are for numbers only, and options that give a style for dates, times and
+   * date-times only.
    */
   private Expression composeFormattedExpression(TypedExpression value, FormatOptions options) {
     Optional<NumberFormatOptions> numberOptions = options.forNumbers();
@@ -893,6 +897,11 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       return this.composeFormattedScalar(TypedExpression.from(value, TimeExpression.class), dateTimeOptions.get());
     } else if (value.is(EfxDataType.TimeSequence.class) && dateTimeOptions.isPresent()) {
       return this.composeFormattedSequence(TypedExpression.from(value, TimeSequenceExpression.class),
+          dateTimeOptions.get());
+    } else if (value.is(EfxDataType.DateTimeScalar.class) && dateTimeOptions.isPresent()) {
+      return this.composeFormattedScalar(TypedExpression.from(value, DateTimeExpression.class), dateTimeOptions.get());
+    } else if (value.is(EfxDataType.DateTimeSequence.class) && dateTimeOptions.isPresent()) {
+      return this.composeFormattedSequence(TypedExpression.from(value, DateTimeSequenceExpression.class),
           dateTimeOptions.get());
     }
     if (!options.hasSpecifier()) {
@@ -981,6 +990,28 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       default:
         return this.translation.script().composeFormatTimeShort(time);
     }
+  }
+
+  private StringExpression composeFormattedScalar(DateTimeExpression dateTime, DateTimeFormatOptions options) {
+    switch (options.getStyle()) {
+      case MEDIUM:
+        return this.translation.script().composeFormatDateTimeMedium(dateTime);
+      case LONG:
+        return this.translation.script().composeFormatDateTimeLong(dateTime);
+      default:
+        return this.translation.script().composeFormatDateTimeShort(dateTime);
+    }
+  }
+
+  private StringSequenceExpression composeFormattedSequence(DateTimeSequenceExpression dateTimes, DateTimeFormatOptions options) {
+    IteratorListExpression iterators = this.translation.script().composeIteratorList(List.of(this.translation.script().composeIteratorExpression(
+        this.translation.script().composeVariableDeclaration(ITEM_VARIABLE, DateTimeExpression.class),
+        dateTimes)));
+    return this.translation.script().composeForExpression(iterators,
+        this.composeFormattedScalar(
+            this.translation.script().composeVariableReference(ITEM_VARIABLE, DateTimeExpression.class),
+            options),
+        StringSequenceExpression.class);
   }
 
   private StringSequenceExpression composeFormattedSequence(TimeSequenceExpression times, DateTimeFormatOptions options) {

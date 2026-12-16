@@ -63,6 +63,40 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
       + "<RepeatableNumberField>0</RepeatableNumberField>"
       + "</PathNode></Notice>";
 
+  /**
+   * A notice with date and time fields paired as date-times. {@code BT-00-StartTime:dateTime} is
+   * 14 December 2026 at 11:30+01:00, that is 10:30 UTC. The date and the time of
+   * {@code BT-00-Zoned-Time:dateTime} carry different timezones: its date-time is 15 December 2026
+   * at 10:00+02:00, that is 08:00 UTC, as the timezone of the time is kept. Of the three
+   * {@code ND-RepeatableInSubNode}, the second has a date but no time.
+   */
+  private static final String DATE_TIMES = "<Notice><PathNode>"
+      + "<StartDateField>2026-12-14+01:00</StartDateField>"
+      + "<StartTimeField>11:30:00+01:00</StartTimeField>"
+      + "<ZonedDateField>2026-12-15+01:00</ZonedDateField>"
+      + "<ZonedTimeField>10:00:00+02:00</ZonedTimeField>"
+      + "</PathNode><SubNode>"
+      + "<RepeatableInSubNode><Date>2026-12-14Z</Date><Time>10:00:00Z</Time></RepeatableInSubNode>"
+      + "<RepeatableInSubNode><Date>2026-12-15Z</Date></RepeatableInSubNode>"
+      + "<RepeatableInSubNode><Date>2026-12-16Z</Date><Time>08:00:00Z</Time></RepeatableInSubNode>"
+      + "</SubNode></Notice>";
+
+  /**
+   * A notice with two {@code BT-13} date-times, 14 December at 10:00 and 16 December at 08:00
+   * UTC, and, in a repeatable node, two {@code BT-23} date-times, 15 and 17 December at 12:00 UTC.
+   * Its {@code BT-00-StartDate} has a timezone and its {@code BT-00-StartTime} has none.
+   */
+  private static final String NESTED_DATE_TIMES = "<Notice><PathNode>"
+      + "<StartDateField>2026-03-01+02:00</StartDateField>"
+      + "<StartTimeField>10:00:00</StartTimeField>"
+      + "</PathNode><SubNode>"
+      + "<RepeatableInSubNode><Date>2026-12-14Z</Date><Time>10:00:00Z</Time></RepeatableInSubNode>"
+      + "<RepeatableInSubNode><Date>2026-12-16Z</Date><Time>08:00:00Z</Time></RepeatableInSubNode>"
+      + "</SubNode><RepeatableNode>"
+      + "<RepeatableInRepeatableNode><Date>2026-12-15Z</Date><Time>12:00:00Z</Time></RepeatableInRepeatableNode>"
+      + "<RepeatableInRepeatableNode><Date>2026-12-17Z</Date><Time>12:00:00Z</Time></RepeatableInRepeatableNode>"
+      + "</RepeatableNode></Notice>";
+
   @Override
   protected String getSdkVersion() {
     return "eforms-sdk-2.0";
@@ -86,6 +120,86 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
     final String withParameter = "WITH ND-Root, indicator:$p COMPUTE " + expression;
     assertEquals(expected, evaluate(translateExpression(withParameter, parameterValue), NOTICE),
         withParameter);
+  }
+
+  /**
+   * When the date and the time of a date-time carry different timezones, the timezone of the time
+   * is kept: 15 December at 10:00+02:00 is 21 hours 30 minutes after 14 December at 11:30+01:00.
+   * The date-time is the same whether it is read from the date field or from the time field.
+   */
+  @Test
+  void testDateTime_KeepsTheTimezoneOfTheTime() {
+    assertResult("PT21H30M", "BT-00-Zoned-Time:dateTime - BT-00-StartTime:dateTime", DATE_TIMES);
+    assertResult("PT21H30M", "BT-00-Zoned-Date:dateTime - BT-00-StartDate:dateTime", DATE_TIMES);
+    assertResult("true", "BT-00-Zoned-Date:dateTime == BT-00-Zoned-Time:dateTime", DATE_TIMES);
+  }
+
+  /** An occurrence whose date or time is missing gives no date-time. */
+  @Test
+  void testDateTime_OfEachOccurrenceThatHasADateAndATime() {
+    assertResult("2", "count(BT-13-Time:dateTime)", DATE_TIMES);
+    assertResult("2", "count(BT-13-Date:dateTime)", DATE_TIMES);
+    assertResult("P1DT22H", "BT-13-Date:dateTime[at 2] - BT-13-Date:dateTime[at 1]", DATE_TIMES);
+  }
+
+  /** The timezone of the date is always ignored: a time without timezone gives a date-time without one. */
+  @Test
+  void testDateTime_OfATimeWithoutTimezone_HasNoTimezone() {
+    assertResult("2026-03-01T10:00:00", "BT-00-StartTime:dateTime", NESTED_DATE_TIMES);
+  }
+
+  /** An index before the property selects the occurrence the date-time is read from. */
+  @Test
+  void testDateTime_OfAnIndexedOccurrence() {
+    assertResult("2026-12-16T08:00:00Z", "BT-13-Time[at 2]:dateTime", NESTED_DATE_TIMES);
+    assertResult("2026-12-14T10:00:00Z", "BT-13-Date[at 1]:dateTime", NESTED_DATE_TIMES);
+  }
+
+  /**
+   * A date-time of a field that may repeat, inside the predicate of another: only the second
+   * {@code BT-23} date-time is after both {@code BT-13} date-times.
+   */
+  @Test
+  void testDateTime_InThePredicateOfAnother() {
+    assertResult("2026-12-17T12:00:00Z",
+        "BT-23-Time[every date-time:$x in BT-13-Time:dateTime satisfies $x < BT-23-Time:dateTime]:dateTime",
+        NESTED_DATE_TIMES);
+  }
+
+  /** Two iterators, each over the date-times of a field that may repeat. */
+  @Test
+  void testDateTime_InTwoIterators() {
+    assertResult("P1DT2H P3DT2H -PT20H P1DT4H",
+        "for date-time:$a in BT-13-Time:dateTime, date-time:$b in BT-23-Time:dateTime return $b - $a",
+        NESTED_DATE_TIMES);
+  }
+
+  /** Without a date and a time there is no date-time, so a comparison with it is false. */
+  @Test
+  void testDateTime_OfMissingFields_ComparesAsFalse() {
+    assertResult("false", "BT-00-StartTime:dateTime < current-date-time()", NOTICE);
+    assertResult("false", "BT-00-StartTime:dateTime >= current-date-time()", NOTICE);
+  }
+
+  /**
+   * The time between a date-time and now: the start date-time is in the past, and more than a day
+   * ago.
+   */
+  @Test
+  void testDateTime_ComparedWithNow() {
+    assertResult("true", "current-date-time() - BT-00-StartTime:dateTime >= P0D", DATE_TIMES);
+    assertResult("false", "current-date-time() - BT-00-StartTime:dateTime < P1D", DATE_TIMES);
+  }
+
+  /**
+   * Durations of hours compare by their hours: comparing them by adding them to a date would keep
+   * only whole days.
+   */
+  @Test
+  void testDurationComparison_KeepsTheHours() {
+    assertResult("true", "day-time-duration('PT1H') < day-time-duration('PT23H')");
+    assertResult("true", "day-time-duration('PT25H') > P1D");
+    assertResult("false", "day-time-duration('PT1H') == day-time-duration('PT23H')");
   }
 
   /**

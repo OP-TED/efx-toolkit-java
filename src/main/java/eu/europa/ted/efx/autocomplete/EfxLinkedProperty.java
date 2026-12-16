@@ -26,6 +26,9 @@ public enum EfxLinkedProperty {
   // Raw value (textExpression rule)
   RAW_VALUE(":rawValue", TEXT),
 
+  // Date-time of a date field or a time field
+  DATE_TIME(":dateTime", EfxDataType.DATE_TIME),
+
   // Preferred language properties (stringExpression rule, template-only)
   PREFERRED_LANGUAGE(":preferredLanguage", TEXT),
   PREFERRED_LANGUAGE_TEXT(":preferredLanguageText", TEXT);

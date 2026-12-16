@@ -16,6 +16,7 @@ package eu.europa.ted.efx.model.builtins;
 import static eu.europa.ted.efx.model.constructs.Overload.overload;
 import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DATE;
+import static eu.europa.ted.efx.model.constructs.ParameterType.DATE_TIME;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DURATION;
 import static eu.europa.ted.efx.model.constructs.ParameterType.NUMBER;
 import static eu.europa.ted.efx.model.constructs.ParameterType.TIME;
@@ -26,9 +27,9 @@ import java.util.List;
 import eu.europa.ted.efx.model.constructs.Overload;
 
 /**
- * The functions on dates, times and durations.
+ * The functions on dates, times, date-times and durations.
  */
-public enum DateTimeFunctions implements BuiltIn {
+public enum TemporalFunctions implements BuiltIn {
 
   YEAR("year",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
@@ -74,6 +75,10 @@ public enum DateTimeFunctions implements BuiltIn {
       overload(signature().returning(TIME),
           script -> script.getCurrentTime())),
 
+  CURRENT_DATE_TIME("current-date-time",
+      overload(signature().returning(DATE_TIME),
+          script -> script.getCurrentDateTime())),
+
   ADD_DURATION("add-duration",
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
           (script, date, duration) -> script.composeAddition(date, duration))),
@@ -85,7 +90,7 @@ public enum DateTimeFunctions implements BuiltIn {
   private final String name;
   private final List<Overload> overloads;
 
-  DateTimeFunctions(final String name, final Overload... overloads) {
+  TemporalFunctions(final String name, final Overload... overloads) {
     this.name = name;
     this.overloads = List.of(overloads);
   }

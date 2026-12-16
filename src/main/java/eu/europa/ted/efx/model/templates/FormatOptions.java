@@ -28,7 +28,7 @@ import eu.europa.ted.efx.model.ParsedEntity;
 public abstract class FormatOptions implements ParsedEntity {
 
   /**
-   * The style of a date or a time, as the formatStyle rule of the grammar gives it.
+   * The style of a date, a time or a date-time, as the formatStyle rule of the grammar gives it.
    */
   public enum FormatStyle {
     SHORT("short"), MEDIUM("medium"), LONG("long");
@@ -77,7 +77,8 @@ public abstract class FormatOptions implements ParsedEntity {
   public abstract Optional<NumberFormatOptions> forNumbers();
 
   /**
-   * Returns the options to format a date or a time with, or nothing if these options are for numbers.
+   * Returns the options to format a date, a time or a date-time with, or nothing if these options are
+   * for numbers.
    */
   public abstract Optional<DateTimeFormatOptions> forDatesAndTimes();
 

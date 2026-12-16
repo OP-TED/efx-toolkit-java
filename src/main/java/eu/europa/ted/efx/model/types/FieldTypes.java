@@ -27,6 +27,12 @@ public enum FieldTypes {
     ZONED_DATE("zoned-date"), //
     TIME("time"), //
     ZONED_TIME("zoned-time"), //
+    /**
+     * The type of a date-time displayed by a template. No field can have this type: a notice records a
+     * date and a time in two fields, which :dateTime joins, and a field of this type is reported as an
+     * error in the SDK data.
+     */
+    DATE_TIME("date-time"), //
     URL("url"), //
     PHONE("phone"), //
     EMAIL("email");

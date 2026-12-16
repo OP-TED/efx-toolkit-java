@@ -30,6 +30,7 @@ import eu.europa.ted.efx.model.constructs.Composer;
 import eu.europa.ted.efx.model.constructs.Overload;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.ScalarExpression;
@@ -37,6 +38,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
@@ -131,6 +133,9 @@ public enum ConditionOperators implements BuiltIn {
         (script, needle, haystack) -> script.composeUniqueValueCondition(needle, haystack)),
 
     TIME(TimeExpression.class, TimeSequenceExpression.class,
+        (script, needle, haystack) -> script.composeUniqueValueCondition(needle, haystack)),
+
+    DATE_TIME(DateTimeExpression.class, DateTimeSequenceExpression.class,
         (script, needle, haystack) -> script.composeUniqueValueCondition(needle, haystack)),
 
     DURATION(DurationExpression.class, DurationSequenceExpression.class,

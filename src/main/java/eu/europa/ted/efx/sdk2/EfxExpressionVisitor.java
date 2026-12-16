@@ -39,9 +39,11 @@ import eu.europa.ted.efx.exceptions.InvalidArgumentException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
 import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
+import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
 import eu.europa.ted.efx.exceptions.TypeMismatchException;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
+import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.model.Context;
 import eu.europa.ted.efx.model.PrivacySetting;
 import eu.europa.ted.efx.model.Reads;
@@ -49,13 +51,13 @@ import eu.europa.ted.efx.model.builtins.BuiltIn;
 import eu.europa.ted.efx.model.builtins.BuiltIns;
 import eu.europa.ted.efx.model.builtins.ConditionOperators;
 import eu.europa.ted.efx.model.builtins.ConversionFunctions;
-import eu.europa.ted.efx.model.builtins.DateTimeFunctions;
 import eu.europa.ted.efx.model.builtins.LogicalOperators;
 import eu.europa.ted.efx.model.builtins.NumericFunctions;
 import eu.europa.ted.efx.model.builtins.PatternMatch;
 import eu.europa.ted.efx.model.builtins.SequenceFunctions;
 import eu.europa.ted.efx.model.builtins.StringFunctions;
 import eu.europa.ted.efx.model.builtins.TemplateFunctions;
+import eu.europa.ted.efx.model.builtins.TemporalFunctions;
 import eu.europa.ted.efx.model.constructs.Arguments;
 import eu.europa.ted.efx.model.constructs.Construct;
 import eu.europa.ted.efx.model.constructs.Mismatch;
@@ -70,6 +72,7 @@ import eu.europa.ted.efx.model.expressions.iteration.IteratorExpression;
 import eu.europa.ted.efx.model.expressions.iteration.IteratorListExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.ScalarExpression;
@@ -79,6 +82,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
@@ -103,6 +107,7 @@ import eu.europa.ted.efx.sdk2.Origin.NodeOrigin;
 import eu.europa.ted.efx.sdk2.Origin.PathOrigin;
 import eu.europa.ted.efx.sdk2.Origin.PreferredLanguageTextOrigin;
 import eu.europa.ted.efx.sdk2.Origin.RawValueOrigin;
+import eu.europa.ted.efx.sdk2.Origin.ValueOrigin;
 import eu.europa.ted.efx.sdk2.Origin.VariableOrigin;
 import eu.europa.ted.efx.util.EfxRegexValidator;
 
@@ -709,6 +714,129 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
         (field, origin) -> new Subexpression<>(
             this.translation.script().composeFieldRawValueReference(field),
             new RawValueOrigin(this, origin, field)));
+  }
+
+  @Override
+  public Subexpression<?> visitDateTimeExpression(final DateTimeExpressionContext ctx) {
+    return this.visit(ctx.expression()).readFromField(ctx, Spelling.operator(":dateTime"),
+        (field, origin) -> this.dateTimeOf(field, origin, ctx));
+  }
+
+  /**
+   * Reads the date-time of a date field or a time field, as {@code :dateTime} does: on each
+   * occurrence of the field, the date joined with its time. One of the two is the field itself;
+   * the other is the field the SDK pairs it with, read from the same occurrence.
+   *
+   * @param path the path to the occurrences of the field
+   * @param field the date field or the time field
+   * @param step the field followed by the property, at which an error is reported
+   * @return a date-time, or a date-time for each occurrence where the field may occur several times
+   * @throws InvalidUsageException if the field is neither a date field nor a time field, or has no
+   *         field paired with it
+   * @throws SdkInconsistencyException if the SDK pairs the field inconsistently: see
+   *         {@link #pairedFieldOf}
+   */
+  private Subexpression<?> dateTimeOf(final PathExpression path, final FieldOrigin field,
+      final ParserRuleContext step) {
+    final String fieldId = field.fieldId();
+    final String type = this.translation.symbols().getTypeOfField(fieldId);
+    final java.util.function.Function<PathExpression, DateTimeExpression> dateTimeAt;
+    if (isDate(type)) {
+      final String timeFieldId = this.translation.symbols().getTimeFieldIdOfDateField(fieldId);
+      if (timeFieldId == null) {
+        throw InvalidUsageException.dateOrTimeFieldNotPaired(step, fieldId, FieldTypes.TIME);
+      }
+      final PathExpression time = this.pairedFieldOf(fieldId, timeFieldId, FieldTypes.TIME);
+      dateTimeAt = occurrence -> this.dateTime(occurrence,
+          this.translation.script().joinPaths(occurrence, time));
+    } else if (isTime(type)) {
+      final String dateFieldId = this.translation.symbols().getDateFieldIdOfTimeField(fieldId);
+      if (dateFieldId == null) {
+        throw InvalidUsageException.dateOrTimeFieldNotPaired(step, fieldId, FieldTypes.DATE);
+      }
+      final PathExpression date = this.pairedFieldOf(fieldId, dateFieldId, FieldTypes.DATE);
+      dateTimeAt = occurrence -> this.dateTime(
+          this.translation.script().joinPaths(occurrence, date), occurrence);
+    } else {
+      throw InvalidUsageException.dateTimeNeedsDateOrTimeField(step, fieldId, type);
+    }
+    if (!(path instanceof SequenceExpression)) {
+      return new Subexpression<>(dateTimeAt.apply(path), new ValueOrigin(this, field));
+    }
+    final ScriptGenerator script = this.translation.script();
+    final String name = Translation.RESERVED_PREFIX + "occurrence";
+    final Class<? extends ScalarPath> occurrenceType =
+        ScalarPath.fromFieldType.get(FieldTypes.fromString(type));
+    return new Subexpression<>(
+        script.composeForExpression(
+            script.composeIteratorList(List.of(script.composeIteratorExpression(
+                script.composeVariableDeclaration(name, occurrenceType), (SequenceExpression) path))),
+            dateTimeAt.apply(script.composeVariableReference(name, occurrenceType)),
+            DateTimeSequenceExpression.class),
+        new ValueOrigin(this, field));
+  }
+
+  /**
+   * @param date the path of a date field
+   * @param time the path of the time field paired with it
+   * @return the date-time of the two values
+   */
+  private DateTimeExpression dateTime(final PathExpression date, final PathExpression time) {
+    final ScriptGenerator script = this.translation.script();
+    return script.composeDateTime(
+        Expression.from(script.composeFieldValueReference(date), DateExpression.class),
+        Expression.from(script.composeFieldValueReference(time), TimeExpression.class));
+  }
+
+  /**
+   * Gives the path of the field that the SDK pairs a date or time field with, from an occurrence of
+   * that field: a single date for a time field, or a single time for a date field.
+   *
+   * @param fieldId the date or time field
+   * @param partnerId the field it is paired with
+   * @param partnerType the type the paired field must have: date or time
+   * @return the path of the paired field from an occurrence of the field
+   * @throws SdkInconsistencyException if the paired field does not exist, has another type, can
+   *         occur several times for one occurrence of the field, or is not paired with it in return
+   */
+  private PathExpression pairedFieldOf(final String fieldId, final String partnerId,
+      final FieldTypes partnerType) {
+    final SymbolResolver symbols = this.translation.symbols();
+    final String type;
+    try {
+      type = symbols.getTypeOfField(partnerId);
+    } catch (SymbolResolutionException unknownField) {
+      throw SdkInconsistencyException.invalidDateTimePair(fieldId, partnerId,
+          String.format("'%s' does not exist", partnerId));
+    }
+    if (partnerType == FieldTypes.DATE ? !isDate(type) : !isTime(type)) {
+      throw SdkInconsistencyException.invalidDateTimePair(fieldId, partnerId,
+          String.format("'%s' is not a %s field", partnerId, partnerType.getName()));
+    }
+    final PathExpression partner = symbols.getRelativePathOfField(partnerId, fieldId);
+    if (partner instanceof SequenceExpression) {
+      throw SdkInconsistencyException.invalidDateTimePair(fieldId, partnerId,
+          String.format("'%s' can occur several times for one occurrence of '%s'", partnerId,
+              fieldId));
+    }
+    final String pairedInReturn = partnerType == FieldTypes.DATE
+        ? symbols.getTimeFieldIdOfDateField(partnerId)
+        : symbols.getDateFieldIdOfTimeField(partnerId);
+    if (!fieldId.equals(pairedInReturn)) {
+      throw SdkInconsistencyException.invalidDateTimePair(fieldId, partnerId,
+          String.format("'%s' is not paired with '%s' in return", partnerId, fieldId));
+    }
+    return partner;
+  }
+
+  private static boolean isDate(final String fieldType) {
+    final FieldTypes type = FieldTypes.fromString(fieldType);
+    return type == FieldTypes.DATE || type == FieldTypes.ZONED_DATE;
+  }
+
+  private static boolean isTime(final String fieldType) {
+    final FieldTypes type = FieldTypes.fromString(fieldType);
+    return type == FieldTypes.TIME || type == FieldTypes.ZONED_TIME;
   }
 
   @Override
@@ -1907,47 +2035,47 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
 
   @Override
   public Subexpression<?> visitYearFunction(final YearFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.YEAR);
+    return this.call(ctx, TemporalFunctions.YEAR);
   }
 
   @Override
   public Subexpression<?> visitMonthFunction(final MonthFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.MONTH);
+    return this.call(ctx, TemporalFunctions.MONTH);
   }
 
   @Override
   public Subexpression<?> visitDayFunction(final DayFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.DAY);
+    return this.call(ctx, TemporalFunctions.DAY);
   }
 
   @Override
   public Subexpression<?> visitHoursFunction(final HoursFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.HOURS);
+    return this.call(ctx, TemporalFunctions.HOURS);
   }
 
   @Override
   public Subexpression<?> visitMinutesFunction(final MinutesFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.MINUTES);
+    return this.call(ctx, TemporalFunctions.MINUTES);
   }
 
   @Override
   public Subexpression<?> visitSecondsFunction(final SecondsFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.SECONDS);
+    return this.call(ctx, TemporalFunctions.SECONDS);
   }
 
   @Override
   public Subexpression<?> visitYearsFunction(final YearsFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.YEARS);
+    return this.call(ctx, TemporalFunctions.YEARS);
   }
 
   @Override
   public Subexpression<?> visitMonthsFunction(final MonthsFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.MONTHS);
+    return this.call(ctx, TemporalFunctions.MONTHS);
   }
 
   @Override
   public Subexpression<?> visitDaysFunction(final DaysFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.DAYS);
+    return this.call(ctx, TemporalFunctions.DAYS);
   }
 
   // String functions
@@ -2089,7 +2217,7 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
         Spelling.function(ctx.PreferredLanguageTextFunction().getText()));
   }
 
-  // Date, time and duration functions
+  // Date, time, date-time and duration functions
 
   @Override
   public Subexpression<?> visitDateConversionFunction(final DateConversionFunctionContext ctx) {
@@ -2098,17 +2226,17 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
 
   @Override
   public Subexpression<?> visitAddDurationFunction(final AddDurationFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.ADD_DURATION);
+    return this.call(ctx, TemporalFunctions.ADD_DURATION);
   }
 
   @Override
   public Subexpression<?> visitSubtractDurationFunction(final SubtractDurationFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.SUBTRACT_DURATION);
+    return this.call(ctx, TemporalFunctions.SUBTRACT_DURATION);
   }
 
   @Override
   public Subexpression<?> visitCurrentDateFunction(final CurrentDateFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.CURRENT_DATE);
+    return this.call(ctx, TemporalFunctions.CURRENT_DATE);
   }
 
   @Override
@@ -2118,7 +2246,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
 
   @Override
   public Subexpression<?> visitCurrentTimeFunction(final CurrentTimeFunctionContext ctx) {
-    return this.call(ctx, DateTimeFunctions.CURRENT_TIME);
+    return this.call(ctx, TemporalFunctions.CURRENT_TIME);
+  }
+
+  @Override
+  public Subexpression<?> visitCurrentDateTimeFunction(final CurrentDateTimeFunctionContext ctx) {
+    return this.call(ctx, TemporalFunctions.CURRENT_DATE_TIME);
   }
 
   @Override

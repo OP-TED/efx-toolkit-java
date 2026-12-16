@@ -27,7 +27,8 @@ import eu.europa.ted.efx.model.types.FieldTypes;
  * A {@link TypedExpression} representing a single value (as opposed to a sequence).
  *
  * Concrete implementations are typed by primitive: {@link BooleanExpression}, {@link StringExpression},
- * {@link NumericExpression}, {@link DateExpression}, {@link TimeExpression}, {@link DurationExpression}.
+ * {@link NumericExpression}, {@link DateExpression}, {@link TimeExpression}, {@link DateTimeExpression},
+ * {@link DurationExpression}.
  *
  * @see eu.europa.ted.efx.model.expressions.sequence.SequenceExpression for multi-value expressions
  */
@@ -69,6 +70,7 @@ public interface ScalarExpression extends TypedExpression {
           entry(EfxDataType.Number.class, NumericExpression.class), //
           entry(EfxDataType.Date.class, DateExpression.class), //
           entry(EfxDataType.Time.class, TimeExpression.class), //
+          entry(EfxDataType.DateTime.class, DateTimeExpression.class), //
           entry(EfxDataType.Duration.class, DurationExpression.class) //
       );
 

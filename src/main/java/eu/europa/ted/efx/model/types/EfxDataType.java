@@ -17,7 +17,7 @@ package eu.europa.ted.efx.model.types;
  * Marker interfaces defining the EFX type system as a 2D lattice.
  *
  * The type system has two dimensions:
- * - Primitive type (String, Boolean, Number, Date, Time, Duration, Node)
+ * - Primitive type (String, Boolean, Number, Date, Time, DateTime, Duration, Node)
  * - Cardinality (Scalar for single values, Sequence for multiple values)
  *
  * Concrete types combine both dimensions (e.g., StringScalar, BooleanSequence).
@@ -56,6 +56,7 @@ public interface EfxDataType {
     interface Number extends Primitive {}
     interface Date extends Primitive {}
     interface Time extends Primitive {}
+    interface DateTime extends Primitive {}
     interface Duration extends Primitive {}
     interface Node extends Primitive {}
     /** Unit type for templates/procedures that produce output but don't return a value. */
@@ -69,6 +70,7 @@ public interface EfxDataType {
     interface NumberScalar extends Number, Cardinality.Scalar, ConcreteScalar {}
     interface DateScalar extends Date, Cardinality.Scalar, ConcreteScalar {}
     interface TimeScalar extends Time, Cardinality.Scalar, ConcreteScalar {}
+    interface DateTimeScalar extends DateTime, Cardinality.Scalar, ConcreteScalar {}
     interface DurationScalar extends Duration, Cardinality.Scalar, ConcreteScalar {}
     interface NodeScalar extends Node, Cardinality.Scalar, ConcreteScalar {}
 
@@ -80,6 +82,7 @@ public interface EfxDataType {
     interface NumberSequence extends Number, Cardinality.Sequence, ConcreteSequence {}
     interface DateSequence extends Date, Cardinality.Sequence, ConcreteSequence {}
     interface TimeSequence extends Time, Cardinality.Sequence, ConcreteSequence {}
+    interface DateTimeSequence extends DateTime, Cardinality.Sequence, ConcreteSequence {}
     interface DurationSequence extends Duration, Cardinality.Sequence, ConcreteSequence {}
     interface NodeSequence extends Node, Cardinality.Sequence, ConcreteSequence {}
 }
