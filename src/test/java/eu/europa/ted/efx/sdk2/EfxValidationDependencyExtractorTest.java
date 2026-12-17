@@ -71,6 +71,15 @@ class EfxValidationDependencyExtractorTest extends EfxTestsBase {
     assertDependencyGraph("testDateTime");
   }
 
+  /**
+   * A privacy property reads the fields linked to the privacy settings of its field and the fields
+   * of its withholding condition, and an attribute step reads the field of the attribute.
+   */
+  @Test
+  void testPropertiesAndAttributes() throws IOException {
+    assertDependencyGraph("testPropertiesAndAttributes");
+  }
+
   @Test
   void testMultipleRules_DifferentTargets() throws IOException {
     assertDependencyGraph("testMultipleRules_DifferentTargets");

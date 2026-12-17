@@ -1,0 +1,8 @@
+// Test: privacy properties and attribute steps read fields that the rule does not name
+
+---- STAGE test ----
+
+WITH ND-RepeatableNode
+    ASSERT BT-00-Conditional-In-Repeatable-Node:isWithheld or BT-00-Amount-In-Repeatable-Node/@currencyID == 'EUR'
+    AS ERROR R-T10-001
+    FOR BT-00-Conditional-In-Repeatable-Node IN *;

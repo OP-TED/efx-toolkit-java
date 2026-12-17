@@ -1,0 +1,55 @@
+{
+  "fields" : [ {
+    "id" : "BT-00-Conditional-In-Repeatable-Node",
+    "dependsOn" : {
+      "assert" : [ {
+        "ruleId" : "R-T10-001",
+        "fields" : [ "BT-195-notice", "BT-198-notice", "BT-00-Text-In-Repeatable-Node", "BT-00-Amount-In-Repeatable-Node-Currency", "BT-00-Amount-In-Repeatable-Node" ],
+        "nodes" : [ "ND-RepeatableNode" ]
+      } ]
+    }
+  }, {
+    "id" : "BT-195-notice",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  }, {
+    "id" : "BT-198-notice",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  }, {
+    "id" : "BT-00-Text-In-Repeatable-Node",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  }, {
+    "id" : "BT-00-Amount-In-Repeatable-Node-Currency",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  }, {
+    "id" : "BT-00-Amount-In-Repeatable-Node",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  } ],
+  "nodes" : [ {
+    "id" : "ND-RepeatableNode",
+    "requiredBy" : {
+      "assert" : {
+        "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
+      }
+    }
+  } ]
+}
