@@ -1,0 +1,8 @@
+LET date-time : $now = current-date-time();
+
+---- STAGE 1a ----
+
+WITH ND-Root
+ASSERT ($now - BT-00-StartTime:dateTime >= P0D) and ($now - BT-00-StartTime:dateTime < P1D)
+AS ERROR R-VAR-DT1
+FOR BT-00-StartTime IN 1, 2;

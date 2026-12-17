@@ -26,6 +26,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.efx.exceptions.InvalidArgumentException;
+import eu.europa.ted.efx.exceptions.InvalidUsageException;
 import eu.europa.ted.efx.interfaces.EfxExpressionTranslator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
@@ -34,6 +35,7 @@ import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
+import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.sdk2.EfxParser.AttributeReferenceContext;
 import eu.europa.ted.efx.sdk2.EfxParser.ParameterDeclarationContext;
 import eu.europa.ted.efx.sdk2.EfxParser.ParameterValueContext;
@@ -214,19 +216,25 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
 
   /**
    * Declares a parameter of the single expression, whose value is the next argument passed to
-   * {@link #translateExpression}. A {@code null} argument is no value, as a missing one is.
+   * {@link #translateExpression}. A {@code null} argument is no value, as a missing one is. A
+   * parameter cannot be a date-time, which has no literal to pass as its value.
    */
   @Override
   public void exitParameterDeclaration(final ParameterDeclarationContext ctx) {
     final String parameterName = ctx.parameterName.getText();
+    final Class<? extends TypedExpression> parameterType =
+        EfxExpressionVisitor.typeOf(ctx.typeDeclaration());
+    if (EfxDataType.DateTime.class.isAssignableFrom(TypedExpression.getEfxDataType(parameterType))) {
+      throw InvalidUsageException.dateTimeExpressionParameter(ctx,
+          ParsedParameter.describe(parameterName));
+    }
     final String parameterValue = this.expressionArguments.poll();
     if (parameterValue == null) {
       throw InvalidArgumentException.missingArgument(ctx, ParsedParameter.describe(parameterName));
     }
 
     final ParsedParameter parameter = new ParsedParameter(parameterName,
-        this.translateArgument(parameterValue,
-            EfxExpressionVisitor.typeOf(ctx.typeDeclaration())));
+        this.translateArgument(parameterValue, parameterType));
     this.translation.stack().declareIdentifier(parameter);
   }
 

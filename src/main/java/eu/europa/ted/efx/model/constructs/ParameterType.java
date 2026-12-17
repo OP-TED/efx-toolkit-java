@@ -23,6 +23,7 @@ import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.ScalarExpression;
@@ -30,6 +31,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.MultilingualStringSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
@@ -82,6 +84,9 @@ public interface ParameterType<E extends TypedExpression> {
   /** A time. */
   ParameterType<TimeExpression> TIME = new Concrete<>(TimeExpression.class);
 
+  /** A date-time: a date with its time. */
+  ParameterType<DateTimeExpression> DATE_TIME = new Concrete<>(DateTimeExpression.class);
+
   /** A duration. */
   ParameterType<DurationExpression> DURATION = new Concrete<>(DurationExpression.class);
 
@@ -104,6 +109,10 @@ public interface ParameterType<E extends TypedExpression> {
   /** A sequence of times; a single time is promoted to a sequence of one. */
   ParameterType<TimeSequenceExpression> TIME_SEQUENCE =
       new Concrete<>(TimeSequenceExpression.class);
+
+  /** A sequence of date-times; a single date-time is promoted to a sequence of one. */
+  ParameterType<DateTimeSequenceExpression> DATE_TIME_SEQUENCE =
+      new Concrete<>(DateTimeSequenceExpression.class);
 
   /** A sequence of durations; a single duration is promoted to a sequence of one. */
   ParameterType<DurationSequenceExpression> DURATION_SEQUENCE =
@@ -341,7 +350,7 @@ public interface ParameterType<E extends TypedExpression> {
    * The type variable {@code T} of a generic signature: as a single value, {@link #T}, or as a
    * sequence, {@link #T_SEQUENCE}.
    *
-   * <p>{@code T} ranges over the six value primitives. A multilingual text binds it to text and a
+   * <p>{@code T} ranges over the seven value primitives. A multilingual text binds it to text and a
    * dynamic value to indicator; a node never binds it. Until it is bound, a type variable accepts
    * no argument, and its expression class is that of every value, or every sequence, it stands
    * for.</p>
@@ -352,7 +361,8 @@ public interface ParameterType<E extends TypedExpression> {
 
     private static final List<Class<? extends EfxDataType.Primitive>> VALUE_PRIMITIVES = List.of(
         EfxDataType.String.class, EfxDataType.Boolean.class, EfxDataType.Number.class,
-        EfxDataType.Date.class, EfxDataType.Time.class, EfxDataType.Duration.class);
+        EfxDataType.Date.class, EfxDataType.Time.class, EfxDataType.DateTime.class,
+        EfxDataType.Duration.class);
 
     private final String symbol;
     private final String description;
@@ -390,7 +400,7 @@ public interface ParameterType<E extends TypedExpression> {
     /**
      * Lists the value primitives {@code T} ranges over.
      *
-     * @return the six value primitives
+     * @return the seven value primitives
      */
     static List<Class<? extends EfxDataType.Primitive>> valuePrimitives() {
       return VALUE_PRIMITIVES;

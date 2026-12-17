@@ -16,6 +16,7 @@ package eu.europa.ted.efx.model.builtins;
 import static eu.europa.ted.efx.model.constructs.Overload.overload;
 import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DATE;
+import static eu.europa.ted.efx.model.constructs.ParameterType.DATE_TIME;
 import static eu.europa.ted.efx.model.constructs.ParameterType.MULTILINGUAL_FIELD;
 import static eu.europa.ted.efx.model.constructs.ParameterType.NUMBER;
 import static eu.europa.ted.efx.model.constructs.ParameterType.TEXT;
@@ -28,6 +29,7 @@ import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.model.constructs.Composer;
 import eu.europa.ted.efx.model.constructs.Overload;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 
@@ -42,13 +44,16 @@ public enum TemplateFunctions implements BuiltIn {
           (script, value, format) -> script.composeNumberFormatting(value, format))),
 
   FORMAT_SHORT("format-short",
-      formats(ScriptGenerator::composeFormatDateShort, ScriptGenerator::composeFormatTimeShort)),
+      formats(ScriptGenerator::composeFormatDateShort, ScriptGenerator::composeFormatTimeShort,
+          ScriptGenerator::composeFormatDateTimeShort)),
 
   FORMAT_MEDIUM("format-medium",
-      formats(ScriptGenerator::composeFormatDateMedium, ScriptGenerator::composeFormatTimeMedium)),
+      formats(ScriptGenerator::composeFormatDateMedium, ScriptGenerator::composeFormatTimeMedium,
+          ScriptGenerator::composeFormatDateTimeMedium)),
 
   FORMAT_LONG("format-long",
-      formats(ScriptGenerator::composeFormatDateLong, ScriptGenerator::composeFormatTimeLong)),
+      formats(ScriptGenerator::composeFormatDateLong, ScriptGenerator::composeFormatTimeLong,
+          ScriptGenerator::composeFormatDateTimeLong)),
 
   PREFERRED_LANGUAGE("preferred-language",
       overload(signature(parameter("field", MULTILINGUAL_FIELD)).returning(TEXT),
@@ -67,12 +72,13 @@ public enum TemplateFunctions implements BuiltIn {
   }
 
   /**
-   * Declares the three overloads of a date and time format: a date, a time, or a date and a time
-   * separated by a space.
+   * Declares the four overloads of a date and time format: a date, a time, a date and a time
+   * separated by a space, or a date-time, which reads the same as its date and its time.
    */
   private static Overload[] formats(
       final Composer.Unary<DateExpression, StringExpression> formatDate,
-      final Composer.Unary<TimeExpression, StringExpression> formatTime) {
+      final Composer.Unary<TimeExpression, StringExpression> formatTime,
+      final Composer.Unary<DateTimeExpression, StringExpression> formatDateTime) {
     return new Overload[] {
         overload(signature(parameter("value", DATE)).returning(TEXT), formatDate),
         overload(signature(parameter("value", TIME)).returning(TEXT), formatTime),
@@ -80,7 +86,8 @@ public enum TemplateFunctions implements BuiltIn {
             (script, value, time) -> script.composeStringConcatenation(List.of(
                 formatDate.compose(script, value),
                 script.getStringLiteralFromUnquotedString(" "),
-                formatTime.compose(script, time))))};
+                formatTime.compose(script, time)))),
+        overload(signature(parameter("value", DATE_TIME)).returning(TEXT), formatDateTime)};
   }
 
   @Override

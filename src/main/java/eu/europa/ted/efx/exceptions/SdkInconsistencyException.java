@@ -25,7 +25,9 @@ public class SdkInconsistencyException extends IllegalStateException {
         MISSING_JUSTIFICATION_CODE_FIELD,
         MISSING_JUSTIFICATION_DESCRIPTION_FIELD,
         UNKNOWN_DATA_TYPE,
-        INVALID_WITHHOLDING_CONDITION
+        INVALID_WITHHOLDING_CONDITION,
+        INVALID_DATE_TIME_PAIR,
+        DATE_TIME_FIELD
     }
 
     private static final String MISSING_PRIVACY_CODE_FIELD =
@@ -51,6 +53,14 @@ public class SdkInconsistencyException extends IllegalStateException {
     private static final String UNKNOWN_DATA_TYPE =
         "Unknown data type '%s'. "
         + "This indicates a field type that is not defined in the SDK.";
+
+    private static final String DATE_TIME_FIELD =
+        "Field '%s' has the type 'date-time', which no field can have: a notice records a date and a time "
+        + "in two fields, which ':dateTime' joins. This indicates an error in the SDK data.";
+
+    private static final String INVALID_DATE_TIME_PAIR =
+        "Field '%s' is paired with field '%s' to give a date-time, but %s. "
+        + "This indicates an inconsistent pair of date and time fields in the SDK data.";
 
     private final ErrorCode errorCode;
 
@@ -93,6 +103,23 @@ public class SdkInconsistencyException extends IllegalStateException {
             String condition, String reason) {
         return new SdkInconsistencyException(ErrorCode.INVALID_WITHHOLDING_CONDITION,
                 String.format(INVALID_WITHHOLDING_CONDITION, fieldId, reason, condition));
+    }
+
+    /**
+     * @param fieldId the date or time field that {@code :dateTime} is read from
+     * @param partnerId the field the SDK pairs it with
+     * @param reason what is wrong with the pair, such as "'BT-1' is not a time field"
+     * @return the exception
+     */
+    public static SdkInconsistencyException invalidDateTimePair(String fieldId, String partnerId,
+            String reason) {
+        return new SdkInconsistencyException(ErrorCode.INVALID_DATE_TIME_PAIR,
+                String.format(INVALID_DATE_TIME_PAIR, fieldId, partnerId, reason));
+    }
+
+    public static SdkInconsistencyException dateTimeField(String fieldId) {
+        return new SdkInconsistencyException(ErrorCode.DATE_TIME_FIELD,
+                String.format(DATE_TIME_FIELD, fieldId));
     }
 
     public static SdkInconsistencyException unknownDataType(String fieldType) {

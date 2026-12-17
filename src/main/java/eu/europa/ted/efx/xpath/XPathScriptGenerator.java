@@ -42,6 +42,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateLiteral;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
@@ -54,6 +55,7 @@ import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeLiteral;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
@@ -420,6 +422,12 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public BooleanExpression composeUniqueValueCondition(DateTimeExpression needle,
+      DateTimeSequenceExpression haystack) {
+    return composeTypedUniqueValueCondition(needle, haystack);
+  }
+
+  @Override
   public BooleanExpression composeUniqueValueCondition(DurationExpression needle,
       DurationSequenceExpression haystack) {
     return composeTypedUniqueValueCondition(needle, haystack);
@@ -460,17 +468,27 @@ public class XPathScriptGenerator implements ScriptGenerator {
   public BooleanExpression composeComparisonOperation(ScalarExpression leftOperand, String operator,
       ScalarExpression rightOperand) {
     if (leftOperand.is(EfxDataType.Duration.class)) {
-      // TODO: Improve this implementation; Check if both are dayTime or yearMonth and compare
-      // directly, otherwise, compare by adding to current-date()
+      // A day-time duration and a year-month duration cannot be compared directly, so both are
+      // added to the same moment and the two moments are compared.
       final String t = this.ownVariable("T");
       return new BooleanExpression(
-          "boolean(for " + t + " in (current-date()) return (" + t + " + "
+          "boolean(for " + t + " in (" + this.momentForDurationComparison() + ") return (" + t + " + "
               + operandScript(leftOperand, Precedence.MULTIPLICATIVE) + " " + operators.get(operator)
               + " " + t + " + " + operandScript(rightOperand, Precedence.MULTIPLICATIVE) + "))");
     }
     return Expression.instantiate(operandScript(leftOperand, Precedence.ADDITIVE) + " "
         + operators.get(operator) + " " + operandScript(rightOperand, Precedence.ADDITIVE),
         Precedence.COMPARISON, BooleanExpression.class);
+  }
+
+  /**
+   * Gives the moment that two durations are added to, to be compared. It must have a time: adding
+   * hours to a date keeps only the date, so 1 hour and 23 hours would compare as equal.
+   *
+   * @return the current date and time
+   */
+  protected String momentForDurationComparison() {
+    return "current-dateTime()";
   }
 
   @Override
@@ -596,6 +614,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public NumericExpression composeRoundFunction(NumericExpression number) {
     return new NumericExpression("round(" + number.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeRoundFunction(NumericExpression number, int decimals) {
+    return new NumericExpression("round(" + number.getScript() + ", " + decimals + ")");
   }
 
   @Override
@@ -831,6 +854,35 @@ public class XPathScriptGenerator implements ScriptGenerator {
     return new StringExpression("format-time(" + time.getScript() + ", '[H01]:[m01]:[s01] [Z]')");
   }
 
+  /**
+   * The pattern of the short date followed by that of the short time.
+   */
+  @Override
+  public StringExpression composeFormatDateTimeShort(DateTimeExpression dateTime) {
+    return new StringExpression("format-dateTime(" + dateTime.getScript()
+        + ", '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')");
+  }
+
+  /**
+   * The pattern of the medium date followed by that of the medium time.
+   */
+  @Override
+  public StringExpression composeFormatDateTimeMedium(DateTimeExpression dateTime) {
+    String lang = this.translatorOptions.getPrimaryLanguage2LetterCode();
+    return new StringExpression("format-dateTime(" + dateTime.getScript()
+        + ", '[D01] [MNn,3-3] [Y0001] [H01]:[m01]:[s01]', '" + lang + "', (), ())");
+  }
+
+  /**
+   * The pattern of the long date followed by that of the long time.
+   */
+  @Override
+  public StringExpression composeFormatDateTimeLong(DateTimeExpression dateTime) {
+    String lang = this.translatorOptions.getPrimaryLanguage2LetterCode();
+    return new StringExpression("format-dateTime(" + dateTime.getScript()
+        + ", '[D01] [MNn] [Y0001] [H01]:[m01]:[s01] [Z]', '" + lang + "', (), ())");
+  }
+
   @Override
   public StringLiteral getStringLiteralFromUnquotedString(String value) {
     return new StringLiteral("'" + value + "'");
@@ -904,11 +956,36 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   //#endregion Time functions -------------------------------------------------
 
+  //#region Date-time functions -----------------------------------------------
+
+  /**
+   * The date always loses its timezone first, so that the date-time has the timezone of the time,
+   * or none if the time has none. XPath would otherwise stop with an error when the two timezones
+   * differ.
+   */
+  @Override
+  public DateTimeExpression composeDateTime(DateExpression date, TimeExpression time) {
+    return new DateTimeExpression("dateTime(adjust-date-to-timezone(" + date.getScript()
+        + ", ()), " + time.getScript() + ")");
+  }
+
+  @Override
+  public DateTimeExpression getCurrentDateTime() {
+    return new DateTimeExpression("current-dateTime()");
+  }
+
+  //#endregion Date-time functions --------------------------------------------
+
   //#region Duration functions ------------------------------------------------
 
   @Override
   public DurationExpression composeToDayTimeDurationConversion(StringExpression text) {
     return new DurationExpression("xs:dayTimeDuration(" + text.getScript() + ")");
+  }
+
+  @Override
+  public DurationExpression composeToDayTimeDurationConversion(DurationExpression duration) {
+    return new DurationExpression("xs:dayTimeDuration(" + duration.getScript() + ")");
   }
 
   @Override
@@ -923,10 +1000,23 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public DurationExpression composeSubtraction(DateTimeExpression start, DateTimeExpression end) {
+    return new DurationExpression("xs:dayTimeDuration(" + operandScript(end, Precedence.ADDITIVE)
+        + " " + operators.get("-") + " " + operandScript(start, Precedence.MULTIPLICATIVE) + ")");
+  }
+
+  @Override
   public DurationExpression composeMultiplication(NumericExpression number,
       DurationExpression duration) {
     return new DurationExpression("(" + operandScript(number, Precedence.MULTIPLICATIVE) + " * "
         + operandScript(duration, Precedence.UNARY) + ")");
+  }
+
+  @Override
+  public NumericExpression composeDivision(DurationExpression dividend,
+      DurationExpression divisor) {
+    return new NumericExpression("(" + operandScript(dividend, Precedence.MULTIPLICATIVE) + " div "
+        + operandScript(divisor, Precedence.UNARY) + ")");
   }
 
   @Override

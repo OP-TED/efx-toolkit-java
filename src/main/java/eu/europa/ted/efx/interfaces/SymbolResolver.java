@@ -198,6 +198,24 @@ public interface SymbolResolver {
   public String getFieldIdOfAttributeField(final String fieldId);
 
   /**
+   * Gets the date field that the SDK pairs with a time field, so that the two give a date-time.
+   *
+   * @param fieldId The identifier of the time field.
+   * @return The identifier of its date field, or null if the field has none.
+   * @throws eu.europa.ted.efx.exceptions.SymbolResolutionException if the field is unknown.
+   */
+  public String getDateFieldIdOfTimeField(final String fieldId);
+
+  /**
+   * Gets the time field that the SDK pairs with a date field, so that the two give a date-time.
+   *
+   * @param fieldId The identifier of the date field.
+   * @return The identifier of its time field, or null if the field has none.
+   * @throws eu.europa.ted.efx.exceptions.SymbolResolutionException if the field is unknown.
+   */
+  public String getTimeFieldIdOfDateField(final String fieldId);
+
+  /**
    * Gets the absolute path of the given field, without the attribute part.
    * This method is meant to be used with fields that point to an @attribute.
    * If the given field does not point to an @attribute then this method returns

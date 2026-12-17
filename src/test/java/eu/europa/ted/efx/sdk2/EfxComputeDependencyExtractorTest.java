@@ -78,6 +78,25 @@ class EfxComputeDependencyExtractorTest {
     assertTrue(deps.contains("BT-00-Text"));
   }
 
+  /** {@code :dateTime} also reads the field paired with the field it names. */
+  @Test
+  void testDateTimeOfATimeField_DependsOnItsDateField() {
+    assertEquals(Set.of("ND-Root", "BT-00-StartTime", "BT-00-StartDate"),
+        extract("WITH ND-Root COMPUTE BT-00-StartTime:dateTime < current-date-time()"));
+  }
+
+  @Test
+  void testDateTimeOfADateFieldWithAPredicate_DependsOnItsTimeField() {
+    assertEquals(Set.of("ND-Root", "BT-13-Date", "BT-13-Time"),
+        extract("WITH ND-Root COMPUTE count(BT-13-Date[BT-13-Date > 2020-01-01Z]:dateTime)"));
+  }
+
+  @Test
+  void testDateTimeOfAFieldWithoutPair_DependsOnTheFieldOnly() {
+    assertEquals(Set.of("ND-Root", "BT-00-EndTime"),
+        extract("WITH ND-Root COMPUTE BT-00-EndTime:dateTime"));
+  }
+
   // #endregion: Expression field references
 
   // #region: Node references --------------------------------------------------

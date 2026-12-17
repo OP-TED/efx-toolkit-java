@@ -33,6 +33,7 @@ public final class EfxTypeTokenLookup {
   public static final String NUMERIC = getLexerSymbol(EfxLexer.Number);
   public static final String DATE = getLexerSymbol(EfxLexer.Date);
   public static final String TIME = getLexerSymbol(EfxLexer.Time);
+  public static final String DATE_TIME = getLexerSymbol(EfxLexer.DateTime);
   public static final String DURATION = getLexerSymbol(EfxLexer.Duration);
 
   /** The name of a node in error messages: no type keyword names one. */
@@ -58,6 +59,7 @@ public final class EfxTypeTokenLookup {
       entry(FieldTypes.ZONED_DATE.getName(), DATE),
       entry(FieldTypes.TIME.getName(), TIME),
       entry(FieldTypes.ZONED_TIME.getName(), TIME),
+      entry(FieldTypes.DATE_TIME.getName(), DATE_TIME),
       entry(FieldTypes.URL.getName(), TEXT),
       entry(FieldTypes.PHONE.getName(), TEXT),
       entry(FieldTypes.EMAIL.getName(), TEXT));
@@ -68,7 +70,8 @@ public final class EfxTypeTokenLookup {
       entry(EfxDataType.Number.class, NUMERIC),
       entry(EfxDataType.Duration.class, DURATION),
       entry(EfxDataType.Date.class, DATE),
-      entry(EfxDataType.Time.class, TIME));
+      entry(EfxDataType.Time.class, TIME),
+      entry(EfxDataType.DateTime.class, DATE_TIME));
 
   /**
    * The inverse of {@link #FROM_JAVA_TYPE}, whose types are all primitives.
@@ -92,9 +95,9 @@ public final class EfxTypeTokenLookup {
 
   /**
    * Resolves a Java EfxDataType class, scalar or sequence, to the eForms SDK field type named like
-   * its EFX type: text, number, indicator, date, time or duration. A multilingual text is a text,
-   * and a dynamic value an indicator. A node has no value, so no field type; an expression block
-   * does not take a node, so a template never displays one.
+   * its EFX type: text, number, indicator, date, time, date-time or duration. A multilingual text is
+   * a text, and a dynamic value an indicator. A node has no value, so no field type; an expression
+   * block does not take a node, so a template never displays one.
    *
    * @throws TranslatorConfigurationException if the type is a node, or its EFX type names no field
    *         type

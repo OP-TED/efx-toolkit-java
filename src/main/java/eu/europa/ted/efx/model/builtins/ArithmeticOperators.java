@@ -16,6 +16,7 @@ package eu.europa.ted.efx.model.builtins;
 import static eu.europa.ted.efx.model.constructs.Overload.overload;
 import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DATE;
+import static eu.europa.ted.efx.model.constructs.ParameterType.DATE_TIME;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DURATION;
 import static eu.europa.ted.efx.model.constructs.ParameterType.NUMBER;
 import static eu.europa.ted.efx.model.constructs.Signature.signature;
@@ -25,7 +26,7 @@ import java.util.List;
 import eu.europa.ted.efx.model.constructs.Overload;
 
 /**
- * The arithmetic operators: on numbers, and on dates and durations.
+ * The arithmetic operators: on numbers, and on dates, date-times and durations.
  */
 public enum ArithmeticOperators implements BuiltIn {
 
@@ -43,6 +44,9 @@ public enum ArithmeticOperators implements BuiltIn {
       overload(signature(parameter("left", DURATION), parameter("right", DURATION)).returning(DURATION),
           (script, left, right) -> script.composeSubtraction(left, right)),
       overload(signature(parameter("end", DATE), parameter("start", DATE)).returning(DURATION),
+          (script, end, start) -> script.composeSubtraction(start, end)),
+      overload(signature(parameter("end", DATE_TIME), parameter("start", DATE_TIME))
+          .returning(DURATION),
           (script, end, start) -> script.composeSubtraction(start, end)),
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
           (script, date, duration) -> script.composeSubtraction(date, duration))),

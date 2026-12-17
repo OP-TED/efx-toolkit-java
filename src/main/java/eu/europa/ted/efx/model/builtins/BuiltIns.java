@@ -42,7 +42,7 @@ public final class BuiltIns {
         ConditionOperators.values(),
         StringFunctions.values(),
         NumericFunctions.values(),
-        DateTimeFunctions.values(),
+        TemporalFunctions.values(),
         ConversionFunctions.values(),
         SequenceFunctions.values(),
         TemplateFunctions.values())

@@ -28,7 +28,7 @@ import eu.europa.ted.efx.model.ParsedEntity;
 public abstract class FormatOptions implements ParsedEntity {
 
   /**
-   * The style of a date or a time, as the formatStyle rule of the grammar gives it.
+   * The style of a date, a time or a date-time, as the formatStyle rule of the grammar gives it.
    */
   public enum FormatStyle {
     SHORT("short"), MEDIUM("medium"), LONG("long");
@@ -77,41 +77,80 @@ public abstract class FormatOptions implements ParsedEntity {
   public abstract Optional<NumberFormatOptions> forNumbers();
 
   /**
-   * Returns the options to format a date or a time with, or nothing if these options are for numbers.
+   * Returns the options to format a date, a time or a date-time with, or nothing if these options are
+   * for numbers.
    */
   public abstract Optional<DateTimeFormatOptions> forDatesAndTimes();
 
   /**
-   * Options for numbers: a number of decimals, from 0 to 9, or up to 9 decimals by default.
+   * Returns the options to format the number of a calculated duration with, or nothing if these
+   * options are for dates and times. They are those for numbers, unless no number of decimals is given.
+   */
+  public Optional<NumberFormatOptions> forCalculatedDurations() {
+    return this.forNumbers();
+  }
+
+  /**
+   * Options for numbers: a number of decimals, from 0 to 9, or by default up to a number of decimals:
+   * 9 for a number, and 1 for the number of days of a calculated duration.
    */
   public static class NumberFormatOptions extends FormatOptions {
 
     private final OptionalInt decimals;
 
+    /** The most decimals displayed when no number of decimals is given. */
+    private final int maximumDecimals;
+
+    /** Whether the number is rounded to the decimals displayed before it is formatted. */
+    private final boolean rounded;
+
     public NumberFormatOptions(final int decimals, final boolean noUnit) {
       super(noUnit);
       this.decimals = OptionalInt.of(decimals);
+      this.maximumDecimals = decimals;
+      this.rounded = true;
     }
 
-    private NumberFormatOptions(final boolean noUnit) {
+    private NumberFormatOptions(final boolean noUnit, final int maximumDecimals, final boolean rounded) {
       super(noUnit);
       this.decimals = OptionalInt.empty();
+      this.maximumDecimals = maximumDecimals;
+      this.rounded = rounded;
     }
 
     /**
-     * Returns the number of decimals given, or nothing if none is given and up to 9 are displayed.
+     * Returns the number of decimals given, or nothing if none is given and up to the default
+     * maximum are displayed.
      */
     public OptionalInt getDecimals() {
       return this.decimals;
     }
 
     /**
-     * Returns the format-number pattern for the number of decimals, or for up to 9 decimals by
-     * default.
+     * Returns the most decimals displayed: the number of decimals given, or else the default maximum.
+     */
+    public int getMaximumDecimals() {
+      return this.maximumDecimals;
+    }
+
+    /**
+     * Returns whether the number is rounded to the decimals displayed before it is formatted, so that a
+     * number exactly halfway is rounded up and the label of a unit agrees with the number displayed. It is
+     * rounded when a number of decimals is given, and for the days of a calculated duration, which have at
+     * most one decimal by default. A number without a number of decimals is displayed as it is, without
+     * rounding.
+     */
+    public boolean isRounded() {
+      return this.rounded;
+    }
+
+    /**
+     * Returns the format-number pattern for the number of decimals, or for up to the default maximum
+     * of decimals.
      */
     public String getNumberPattern() {
       if (this.decimals.isEmpty()) {
-        return "#,##0.#########";
+        return this.maximumDecimals == 0 ? "#,##0" : "#,##0." + "#".repeat(this.maximumDecimals);
       }
       int count = this.decimals.getAsInt();
       return count == 0 ? "#,##0" : "#,##0." + "0".repeat(count);
@@ -167,7 +206,8 @@ public abstract class FormatOptions implements ParsedEntity {
 
   /**
    * Options that give neither a number of decimals nor a style: a number is displayed with up to 9
-   * decimals, and a date or a time in the short style.
+   * decimals, the days of a calculated duration with up to 1 decimal, and a date, a time or a date-time in the
+   * short style.
    */
   public static class DefaultFormatOptions extends FormatOptions {
 
@@ -182,7 +222,12 @@ public abstract class FormatOptions implements ParsedEntity {
 
     @Override
     public Optional<NumberFormatOptions> forNumbers() {
-      return Optional.of(new NumberFormatOptions(this.hideUnit()));
+      return Optional.of(new NumberFormatOptions(this.hideUnit(), 9, false));
+    }
+
+    @Override
+    public Optional<NumberFormatOptions> forCalculatedDurations() {
+      return Optional.of(new NumberFormatOptions(this.hideUnit(), 1, true));
     }
 
     @Override

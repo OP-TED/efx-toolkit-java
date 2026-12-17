@@ -11,6 +11,7 @@ public enum EfxKeyword {
   INDICATOR("indicator", EfxDataType.INDICATOR),
   DATE("date", EfxDataType.DATE),
   TIME("time", EfxDataType.TIME),
+  DATE_TIME("date-time", EfxDataType.DATE_TIME),
 
   // Indicator literals
   TRUE("TRUE", EfxDataType.INDICATOR),

@@ -22,6 +22,7 @@ import eu.europa.ted.efx.model.expressions.iteration.IteratorExpression;
 import eu.europa.ted.efx.model.expressions.iteration.IteratorListExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.ScalarExpression;
@@ -29,6 +30,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.expressions.scalar.TimeExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
@@ -555,12 +557,25 @@ public interface ScriptGenerator {
   public NumericExpression composeAbsFunction(NumericExpression number);
 
   /**
-   * Returns the target language script that rounds a number to the nearest integer.
+   * Returns the target language script that rounds a number to the nearest integer. A number exactly
+   * half-way is rounded up, towards positive infinity: 2.5 gives 3, and -2.5 gives -2.
    *
    * @param number The numeric expression to round.
    * @return A numeric expression representing the rounded value.
    */
   public NumericExpression composeRoundFunction(NumericExpression number);
+
+  /**
+   * Returns the target language script that rounds a number to the given number of decimals, such as
+   * 1.04 to 1 decimal, which gives 1.0. A number exactly half-way is rounded up, towards positive
+   * infinity, as by {@link #composeRoundFunction(NumericExpression)}: 1.25 gives 1.3, and -1.25 gives
+   * -1.2.
+   *
+   * @param number The numeric expression to round.
+   * @param decimals The number of decimals to keep, 0 or more.
+   * @return A numeric expression representing the rounded value.
+   */
+  public NumericExpression composeRoundFunction(NumericExpression number, int decimals);
 
   /**
    * Returns the target language script that rounds a number down (towards negative infinity).
@@ -875,6 +890,9 @@ public interface ScriptGenerator {
   public BooleanExpression composeUniqueValueCondition(TimeExpression needle,
       TimeSequenceExpression haystack);
 
+  public BooleanExpression composeUniqueValueCondition(DateTimeExpression needle,
+      DateTimeSequenceExpression haystack);
+
   public BooleanExpression composeUniqueValueCondition(DurationExpression needle,
       DurationSequenceExpression haystack);
 
@@ -953,6 +971,28 @@ public interface ScriptGenerator {
 
   // #endregion Time Functions ------------------------------------------------
 
+  // #region Date-time Functions ----------------------------------------------
+
+  /**
+   * Returns the target language script that joins a date and a time into a date-time. The
+   * date-time has the timezone of the time: the timezone of the date is always ignored, also when
+   * the two differ. When the date or the time is missing, there is no date-time.
+   *
+   * @param date The date.
+   * @param time The time of that date.
+   * @return A date-time expression representing the moment.
+   */
+  public DateTimeExpression composeDateTime(DateExpression date, TimeExpression time);
+
+  /**
+   * Returns the current moment as a date-time expression in the target language.
+   *
+   * @return A date-time expression representing the current date and time.
+   */
+  public DateTimeExpression getCurrentDateTime();
+
+  // #endregion Date-time Functions -------------------------------------------
+
   // #region Duration Functions -----------------------------------------------
 
   /**
@@ -965,6 +1005,16 @@ public interface ScriptGenerator {
   public DurationExpression composeToDayTimeDurationConversion(StringExpression text);
 
   /**
+   * Returns the target language script that converts a duration to a day-time duration. A day-time
+   * duration keeps its days, hours, minutes and seconds. A year-month duration has none of these, so
+   * it gives a duration of zero.
+   *
+   * @param duration The duration expression to convert.
+   * @return A duration expression representing the converted value.
+   */
+  public DurationExpression composeToDayTimeDurationConversion(DurationExpression duration);
+
+  /**
    * Returns the target language script that converts a string to a year-month duration
    * (e.g. {@code "P2Y3M"} for 2 years and 3 months).
    *
@@ -974,6 +1024,16 @@ public interface ScriptGenerator {
   public DurationExpression composeToYearMonthDurationConversion(StringExpression text);
 
   public DurationExpression composeSubtraction(DateExpression startDate, DateExpression endDate);
+
+  /**
+   * Returns the target language script that gives the time between two date-times, as a
+   * day-time duration.
+   *
+   * @param start The earlier date-time.
+   * @param end The later date-time.
+   * @return A duration expression, negative when the start is after the end.
+   */
+  public DurationExpression composeSubtraction(DateTimeExpression start, DateTimeExpression end);
 
   public StringExpression composeNumberFormatting(NumericExpression number,
       StringExpression format);
@@ -1029,8 +1089,47 @@ public interface ScriptGenerator {
    */
   public StringExpression composeFormatTimeLong(TimeExpression time);
 
+  /**
+   * Formats a date-time as the short format of its date followed by the short format of its time
+   * (e.g. 15/02/2026 14:30 +01:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeShort(DateTimeExpression dateTime);
+
+  /**
+   * Formats a date-time as the medium format of its date followed by the medium format of its time
+   * (e.g. 15 Feb 2026 14:30:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeMedium(DateTimeExpression dateTime);
+
+  /**
+   * Formats a date-time as the long format of its date followed by the long format of its time
+   * (e.g. 15 February 2026 14:30:00 +01:00).
+   *
+   * @param dateTime The date-time expression to format.
+   * @return A string expression representing the formatted date-time.
+   */
+  public StringExpression composeFormatDateTimeLong(DateTimeExpression dateTime);
+
   public DurationExpression composeMultiplication(final NumericExpression number,
       final DurationExpression duration);
+
+  /**
+   * Returns the target language script that divides a duration by another, such as a duration by
+   * one day to give its number of days, with decimals.
+   *
+   * @param dividend The duration to divide.
+   * @param divisor The duration to divide it by, of the same kind (days and times, or years and
+   *        months).
+   * @return A numeric expression representing how many times the divisor fits in the dividend.
+   */
+  public NumericExpression composeDivision(final DurationExpression dividend,
+      final DurationExpression divisor);
 
   public DurationExpression composeAddition(final DurationExpression left,
       final DurationExpression right);

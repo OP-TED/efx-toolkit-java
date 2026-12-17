@@ -69,6 +69,7 @@ import eu.europa.ted.efx.model.rules.AssertRule;
 import eu.europa.ted.efx.model.rules.Behaviour;
 import eu.europa.ted.efx.model.rules.BehaviourKind;
 import eu.europa.ted.efx.model.rules.ValidationPlan;
+import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.rules.NoticeSubtypeRange;
 import eu.europa.ted.efx.model.rules.ReportRule;
 import eu.europa.ted.efx.model.rules.RuleSet;
@@ -81,6 +82,7 @@ import eu.europa.ted.efx.model.rules.ValidationStage;
 import eu.europa.ted.efx.model.identifiers.DynamicFunction;
 import eu.europa.ted.efx.model.identifiers.DynamicVariable;
 import eu.europa.ted.efx.model.identifiers.Function;
+import eu.europa.ted.efx.model.identifiers.ParsedParameter;
 import eu.europa.ted.efx.model.identifiers.ParsedParameters;
 import eu.europa.ted.efx.model.identifiers.Variable;
 import eu.europa.ted.efx.sdk2.EfxExpressionVisitor.ReadAs;
@@ -1053,10 +1055,20 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
 
   /**
    * Declares a dynamic function. The function is declared before the scope of its parameters
-   * closes, so it cannot take the name of one of its parameters.
+   * closes, so it cannot take the name of one of its parameters. A parameter cannot be a
+   * date-time, which the API it calls does not take.
    */
   @Override
   public void exitDynamicFunctionDeclaration(DynamicFunctionDeclarationContext ctx) {
+    if (ctx.parameterList() != null) {
+      for (ParameterDeclarationContext parameter : ctx.parameterList().parameterDeclaration()) {
+        if (EfxDataType.DateTime.class.isAssignableFrom(TypedExpression
+            .getEfxDataType(EfxExpressionVisitor.typeOf(parameter.typeDeclaration())))) {
+          throw InvalidUsageException.dateTimeApiParameter(parameter,
+              ParsedParameter.describe(parameter.parameterName.getText()));
+        }
+      }
+    }
     ParsedParameters params = this.translation.stack().pop(ParsedParameters.class);
     String apiName = ctx.functionName.getText();
     String endpointName = ctx.endpointName != null ? unquote(ctx.endpointName.getText()) : "default";

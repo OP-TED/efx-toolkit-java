@@ -24,6 +24,7 @@ import eu.europa.ted.efx.model.builtins.SequenceFunctions;
 import eu.europa.ted.efx.model.builtins.StringFunctions;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.StringSequenceExpression;
@@ -41,7 +42,7 @@ class SignatureTest {
     final List<Class<?>> sequences = List.of(StringSequenceExpression.class,
         BooleanSequenceExpression.class, NumericSequenceExpression.class,
         DateSequenceExpression.class, TimeSequenceExpression.class,
-        DurationSequenceExpression.class);
+        DateTimeSequenceExpression.class, DurationSequenceExpression.class);
     assertEquals(sequences, forms.stream()
         .map(form -> form.getParameters().get(0).getType().getExpressionType())
         .collect(Collectors.toList()));

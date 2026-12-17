@@ -284,8 +284,22 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     return this.getAbsolutePathOfField(sdkField);
   }
 
+  /**
+   * Returns the type of a field, which gives the type of the paths that refer to it. No field can have
+   * the type date-time: a notice records a date and a time in two fields, which :dateTime joins.
+   *
+   * @throws SdkInconsistencyException if the field has the type date-time
+   */
+  private static FieldTypes fieldTypeOf(final SdkField sdkField) {
+    final FieldTypes fieldType = FieldTypes.fromString(sdkField.getType());
+    if (fieldType == FieldTypes.DATE_TIME) {
+      throw SdkInconsistencyException.dateTimeField(sdkField.getId());
+    }
+    return fieldType;
+  }
+
   private PathExpression getAbsolutePathOfField(final SdkField sdkField) {
-    FieldTypes fieldType = FieldTypes.fromString(sdkField.getType());
+    FieldTypes fieldType = fieldTypeOf(sdkField);
     if (this.isFieldRepeatableFromContext(sdkField, this.getRootNode())) {
       return SequencePath.instantiate(sdkField.getXpathAbsolute(), fieldType);
     } else {
@@ -360,9 +374,9 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     String relativeScript = XPathProcessor.contextualize(context.getXpathAbsolute(), sdkField.getXpathAbsolute());
 
     if (isFieldRepeatableFromContext(sdkField, context)) {
-      return SequencePath.instantiate(relativeScript, FieldTypes.fromString(sdkField.getType()));
+      return SequencePath.instantiate(relativeScript, fieldTypeOf(sdkField));
     } else {
-      return ScalarPath.instantiate(relativeScript, FieldTypes.fromString(sdkField.getType()));
+      return ScalarPath.instantiate(relativeScript, fieldTypeOf(sdkField));
     }
   }
 
@@ -370,9 +384,9 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     String relativeScript = XPathProcessor.contextualize(context.getXpathAbsolute(), sdkField.getXpathAbsolute());
 
     if (this.isFieldRepeatableFromContext(sdkField, context)) {
-      return SequencePath.instantiate(relativeScript, FieldTypes.fromString(sdkField.getType()));
+      return SequencePath.instantiate(relativeScript, fieldTypeOf(sdkField));
     } else {
-      return ScalarPath.instantiate(relativeScript, FieldTypes.fromString(sdkField.getType()));
+      return ScalarPath.instantiate(relativeScript, fieldTypeOf(sdkField));
     }
   }
 
@@ -513,6 +527,24 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
+  public String getDateFieldIdOfTimeField(final String fieldId) {
+    final SdkField sdkField = this.resolveField(fieldId);
+    if (sdkField == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+    return sdkField.getDateFieldId();
+  }
+
+  @Override
+  public String getTimeFieldIdOfDateField(final String fieldId) {
+    final SdkField sdkField = this.resolveField(fieldId);
+    if (sdkField == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+    return sdkField.getTimeFieldId();
+  }
+
+  @Override
   public PathExpression getAbsolutePathOfFieldWithoutTheAttribute(final String fieldId) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField == null) {
@@ -524,7 +556,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     }
 
     String pathToElement = sdkField.getXpathInfo().getPathToLastElement();
-    FieldTypes fieldType = FieldTypes.fromString(sdkField.getType());
+    FieldTypes fieldType = fieldTypeOf(sdkField);
     if (this.isFieldRepeatableFromContext(sdkField, this.getRootNode())) {
       return SequencePath.instantiate(pathToElement, fieldType);
     } else {

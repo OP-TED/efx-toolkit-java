@@ -65,6 +65,12 @@ class EfxValidationDependencyExtractorTest extends EfxTestsBase {
     assertDependencyGraph("testMultipleRules_SameTarget");
   }
 
+  /** A rule that reads a date-time depends on the date field paired with the time field. */
+  @Test
+  void testDateTime() throws IOException {
+    assertDependencyGraph("testDateTime");
+  }
+
   @Test
   void testMultipleRules_DifferentTargets() throws IOException {
     assertDependencyGraph("testMultipleRules_DifferentTargets");
