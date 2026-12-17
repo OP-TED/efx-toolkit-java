@@ -3662,6 +3662,43 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "ND-Root", "BT-00-StartTime:dateTime <= current-date-time()");
   }
 
+  /** A duration added to a date-time gives a date-time, whichever is written first. */
+  @Test
+  void testDateTimePlusDuration() {
+    testExpressionTranslationWithContext("(current-dateTime() + xs:dayTimeDuration('P1D'))",
+        "ND-Root", "current-date-time() + P1D");
+    testExpressionTranslationWithContext("(current-dateTime() + xs:dayTimeDuration('P1D'))",
+        "ND-Root", "P1D + current-date-time()");
+  }
+
+  @Test
+  void testDateTimeMinusDuration() {
+    testExpressionTranslationWithContext("(current-dateTime() - xs:yearMonthDuration('P1M'))",
+        "ND-Root", "current-date-time() - P1M");
+  }
+
+  /** A date-time compared with the current date-time moved back by a day. */
+  @Test
+  void testDateTimeComparedWithAMovedDateTime() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) >= (current-dateTime() - xs:dayTimeDuration('P1D'))",
+        "ND-Root", "BT-00-StartTime:dateTime >= current-date-time() - P1D");
+  }
+
+  @Test
+  void testAddDurationFunction_WithADateTime() {
+    testExpressionTranslationWithContext(
+        "(dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) + xs:dayTimeDuration('P3D'))",
+        "ND-Root", "add-duration(BT-00-StartTime:dateTime, P3D)");
+  }
+
+  @Test
+  void testSubtractDurationFunction_WithADateTime() {
+    testExpressionTranslationWithContext(
+        "(current-dateTime() - (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())))",
+        "ND-Root", "subtract-duration(current-date-time(), BT-00-Duration)");
+  }
+
   @Test
   void testDateTimeIterator() {
     testExpressionTranslationWithContext(
@@ -5780,7 +5817,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_ArithmeticOperator_GivesEveryTypeThePositionTakes() {
     assertTypeError(TypeMismatchException.ErrorCode.INCOMPATIBLE_OPERANDS,
         "line 1:21 Type mismatch. Operator '+' cannot take 'text' and 'number'."
-            + " Its left operand must be 'number', 'duration' or 'date'.",
+            + " Its left operand must be 'number', 'duration', 'date' or 'date-time'.",
         "'a' + 1");
   }
 

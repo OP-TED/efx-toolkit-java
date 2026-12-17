@@ -1346,6 +1346,17 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testDisplayTemplate_DateTimePlusDuration_IsDisplayedAsADateTime() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { text('reply by: ')eval(format-dateTime((current-dateTime() + xs:dayTimeDuration('P3D')), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY reply by\\: ${current-date-time() + P3D};"));
+  }
+
+  @Test
   void testDisplayTemplate_WithTimeFunction() {
     assertEquals(
         lines(

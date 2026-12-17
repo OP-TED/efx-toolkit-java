@@ -81,11 +81,17 @@ public enum TemporalFunctions implements BuiltIn {
 
   ADD_DURATION("add-duration",
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
-          (script, date, duration) -> script.composeAddition(date, duration))),
+          (script, date, duration) -> script.composeAddition(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeAddition(dateTime, duration))),
 
   SUBTRACT_DURATION("subtract-duration",
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
-          (script, date, duration) -> script.composeSubtraction(date, duration)));
+          (script, date, duration) -> script.composeSubtraction(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeSubtraction(dateTime, duration)));
 
   private final String name;
   private final List<Overload> overloads;

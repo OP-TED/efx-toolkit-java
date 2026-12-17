@@ -991,6 +991,31 @@ public interface ScriptGenerator {
    */
   public DateTimeExpression getCurrentDateTime();
 
+  /**
+   * Returns the target language script that moves a date-time forward by a duration. A duration in
+   * years and months moves it by that number of months, and keeps the day of the month, or gives
+   * the last day of the month when that day does not exist: 31 January plus one month is the last
+   * day of February. Any other duration moves it by that period of time, hours, minutes and seconds
+   * included. The result keeps the timezone of the date-time.
+   *
+   * @param dateTime The date-time to move.
+   * @param duration The duration to add. A negative duration moves the date-time back.
+   * @return A date-time expression representing the moved moment.
+   */
+  public DateTimeExpression composeAddition(DateTimeExpression dateTime,
+      DurationExpression duration);
+
+  /**
+   * Returns the target language script that moves a date-time back by a duration, as
+   * {@link #composeAddition(DateTimeExpression, DurationExpression)} moves it forward.
+   *
+   * @param dateTime The date-time to move.
+   * @param duration The duration to subtract. A negative duration moves the date-time forward.
+   * @return A date-time expression representing the moved moment.
+   */
+  public DateTimeExpression composeSubtraction(DateTimeExpression dateTime,
+      DurationExpression duration);
+
   // #endregion Date-time Functions -------------------------------------------
 
   // #region Duration Functions -----------------------------------------------

@@ -51,6 +51,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DatePath;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DynamicExpression;
 import eu.europa.ted.efx.model.expressions.scalar.MultilingualStringPath;
@@ -79,6 +80,8 @@ class ResolutionTest {
       Expression.instantiate("$date", DatePath.class);
   private static final DurationLiteral DURATION =
       Expression.instantiate("$duration", DurationLiteral.class);
+  private static final DateTimeExpression DATE_TIME =
+      Expression.instantiate("$dateTime", DateTimeExpression.class);
   private static final StringLiteral TEXT =
       Expression.instantiate("$text", StringLiteral.class);
   private static final StringLiteral OTHER_TEXT =
@@ -126,6 +129,27 @@ class ResolutionTest {
     TypedExpression result = compose(ArithmeticOperators.PLUS, DURATION, DATE_FIELD);
     assertEquals(DateExpression.class, result.getClass());
     assertEquals("($date + $duration)", result.getScript());
+  }
+
+  @Test
+  void testDateTimePlusDuration_IsADateTimeAddition() {
+    TypedExpression result = compose(ArithmeticOperators.PLUS, DATE_TIME, DURATION);
+    assertEquals(DateTimeExpression.class, result.getClass());
+    assertEquals("($dateTime + $duration)", result.getScript());
+  }
+
+  @Test
+  void testDurationPlusDateTime_IsTheSameDateTimeAddition() {
+    TypedExpression result = compose(ArithmeticOperators.PLUS, DURATION, DATE_TIME);
+    assertEquals(DateTimeExpression.class, result.getClass());
+    assertEquals("($dateTime + $duration)", result.getScript());
+  }
+
+  @Test
+  void testDateTimeMinusDuration_IsADateTimeSubtraction() {
+    TypedExpression result = compose(ArithmeticOperators.MINUS, DATE_TIME, DURATION);
+    assertEquals(DateTimeExpression.class, result.getClass());
+    assertEquals("($dateTime - $duration)", result.getScript());
   }
 
   @Test
@@ -191,7 +215,8 @@ class ResolutionTest {
 
   @Test
   void testTextPlusNumber_IsRejectedAtTheTextByEveryOverload() {
-    assertEquals(List.of(0, 0, 0, 0), positions(mismatch(ArithmeticOperators.PLUS, TEXT, NUMBER)));
+    assertEquals(List.of(0, 0, 0, 0, 0, 0),
+        positions(mismatch(ArithmeticOperators.PLUS, TEXT, NUMBER)));
   }
 
   @Test

@@ -974,6 +974,20 @@ public class XPathScriptGenerator implements ScriptGenerator {
     return new DateTimeExpression("current-dateTime()");
   }
 
+  @Override
+  public DateTimeExpression composeAddition(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " + "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
+  }
+
+  @Override
+  public DateTimeExpression composeSubtraction(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " - "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
+  }
+
   //#endregion Date-time functions --------------------------------------------
 
   //#region Duration functions ------------------------------------------------

@@ -37,7 +37,13 @@ public enum ArithmeticOperators implements BuiltIn {
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
           (script, date, duration) -> script.composeAddition(date, duration)),
       overload(signature(parameter("duration", DURATION), parameter("date", DATE)).returning(DATE),
-          (script, duration, date) -> script.composeAddition(date, duration))),
+          (script, duration, date) -> script.composeAddition(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeAddition(dateTime, duration)),
+      overload(signature(parameter("duration", DURATION), parameter("dateTime", DATE_TIME))
+          .returning(DATE_TIME),
+          (script, duration, dateTime) -> script.composeAddition(dateTime, duration))),
 
   MINUS("-",
       numeric("-"),
@@ -49,7 +55,10 @@ public enum ArithmeticOperators implements BuiltIn {
           .returning(DURATION),
           (script, end, start) -> script.composeSubtraction(start, end)),
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
-          (script, date, duration) -> script.composeSubtraction(date, duration))),
+          (script, date, duration) -> script.composeSubtraction(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeSubtraction(dateTime, duration))),
 
   MULTIPLY("*",
       numeric("*"),
