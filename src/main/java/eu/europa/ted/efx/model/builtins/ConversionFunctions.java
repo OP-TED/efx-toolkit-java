@@ -16,6 +16,7 @@ package eu.europa.ted.efx.model.builtins;
 import static eu.europa.ted.efx.model.constructs.Overload.overload;
 import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DATE;
+import static eu.europa.ted.efx.model.constructs.ParameterType.DATE_TIME;
 import static eu.europa.ted.efx.model.constructs.ParameterType.DURATION;
 import static eu.europa.ted.efx.model.constructs.ParameterType.INDICATOR;
 import static eu.europa.ted.efx.model.constructs.ParameterType.NUMBER;
@@ -41,6 +42,8 @@ public enum ConversionFunctions implements BuiltIn {
           (script, value) -> script.composeToStringConversion(value)),
       overload(signature(parameter("value", TIME)).returning(TEXT),
           (script, value) -> script.composeToStringConversion(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(TEXT),
+          (script, value) -> script.composeToStringConversion(value)),
       overload(signature(parameter("value", DURATION)).returning(TEXT),
           (script, value) -> script.composeToStringConversion(value))),
 
@@ -61,6 +64,10 @@ public enum ConversionFunctions implements BuiltIn {
   TO_TIME("time",
       overload(signature(parameter("value", TEXT)).returning(TIME),
           (script, value) -> script.composeToTimeConversion(value))),
+
+  TO_DATE_TIME("date-time",
+      overload(signature(parameter("value", TEXT)).returning(DATE_TIME),
+          (script, value) -> script.composeToDateTimeConversion(value))),
 
   TO_DAY_TIME_DURATION("day-time-duration",
       overload(signature(parameter("value", TEXT)).returning(DURATION),

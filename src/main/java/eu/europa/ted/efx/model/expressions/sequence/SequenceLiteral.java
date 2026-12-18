@@ -42,6 +42,7 @@ public interface SequenceLiteral extends SequenceExpression, LiteralExpression {
       entry(EfxDataType.Number.class, NumericSequenceLiteral.class),
       entry(EfxDataType.Date.class, DateSequenceLiteral.class),
       entry(EfxDataType.Time.class, TimeSequenceLiteral.class),
+      entry(EfxDataType.DateTime.class, DateTimeSequenceLiteral.class),
       entry(EfxDataType.Duration.class, DurationSequenceLiteral.class)
   );
 

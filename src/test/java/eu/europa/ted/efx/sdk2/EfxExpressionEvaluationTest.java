@@ -268,6 +268,36 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
     assertResult("15", "day(BT-00-Zoned-Time:dateTime)", DATE_TIMES);
   }
 
+  /**
+   * A date-time literal is the same moment as a date-time read from the notice when they are the
+   * same moment, whatever their timezones: 14 December 2026 at 11:30+01:00 is 10:30 UTC.
+   */
+  @Test
+  void testDateTimeLiteral_ComparedWithADateTimeOfTheNotice() {
+    assertResult("true", "BT-00-StartTime:dateTime == 2026-12-14T10:30:00Z", DATE_TIMES);
+    assertResult("true", "BT-00-StartTime:dateTime < 2026-12-14T11:30:00Z", DATE_TIMES);
+    assertResult("2026-12-18T10:00:00Z", "2026-12-17T10:00:00Z + P1D");
+  }
+
+  /** A date-time read from text, and written as text, in the form of a literal. */
+  @Test
+  void testDateTimeConversions_ToAndFromText() {
+    assertResult("true",
+        "date-time('2026-12-14T11:30:00+01:00') == BT-00-StartTime:dateTime", DATE_TIMES);
+    assertResult("2026-12-14T11:30:00+01:00", "text(BT-00-StartTime:dateTime)", DATE_TIMES);
+  }
+
+  /**
+   * A text may give a date-time without a timezone, or with fractions of a second, and a date-time
+   * without a timezone is written without one.
+   */
+  @Test
+  void testDateTimeConversions_WithoutTimezoneOrWithFractions() {
+    assertResult("2026-03-01T10:00:00", "text(BT-00-StartTime:dateTime)", NESTED_DATE_TIMES);
+    assertResult("2026-12-17T10:00:00", "text(date-time('2026-12-17T10:00:00'))");
+    assertResult("0.5", "seconds(date-time('2026-12-17T10:00:00.5Z'))");
+  }
+
   /** The start date-time of the notice, 14 December 2026, is more than a day before now. */
   @Test
   void testDateTime_ComparedWithNowMovedBack() {

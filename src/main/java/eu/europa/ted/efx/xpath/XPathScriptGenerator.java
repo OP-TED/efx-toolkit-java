@@ -43,6 +43,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
@@ -225,6 +226,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public TimeLiteral getTimeLiteralEquivalent(String literal) {
     return new TimeLiteral("xs:time(" + quoted(literal) + ")");
+  }
+
+  @Override
+  public DateTimeLiteral getDateTimeLiteralEquivalent(String literal) {
+    return new DateTimeLiteral("xs:dateTime(" + quoted(literal) + ")");
   }
 
   @Override
@@ -726,6 +732,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public StringExpression composeToStringConversion(DateTimeExpression dateTime) {
+    return new StringExpression("string(" + dateTime.getScript() + ")");
+  }
+
+  @Override
   public StringExpression composeToStringConversion(DurationExpression duration) {
     return new StringExpression("string(" + duration.getScript() + ")");
   }
@@ -1002,6 +1013,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public DateTimeExpression getCurrentDateTime() {
     return new DateTimeExpression("current-dateTime()");
+  }
+
+  @Override
+  public DateTimeExpression composeToDateTimeConversion(StringExpression text) {
+    return new DateTimeExpression("xs:dateTime(" + text.getScript() + ")");
   }
 
   @Override

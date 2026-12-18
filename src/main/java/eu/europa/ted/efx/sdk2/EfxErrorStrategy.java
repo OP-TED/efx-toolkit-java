@@ -94,6 +94,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(RULE_booleanLiteral, "boolean value"),
             Map.entry(RULE_dateLiteral, "date"),
             Map.entry(RULE_timeLiteral, "time"),
+            Map.entry(RULE_dateTimeLiteral, "date-time"),
             Map.entry(RULE_durationLiteral, "duration"),
 
             // Functions and arguments
@@ -293,6 +294,7 @@ public class EfxErrorStrategy extends DefaultErrorStrategy {
             Map.entry(EfxLexer.DecimalLiteral, "a decimal number"),
             Map.entry(EfxLexer.DateLiteral, "a date"),
             Map.entry(EfxLexer.TimeLiteral, "a time"),
+            Map.entry(EfxLexer.DateTimeLiteral, "a date-time"),
             Map.entry(EfxLexer.DayTimeDurationLiteral, "a duration"),
             Map.entry(EfxLexer.YearMonthDurationLiteral, "a duration"),
             Map.entry(EfxLexer.UuidV4Literal, "a UUID"),

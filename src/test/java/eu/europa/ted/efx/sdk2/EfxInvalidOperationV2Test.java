@@ -587,8 +587,11 @@ class EfxInvalidOperationV2Test extends EfxTestsBase {
             "Operator '<' cannot take 'date' and 'date-time'"),
         typeError("BT-00-StartTime:dateTime == BT-00-StartTime", INCOMPATIBLE_OPERANDS,
             "Operator '==' cannot take 'date-time' and 'time'"),
-        typeError("text(current-date-time())", CANNOT_CONVERT,
-            "Function 'text' cannot take 'date-time'"),
+        typeError("date-time(1)", CANNOT_CONVERT,
+            "Function 'date-time' cannot take 'number'"),
+        typeError("date-time(current-date())", CANNOT_CONVERT,
+            "Function 'date-time' cannot take 'date'"),
+        syntaxError("2026-12-17T10:00:00"),
         syntaxError("current-date-time(1)"),
 
         // Each argument of a built-in function has the type its parameter declares

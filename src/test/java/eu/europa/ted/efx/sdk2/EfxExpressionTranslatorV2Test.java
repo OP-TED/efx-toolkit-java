@@ -3699,6 +3699,36 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "ND-Root", "subtract-duration(current-date-time(), BT-00-Duration)");
   }
 
+  /** A date-time literal: a date without its timezone, the letter T, and a time with its own. */
+  @Test
+  void testDateTimeLiteral() {
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00Z')", "ND-Root",
+        "2026-12-17T10:00:00Z");
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00+01:00')", "ND-Root",
+        "2026-12-17T10:00:00+01:00");
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00-05:00')", "ND-Root",
+        "2026-12-17T10:00:00-05:00");
+  }
+
+  @Test
+  void testDateTimeComparedWithALiteral() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) < xs:dateTime('2027-01-01T00:00:00Z')",
+        "ND-Root", "BT-00-StartTime:dateTime < 2027-01-01T00:00:00Z");
+  }
+
+  @Test
+  void testDateTimeConversionFunction() {
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00Z')", "ND-Root",
+        "date-time('2026-12-17T10:00:00Z')");
+  }
+
+  @Test
+  void testTextOfADateTime() {
+    testExpressionTranslationWithContext("string(current-dateTime())", "ND-Root",
+        "text(current-date-time())");
+  }
+
   /** The parts of a date-time are read from the date-time, in its own timezone. */
   @Test
   void testPartsOfADateTime() {
@@ -5858,7 +5888,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_Function_NamedAsWritten() {
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:21 Type mismatch. Function 'string' cannot take 'text'."
-            + " Its argument must be 'number', 'indicator', 'date', 'time' or 'duration'.",
+            + " Its argument must be 'number', 'indicator', 'date', 'time', 'date-time' or 'duration'.",
         "string('a')");
   }
 

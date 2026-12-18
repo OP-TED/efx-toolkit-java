@@ -419,6 +419,15 @@ public interface ScriptGenerator {
 
   public TimeExpression getTimeLiteralEquivalent(final String efxLiteral);
 
+  /**
+   * Returns the date-time literal in the target language.
+   *
+   * @param efxLiteral The date-time literal in EFX, such as {@code 2026-12-17T10:00:00Z}: a date
+   *        without its timezone, the letter T, and a time with its timezone.
+   * @return The date-time literal in the target language.
+   */
+  public DateTimeExpression getDateTimeLiteralEquivalent(final String efxLiteral);
+
   public DurationExpression getDurationLiteralEquivalent(final String efxLiteral);
 
   // #region Numeric Functions ------------------------------------------------
@@ -724,6 +733,16 @@ public interface ScriptGenerator {
    * @return A string expression representing the converted value.
    */
   public StringExpression composeToStringConversion(TimeExpression time);
+
+  /**
+   * Returns the target language script that converts a date-time to its string representation:
+   * the date, the letter T and the time, with fractions of a second if it has any, and its timezone
+   * if it has one, such as {@code 2026-12-17T10:00:00Z} or {@code 2026-12-17T10:00:00}.
+   *
+   * @param dateTime The date-time expression to convert.
+   * @return A string expression representing the converted value.
+   */
+  public StringExpression composeToStringConversion(DateTimeExpression dateTime);
 
   /**
    * Returns the target language script that converts a duration to its string representation.
@@ -1045,6 +1064,16 @@ public interface ScriptGenerator {
    * @return A date-time expression representing the current date and time.
    */
   public DateTimeExpression getCurrentDateTime();
+
+  /**
+   * Returns the target language script that converts a string to a date-time. The string has the
+   * date, the letter T and the time, optionally with fractions of a second and a timezone, such as
+   * {@code 2026-12-17T10:00:00Z} or {@code 2026-12-17T10:00:00.5}.
+   *
+   * @param text The string expression to convert.
+   * @return A date-time expression representing the converted value.
+   */
+  public DateTimeExpression composeToDateTimeConversion(StringExpression text);
 
   /**
    * Returns the target language script that moves a date-time forward by a duration. A duration in

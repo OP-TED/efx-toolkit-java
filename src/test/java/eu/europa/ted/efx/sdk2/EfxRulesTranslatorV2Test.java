@@ -808,6 +808,20 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
         "the rule compares each date-time of the variable");
   }
 
+  /** A rule can compare a date-time with a date-time literal. */
+  @Test
+  void testDateTimeLiteral_InARule() throws IOException {
+    String rules = "---- STAGE 1a ----\n"
+        + "WITH ND-Root\n"
+        + "ASSERT BT-00-StartTime:dateTime >= 2026-01-01T00:00:00Z\n"
+        + "AS ERROR R-LIT-DT1\n"
+        + "FOR BT-00-StartTime IN *;\n";
+    Map<String, String> outputFiles = translator.translateRules(rules);
+    assertTrue(outputFiles.values().stream().anyMatch(file -> file.contains(
+        "&gt;= xs:dateTime('2026-01-01T00:00:00Z')")),
+        "the rule compares the date-time with the literal");
+  }
+
   //#endregion Variable tests (output verification)
 
   //#region Sequence variable tests

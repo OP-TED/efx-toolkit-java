@@ -1432,6 +1432,18 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         translateTemplate("WITH ND-Root DISPLAY ${current-date-time()};"));
   }
 
+  /** A date-time literal is displayed as any date-time. */
+  @Test
+  void testExpressionBlock_DateTimeLiteral() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(format-dateTime(xs:dateTime('2026-12-17T10:00:00Z'), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${2026-12-17T10:00:00Z};"));
+  }
+
   @Test
   void testExpressionBlock_DateTimeInTheLongStyle() {
     assertEquals(
