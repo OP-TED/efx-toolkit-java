@@ -407,6 +407,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   }
 
   @Override
+  public Subexpression<?> visitDateTimeSequenceLiteral(final DateTimeSequenceLiteralContext ctx) {
+    return this.literalList(ctx.dateTimeLiteral(), DateTimeExpression.class,
+        DateTimeSequenceExpression.class);
+  }
+
+  @Override
   public Subexpression<?> visitDurationSequenceLiteral(final DurationSequenceLiteralContext ctx) {
     return this.literalList(ctx.durationLiteral(), DurationExpression.class,
         DurationSequenceExpression.class);

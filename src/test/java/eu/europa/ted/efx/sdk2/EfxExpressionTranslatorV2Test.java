@@ -3832,15 +3832,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testDateTimeParameterOfAnExpression_IsRejected() {
-    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateExpression("WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()",
-            "2026-01-01Z"));
-    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
-        exception.getErrorCode());
-    assertTrue(exception.getMessage().contains(
-        "Parameter '$p' cannot be a date-time: EFX has no date-time literal, so no value can be passed for it."),
-        exception.getMessage());
+  void testDateTimeParameterOfAnExpression() {
+    testExpressionTranslation("xs:dateTime('2026-01-01T00:00:00Z') < current-dateTime()",
+        "WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()", "2026-01-01T00:00:00Z");
   }
 
   /**
@@ -3909,11 +3903,11 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testDateTimeSequenceParameterOfAnExpression_IsRejected() {
-    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateExpression("WITH ND-Root, date-time*:$p COMPUTE count($p)", "[2026-01-01Z]"));
-    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
-        exception.getErrorCode());
+  void testDateTimeSequenceParameterOfAnExpression() {
+    testExpressionTranslation(
+        "count((xs:dateTime('2026-01-01T00:00:00Z'),xs:dateTime('2026-12-31T23:59:59+01:00')))",
+        "WITH ND-Root, date-time*:$p COMPUTE count($p)",
+        "[2026-01-01T00:00:00Z, 2026-12-31T23:59:59+01:00]");
   }
 
   /** The SDK pairs a date field with a field that is not a time field. */
