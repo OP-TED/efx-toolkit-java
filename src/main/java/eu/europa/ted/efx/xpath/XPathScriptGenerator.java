@@ -591,6 +591,36 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public NumericExpression composeYearFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("year-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMonthFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("month-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeDayFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("day-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeHoursFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("hours-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMinutesFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("minutes-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeSecondsFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("seconds-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
   public NumericExpression composeYearsFromDurationFunction(DurationExpression duration) {
     return new NumericExpression("years-from-duration(" + duration.getScript() + ")");
   }

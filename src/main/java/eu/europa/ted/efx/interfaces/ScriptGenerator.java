@@ -525,6 +525,61 @@ public interface ScriptGenerator {
   public NumericExpression composeSecondsFunction(TimeExpression time);
 
   /**
+   * Returns the target language script that extracts the year component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the year from.
+   * @return A numeric expression representing the year.
+   */
+  public NumericExpression composeYearFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the month component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the month from.
+   * @return A numeric expression representing the month (1-12).
+   */
+  public NumericExpression composeMonthFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the day component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the day from.
+   * @return A numeric expression representing the day of the month (1-31).
+   */
+  public NumericExpression composeDayFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the hours component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the hours from.
+   * @return A numeric expression representing the hours (0-23).
+   */
+  public NumericExpression composeHoursFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the minutes component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the minutes from.
+   * @return A numeric expression representing the minutes (0-59).
+   */
+  public NumericExpression composeMinutesFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the seconds component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the seconds from.
+   * @return A numeric expression representing the seconds, from 0 to less than 60, with the
+   *         fractions of a second if the date-time has any.
+   */
+  public NumericExpression composeSecondsFunction(DateTimeExpression dateTime);
+
+  /**
    * Returns the target language script that extracts the years component from a duration.
    *
    * @param duration The duration expression to extract the years from.

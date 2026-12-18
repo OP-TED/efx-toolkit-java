@@ -3699,6 +3699,23 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "ND-Root", "subtract-duration(current-date-time(), BT-00-Duration)");
   }
 
+  /** The parts of a date-time are read from the date-time, in its own timezone. */
+  @Test
+  void testPartsOfADateTime() {
+    testExpressionTranslationWithContext("year-from-dateTime(current-dateTime())", "ND-Root",
+        "year(current-date-time())");
+    testExpressionTranslationWithContext("month-from-dateTime(current-dateTime())", "ND-Root",
+        "month(current-date-time())");
+    testExpressionTranslationWithContext("day-from-dateTime(current-dateTime())", "ND-Root",
+        "day(current-date-time())");
+    testExpressionTranslationWithContext("hours-from-dateTime(current-dateTime())", "ND-Root",
+        "hours(current-date-time())");
+    testExpressionTranslationWithContext("minutes-from-dateTime(current-dateTime())", "ND-Root",
+        "minutes(current-date-time())");
+    testExpressionTranslationWithContext("seconds-from-dateTime(current-dateTime())", "ND-Root",
+        "seconds(current-date-time())");
+  }
+
   @Test
   void testDateTimeIterator() {
     testExpressionTranslationWithContext(

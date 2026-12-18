@@ -33,26 +33,38 @@ public enum TemporalFunctions implements BuiltIn {
 
   YEAR("year",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeYearFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeYearFunction(value))),
 
   MONTH("month",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeMonthFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeMonthFunction(value))),
 
   DAY("day",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeDayFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeDayFunction(value))),
 
   HOURS("hours",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeHoursFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeHoursFunction(value))),
 
   MINUTES("minutes",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeMinutesFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeMinutesFunction(value))),
 
   SECONDS("seconds",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeSecondsFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeSecondsFunction(value))),
 
   YEARS("years",

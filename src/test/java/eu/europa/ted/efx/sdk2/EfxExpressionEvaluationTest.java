@@ -251,6 +251,23 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
         "for date-time:$d in BT-13-Time:dateTime return $d + P1D", DATE_TIMES);
   }
 
+  /**
+   * The parts of a date-time are read in its own timezone: {@code BT-00-StartTime:dateTime} is 14
+   * December 2026 at 11:30+01:00, and {@code BT-00-Zoned-Time:dateTime} is 15 December 2026 at
+   * 10:00+02:00, which is 08:00 UTC.
+   */
+  @Test
+  void testPartsOfADateTime_InItsTimezone() {
+    assertResult("2026", "year(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("12", "month(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("14", "day(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("11", "hours(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("30", "minutes(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("0", "seconds(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("10", "hours(BT-00-Zoned-Time:dateTime)", DATE_TIMES);
+    assertResult("15", "day(BT-00-Zoned-Time:dateTime)", DATE_TIMES);
+  }
+
   /** The start date-time of the notice, 14 December 2026, is more than a day before now. */
   @Test
   void testDateTime_ComparedWithNowMovedBack() {
