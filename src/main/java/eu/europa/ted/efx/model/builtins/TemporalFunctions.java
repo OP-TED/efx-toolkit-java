@@ -33,26 +33,38 @@ public enum TemporalFunctions implements BuiltIn {
 
   YEAR("year",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeYearFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeYearFunction(value))),
 
   MONTH("month",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeMonthFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeMonthFunction(value))),
 
   DAY("day",
       overload(signature(parameter("value", DATE)).returning(NUMBER),
+          (script, value) -> script.composeDayFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeDayFunction(value))),
 
   HOURS("hours",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeHoursFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeHoursFunction(value))),
 
   MINUTES("minutes",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeMinutesFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeMinutesFunction(value))),
 
   SECONDS("seconds",
       overload(signature(parameter("value", TIME)).returning(NUMBER),
+          (script, value) -> script.composeSecondsFunction(value)),
+      overload(signature(parameter("value", DATE_TIME)).returning(NUMBER),
           (script, value) -> script.composeSecondsFunction(value))),
 
   YEARS("years",
@@ -81,11 +93,17 @@ public enum TemporalFunctions implements BuiltIn {
 
   ADD_DURATION("add-duration",
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
-          (script, date, duration) -> script.composeAddition(date, duration))),
+          (script, date, duration) -> script.composeAddition(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeAddition(dateTime, duration))),
 
   SUBTRACT_DURATION("subtract-duration",
       overload(signature(parameter("date", DATE), parameter("duration", DURATION)).returning(DATE),
-          (script, date, duration) -> script.composeSubtraction(date, duration)));
+          (script, date, duration) -> script.composeSubtraction(date, duration)),
+      overload(signature(parameter("dateTime", DATE_TIME), parameter("duration", DURATION))
+          .returning(DATE_TIME),
+          (script, dateTime, duration) -> script.composeSubtraction(dateTime, duration)));
 
   private final String name;
   private final List<Overload> overloads;

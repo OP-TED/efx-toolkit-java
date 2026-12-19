@@ -43,6 +43,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
@@ -225,6 +226,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public TimeLiteral getTimeLiteralEquivalent(String literal) {
     return new TimeLiteral("xs:time(" + quoted(literal) + ")");
+  }
+
+  @Override
+  public DateTimeLiteral getDateTimeLiteralEquivalent(String literal) {
+    return new DateTimeLiteral("xs:dateTime(" + quoted(literal) + ")");
   }
 
   @Override
@@ -591,6 +597,36 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public NumericExpression composeYearFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("year-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMonthFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("month-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeDayFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("day-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeHoursFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("hours-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMinutesFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("minutes-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeSecondsFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("seconds-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
   public NumericExpression composeYearsFromDurationFunction(DurationExpression duration) {
     return new NumericExpression("years-from-duration(" + duration.getScript() + ")");
   }
@@ -693,6 +729,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public StringExpression composeToStringConversion(TimeExpression time) {
     return new StringExpression("string(" + time.getScript() + ")");
+  }
+
+  @Override
+  public StringExpression composeToStringConversion(DateTimeExpression dateTime) {
+    return new StringExpression("string(" + dateTime.getScript() + ")");
   }
 
   @Override
@@ -972,6 +1013,25 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public DateTimeExpression getCurrentDateTime() {
     return new DateTimeExpression("current-dateTime()");
+  }
+
+  @Override
+  public DateTimeExpression composeToDateTimeConversion(StringExpression text) {
+    return new DateTimeExpression("xs:dateTime(" + text.getScript() + ")");
+  }
+
+  @Override
+  public DateTimeExpression composeAddition(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " + "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
+  }
+
+  @Override
+  public DateTimeExpression composeSubtraction(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " - "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
   }
 
   //#endregion Date-time functions --------------------------------------------

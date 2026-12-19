@@ -348,6 +348,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   }
 
   @Override
+  public Subexpression<?> visitDateTimeLiteral(final DateTimeLiteralContext ctx) {
+    return this.subexpression(
+        this.translation.script().getDateTimeLiteralEquivalent(ctx.DateTimeLiteral().getText()));
+  }
+
+  @Override
   public Subexpression<?> visitDurationLiteral(final DurationLiteralContext ctx) {
     return this.subexpression(
         this.translation.script().getDurationLiteralEquivalent(ctx.getText()));
@@ -398,6 +404,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   public Subexpression<?> visitTimeSequenceLiteral(final TimeSequenceLiteralContext ctx) {
     return this.literalList(ctx.timeLiteral(), TimeExpression.class,
         TimeSequenceExpression.class);
+  }
+
+  @Override
+  public Subexpression<?> visitDateTimeSequenceLiteral(final DateTimeSequenceLiteralContext ctx) {
+    return this.literalList(ctx.dateTimeLiteral(), DateTimeExpression.class,
+        DateTimeSequenceExpression.class);
   }
 
   @Override
@@ -2247,6 +2259,12 @@ class EfxExpressionVisitor extends EfxBaseVisitor<Subexpression<?>> {
   @Override
   public Subexpression<?> visitCurrentTimeFunction(final CurrentTimeFunctionContext ctx) {
     return this.call(ctx, TemporalFunctions.CURRENT_TIME);
+  }
+
+  @Override
+  public Subexpression<?> visitDateTimeConversionFunction(
+      final DateTimeConversionFunctionContext ctx) {
+    return this.call(ctx, ConversionFunctions.TO_DATE_TIME);
   }
 
   @Override

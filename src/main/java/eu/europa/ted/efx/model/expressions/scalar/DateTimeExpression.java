@@ -20,8 +20,8 @@ import eu.europa.ted.efx.model.types.EfxDataType;
  * A date-time-typed scalar AST node in the expression tree built during EFX translation.
  *
  * Wraps a target-language script fragment that evaluates to a moment: a date with its time. No
- * field has this type: a date-time is the current moment, or a date field joined with its time
- * field.
+ * field has this type: a date-time is the current moment, a date field joined with its time field,
+ * a literal, or a text converted to a date-time.
  */
 @EfxDataTypeAssociation(dataType = EfxDataType.DateTimeScalar.class)
 public class DateTimeExpression extends ScalarExpression.Impl<EfxDataType.DateTimeScalar> {
