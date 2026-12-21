@@ -16,8 +16,8 @@ package eu.europa.ted.efx.xpath;
 import static java.util.Map.entry;
 
 import java.lang.reflect.Constructor;
+import java.math.BigInteger;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
@@ -68,6 +68,8 @@ import eu.europa.ted.efx.model.types.EfxDataType;
 @SdkComponent(versions = {"2"},
     componentType = SdkComponentType.SCRIPT_GENERATOR)
 public class XPathScriptGenerator implements ScriptGenerator {
+
+  private static final BigInteger DAYS_IN_A_WEEK = BigInteger.valueOf(7);
 
   /**
    * Maps efx operators to xPath operators.
@@ -1368,19 +1370,21 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   /**
    * Writes a duration literal in weeks as the same duration in days, keeping its sign: {@code -P2W}
-   * gives {@code -P14D}. XPath has no duration in weeks.
+   * gives {@code -P14D}. XPath has no duration in weeks. The days are counted without a size limit,
+   * so that a very large number of weeks gives the exact number of days, which an XPath processor
+   * such as Saxon then rejects as too large, rather than a number that has wrapped around.
    *
    * @param literal a duration literal in weeks, such as {@code P2W} or {@code -P2W}
    * @return the same duration in days, in ISO 8601 form
    */
   private String daysOfWeeksLiteral(final String literal) {
-    final int weeks = this.getWeeksFromDurationLiteral(literal);
-    return String.format(Locale.ROOT, "%sP%dD", literal.startsWith("-") ? "-" : "", weeks * 7);
+    final BigInteger days = this.getWeeksFromDurationLiteral(literal).multiply(DAYS_IN_A_WEEK);
+    return (literal.startsWith("-") ? "-" : "") + "P" + days + "D";
   }
 
-  private int getWeeksFromDurationLiteral(final String literal) {
+  private BigInteger getWeeksFromDurationLiteral(final String literal) {
     Matcher weeksMatcher = Pattern.compile("(?<=\\D)\\d+(?=W)").matcher(literal);
-    return weeksMatcher.find() ? Integer.parseInt(weeksMatcher.group()) : 0;
+    return weeksMatcher.find() ? new BigInteger(weeksMatcher.group()) : BigInteger.ZERO;
   }
 
   //#endregion Helpers --------------------------------------------------------

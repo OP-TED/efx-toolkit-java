@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 import eu.europa.ted.efx.EfxTestsBase;
+import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.exceptions.EfxCompilationException;
 import eu.europa.ted.efx.exceptions.InvalidArgumentException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
@@ -697,6 +698,21 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testNegativeDuration_InWeeks() {
     testExpressionTranslationWithContext("xs:dayTimeDuration('-P14D')", "ND-Root", "-P2W");
     testExpressionTranslationWithContext("xs:dayTimeDuration('P14D')", "ND-Root", "P2W");
+  }
+
+  /**
+   * A very large number of weeks gives the exact number of days: it does not wrap around, and the
+   * translation does not fail. An XPath processor such as Saxon rejects a duration that large, so
+   * the translation is not checked as valid XPath here.
+   */
+  @Test
+  void testDuration_InWeeks_WithoutSizeLimit() throws InstantiationException {
+    assertEquals("xs:dayTimeDuration('-P4294967299D')", EfxTranslator.translateExpression(
+        DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE -P613566757W",
+        DEFAULT_OPTIONS));
+    assertEquals("xs:dayTimeDuration('P21000000000D')", EfxTranslator.translateExpression(
+        DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE P3000000000W",
+        DEFAULT_OPTIONS));
   }
 
   @Test
