@@ -13,6 +13,8 @@
  */
 package eu.europa.ted.efx.sdk2;
 
+import static eu.europa.ted.efx.model.constructs.Parameter.Impl.parameter;
+
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.LinkedList;
@@ -26,9 +28,11 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.efx.exceptions.InvalidArgumentException;
+import eu.europa.ted.efx.exceptions.TypeMismatchException;
 import eu.europa.ted.efx.interfaces.EfxExpressionTranslator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
+import eu.europa.ted.efx.model.constructs.ParameterType;
 import eu.europa.ted.efx.model.expressions.Expression;
 import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
@@ -121,13 +125,21 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
    * contexts of the expression are not visible in it. The value is a literal written on its own,
    * so its lexer starts in expression mode.
    *
+   * <p>The value must have the type of the parameter. A single value is also accepted for a list
+   * parameter, as a list of one value; a list is not accepted for a parameter that takes a single
+   * value.</p>
+   *
+   * @param declaration the declaration of the parameter, where an error is placed
+   * @param parameterName the name of the parameter
    * @param parameterValue the value passed, as EFX
    * @param parameterType the expression class of the parameter
    * @return the translated value, or an empty value if the value has a syntax error, which an
    *         error listener that does not throw has been told of
+   * @throws TypeMismatchException if the value does not have the type of the parameter
    */
-  private <T extends Expression> T translateArgument(final String parameterValue,
-      final Class<T> parameterType) {
+  private <T extends TypedExpression> T translateArgument(
+      final ParameterDeclarationContext declaration, final String parameterName,
+      final String parameterValue, final Class<T> parameterType) {
     final EfxErrorReportingLexer lexer =
         new EfxErrorReportingLexer(CharStreams.fromString(parameterValue));
     lexer.pushMode(EfxLexer.EXPRESSION);
@@ -138,7 +150,10 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
     }
     final EfxExpressionVisitor visitor =
         new EfxExpressionVisitor(this.translation.next());
-    return Expression.from(visitor.visit(value).value(), parameterType);
+    return visitor.valueOf(visitor.visit(value).value(),
+        Clause.of("Parameter '" + declaration.typeDeclaration().getText() + ":$" + parameterName
+            + "'", parameter("value", ParameterType.of(parameterType))),
+        declaration).at(0, parameterType);
   }
 
   /**
@@ -227,7 +242,7 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
     }
 
     final ParsedParameter parameter = new ParsedParameter(parameterName,
-        this.translateArgument(parameterValue, parameterType));
+        this.translateArgument(ctx, parameterName, parameterValue, parameterType));
     this.translation.stack().declareIdentifier(parameter);
   }
 

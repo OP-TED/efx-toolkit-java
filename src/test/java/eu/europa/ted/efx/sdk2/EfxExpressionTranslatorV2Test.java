@@ -5244,6 +5244,54 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "WITH ND-Root, date:$p1, date:$p2 COMPUTE $p1 == $p2", "2018-01-01Z", "2020-01-01Z");
   }
 
+  /** The value of a parameter must have the type of the parameter. */
+  @Test
+  void testParameterizedExpression_WithAValueOfAnotherType_IsRejected() {
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'number'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "42");
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'text'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "'bad'");
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'date'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "2026-01-01Z");
+    assertArgumentTypeMismatch("Parameter 'date:$p' cannot take 'time'.",
+        "WITH ND-Root, date:$p COMPUTE $p", "10:00:00Z");
+    assertArgumentTypeMismatch("Parameter 'number:$p' cannot take 'text'.",
+        "WITH ND-Root, number:$p COMPUTE $p", "'abc'");
+    assertArgumentTypeMismatch("Parameter 'text:$p' cannot take 'number'.",
+        "WITH ND-Root, text:$p COMPUTE $p", "1");
+    assertArgumentTypeMismatch("Parameter 'indicator:$p' cannot take 'number'.",
+        "WITH ND-Root, indicator:$p COMPUTE $p", "1");
+    assertArgumentTypeMismatch("Parameter 'duration:$p' cannot take 'date'.",
+        "WITH ND-Root, duration:$p COMPUTE $p", "2026-01-01Z");
+    assertArgumentTypeMismatch("Parameter 'date*:$p' cannot take 'number*'.",
+        "WITH ND-Root, date*:$p COMPUTE count($p)", "[1, 2]");
+    assertArgumentTypeMismatch("Parameter 'date*:$p' cannot take 'number'.",
+        "WITH ND-Root, date*:$p COMPUTE count($p)", "42");
+  }
+
+  /** A list is not a value for a parameter that takes a single value. */
+  @Test
+  void testParameterizedExpression_WithAListForASingleValue_IsRejected() {
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'date-time*'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p",
+        "[2026-01-01T00:00:00Z, 2026-01-02T00:00:00Z]");
+  }
+
+  /** A single value is a list of one value for a list parameter. */
+  @Test
+  void testParameterizedExpression_WithASingleValueForAList() {
+    testExpressionTranslation("count(xs:date('2024-01-01Z'))",
+        "WITH ND-Root, date*:$items COMPUTE count($items)", "2024-01-01Z");
+  }
+
+  private void assertArgumentTypeMismatch(final String message, final String expression,
+      final String value) {
+    final TypeMismatchException exception = assertThrows(TypeMismatchException.class,
+        () -> translateExpression(expression, value));
+    assertEquals(TypeMismatchException.ErrorCode.CANNOT_CONVERT, exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(message), exception.getMessage());
+  }
+
   @Test
   void testParameterizedExpression_WithTimeParameter() {
     testExpressionTranslation("xs:time('12:00:00Z') = xs:time('13:00:00Z')",
