@@ -692,6 +692,13 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     testExpressionTranslationWithContext("xs:yearMonthDuration('-P3M')", "ND-Root", "-P3M");
   }
 
+  /** A negative duration in weeks keeps its sign: XPath has no weeks, so it is written in days. */
+  @Test
+  void testNegativeDuration_InWeeks() {
+    testExpressionTranslationWithContext("xs:dayTimeDuration('-P14D')", "ND-Root", "-P2W");
+    testExpressionTranslationWithContext("xs:dayTimeDuration('P14D')", "ND-Root", "P2W");
+  }
+
   @Test
   void testNegativeDuration_ViaMultiplication() {
     testExpressionTranslationWithContext("(-3 * (2 * xs:yearMonthDuration('-P3M')))", "ND-Root",

@@ -239,9 +239,8 @@ public class XPathScriptGenerator implements ScriptGenerator {
       return new DurationLiteral("xs:yearMonthDuration(" + quoted(literal) + ")");
     }
     if (literal.contains("W")) {
-      final int weeks = this.getWeeksFromDurationLiteral(literal);
       return new DurationLiteral(
-          "xs:dayTimeDuration(" + quoted(String.format(Locale.ROOT, "P%dD", weeks * 7)) + ")");
+          "xs:dayTimeDuration(" + quoted(this.daysOfWeeksLiteral(literal)) + ")");
     }
     return new DurationLiteral("xs:dayTimeDuration(" + quoted(literal) + ")");
   }
@@ -1365,6 +1364,18 @@ public class XPathScriptGenerator implements ScriptGenerator {
     }
     result.append(delimiter);
     return result.toString();
+  }
+
+  /**
+   * Writes a duration literal in weeks as the same duration in days, keeping its sign: {@code -P2W}
+   * gives {@code -P14D}. XPath has no duration in weeks.
+   *
+   * @param literal a duration literal in weeks, such as {@code P2W} or {@code -P2W}
+   * @return the same duration in days, in ISO 8601 form
+   */
+  private String daysOfWeeksLiteral(final String literal) {
+    final int weeks = this.getWeeksFromDurationLiteral(literal);
+    return String.format(Locale.ROOT, "%sP%dD", literal.startsWith("-") ? "-" : "", weeks * 7);
   }
 
   private int getWeeksFromDurationLiteral(final String literal) {

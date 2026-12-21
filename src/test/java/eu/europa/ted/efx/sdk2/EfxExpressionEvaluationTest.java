@@ -298,6 +298,16 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
     assertResult("0.5", "seconds(date-time('2026-12-17T10:00:00.5Z'))");
   }
 
+  /** A negative duration in weeks moves a date or a date-time back. */
+  @Test
+  void testNegativeWeeks_MoveBack() {
+    assertResult("2026-12-07T11:30:00+01:00", "BT-00-StartTime:dateTime + -P1W", DATE_TIMES);
+    assertResult("2026-12-21T11:30:00+01:00", "BT-00-StartTime:dateTime - -P1W", DATE_TIMES);
+    assertResult("2026-12-07T11:30:00+01:00",
+        "add-duration(BT-00-StartTime:dateTime, -P1W)", DATE_TIMES);
+    assertResult("2026-12-07+01:00", "BT-00-StartDate + -P1W", DATE_TIMES);
+  }
+
   /** The start date-time of the notice, 14 December 2026, is more than a day before now. */
   @Test
   void testDateTime_ComparedWithNowMovedBack() {
