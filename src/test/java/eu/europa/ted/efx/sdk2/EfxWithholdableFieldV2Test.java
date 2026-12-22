@@ -750,10 +750,14 @@ class EfxWithholdableFieldV2Test {
     }
   }
 
-  /** A condition that the translator cannot translate is invalid, whatever the reason. */
+  /**
+   * A condition that the translator cannot translate, here because of an invalid regular
+   * expression, is invalid.
+   */
   @Test
   void testCondition_CannotBeTranslated() {
-    assertInvalidCondition("WITH " + CONDITIONAL + " COMPUTE P3000000000W == P0D");
+    assertInvalidCondition(
+        "WITH " + CONDITIONAL + " COMPUTE " + TEXT_IN_REPEATABLE_NODE + " like '('");
   }
 
   @Test

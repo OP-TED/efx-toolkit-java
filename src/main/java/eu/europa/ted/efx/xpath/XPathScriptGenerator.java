@@ -16,8 +16,8 @@ package eu.europa.ted.efx.xpath;
 import static java.util.Map.entry;
 
 import java.lang.reflect.Constructor;
+import java.math.BigInteger;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
@@ -43,6 +43,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DateLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationLiteral;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
@@ -67,6 +68,8 @@ import eu.europa.ted.efx.model.types.EfxDataType;
 @SdkComponent(versions = {"2"},
     componentType = SdkComponentType.SCRIPT_GENERATOR)
 public class XPathScriptGenerator implements ScriptGenerator {
+
+  private static final BigInteger DAYS_IN_A_WEEK = BigInteger.valueOf(7);
 
   /**
    * Maps efx operators to xPath operators.
@@ -228,14 +231,18 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public DateTimeLiteral getDateTimeLiteralEquivalent(String literal) {
+    return new DateTimeLiteral("xs:dateTime(" + quoted(literal) + ")");
+  }
+
+  @Override
   public DurationLiteral getDurationLiteralEquivalent(final String literal) {
     if (literal.contains("M") || literal.contains("Y")) {
       return new DurationLiteral("xs:yearMonthDuration(" + quoted(literal) + ")");
     }
     if (literal.contains("W")) {
-      final int weeks = this.getWeeksFromDurationLiteral(literal);
       return new DurationLiteral(
-          "xs:dayTimeDuration(" + quoted(String.format(Locale.ROOT, "P%dD", weeks * 7)) + ")");
+          "xs:dayTimeDuration(" + quoted(this.daysOfWeeksLiteral(literal)) + ")");
     }
     return new DurationLiteral("xs:dayTimeDuration(" + quoted(literal) + ")");
   }
@@ -591,6 +598,36 @@ public class XPathScriptGenerator implements ScriptGenerator {
   }
 
   @Override
+  public NumericExpression composeYearFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("year-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMonthFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("month-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeDayFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("day-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeHoursFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("hours-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeMinutesFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("minutes-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
+  public NumericExpression composeSecondsFunction(DateTimeExpression dateTime) {
+    return new NumericExpression("seconds-from-dateTime(" + dateTime.getScript() + ")");
+  }
+
+  @Override
   public NumericExpression composeYearsFromDurationFunction(DurationExpression duration) {
     return new NumericExpression("years-from-duration(" + duration.getScript() + ")");
   }
@@ -693,6 +730,11 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public StringExpression composeToStringConversion(TimeExpression time) {
     return new StringExpression("string(" + time.getScript() + ")");
+  }
+
+  @Override
+  public StringExpression composeToStringConversion(DateTimeExpression dateTime) {
+    return new StringExpression("string(" + dateTime.getScript() + ")");
   }
 
   @Override
@@ -972,6 +1014,25 @@ public class XPathScriptGenerator implements ScriptGenerator {
   @Override
   public DateTimeExpression getCurrentDateTime() {
     return new DateTimeExpression("current-dateTime()");
+  }
+
+  @Override
+  public DateTimeExpression composeToDateTimeConversion(StringExpression text) {
+    return new DateTimeExpression("xs:dateTime(" + text.getScript() + ")");
+  }
+
+  @Override
+  public DateTimeExpression composeAddition(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " + "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
+  }
+
+  @Override
+  public DateTimeExpression composeSubtraction(DateTimeExpression dateTime,
+      DurationExpression duration) {
+    return new DateTimeExpression("(" + operandScript(dateTime, Precedence.ADDITIVE) + " - "
+        + operandScript(duration, Precedence.MULTIPLICATIVE) + ")");
   }
 
   //#endregion Date-time functions --------------------------------------------
@@ -1307,9 +1368,23 @@ public class XPathScriptGenerator implements ScriptGenerator {
     return result.toString();
   }
 
-  private int getWeeksFromDurationLiteral(final String literal) {
+  /**
+   * Writes a duration literal in weeks as the same duration in days, keeping its sign: {@code -P2W}
+   * gives {@code -P14D}. XPath has no duration in weeks. The days are counted without a size limit,
+   * so that a very large number of weeks gives the exact number of days, which an XPath processor
+   * such as Saxon then rejects as too large, rather than a number that has wrapped around.
+   *
+   * @param literal a duration literal in weeks, such as {@code P2W} or {@code -P2W}
+   * @return the same duration in days, in ISO 8601 form
+   */
+  private String daysOfWeeksLiteral(final String literal) {
+    final BigInteger days = this.getWeeksFromDurationLiteral(literal).multiply(DAYS_IN_A_WEEK);
+    return (literal.startsWith("-") ? "-" : "") + "P" + days + "D";
+  }
+
+  private BigInteger getWeeksFromDurationLiteral(final String literal) {
     Matcher weeksMatcher = Pattern.compile("(?<=\\D)\\d+(?=W)").matcher(literal);
-    return weeksMatcher.find() ? Integer.parseInt(weeksMatcher.group()) : 0;
+    return weeksMatcher.find() ? new BigInteger(weeksMatcher.group()) : BigInteger.ZERO;
   }
 
   //#endregion Helpers --------------------------------------------------------

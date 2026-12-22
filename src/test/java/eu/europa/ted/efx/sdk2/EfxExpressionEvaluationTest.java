@@ -192,6 +192,130 @@ class EfxExpressionEvaluationTest extends EfxTestsBase {
   }
 
   /**
+   * A duration moves a date-time by days, weeks or months, and the date-time keeps its timezone:
+   * {@code BT-00-StartTime:dateTime} is 14 December 2026 at 11:30+01:00.
+   */
+  @Test
+  void testDateTimePlusOrMinusDuration_KeepsTheTimezone() {
+    assertResult("2026-12-15T11:30:00+01:00", "BT-00-StartTime:dateTime + P1D", DATE_TIMES);
+    assertResult("2026-12-15T11:30:00+01:00", "P1D + BT-00-StartTime:dateTime", DATE_TIMES);
+    assertResult("2027-01-14T11:30:00+01:00", "BT-00-StartTime:dateTime + P1M", DATE_TIMES);
+    assertResult("2026-12-07T11:30:00+01:00",
+        "subtract-duration(BT-00-StartTime:dateTime, P1W)", DATE_TIMES);
+  }
+
+  /**
+   * A duration with hours moves a date-time by its hours too: 36 hours before 14 December at
+   * 11:30 is 12 December at 23:30, and the 21 hours 30 minutes between the two date-times of the
+   * notice lead from the first to the second.
+   */
+  @Test
+  void testDateTimePlusOrMinusDuration_KeepsTheHours() {
+    assertResult("2026-12-12T23:30:00+01:00",
+        "BT-00-StartTime:dateTime - day-time-duration('PT36H')", DATE_TIMES);
+    assertResult("true",
+        "add-duration(BT-00-StartTime:dateTime, BT-00-Zoned-Time:dateTime - BT-00-StartTime:dateTime) == BT-00-Zoned-Time:dateTime",
+        DATE_TIMES);
+  }
+
+  /**
+   * A month added to 31 January ends on the last day of February, at the same time of day, as for
+   * dates.
+   */
+  @Test
+  void testDateTimePlusAMonth_EndsOnTheLastDayOfTheMonth() {
+    assertResult("2024-02-29T10:00:00Z", "BT-00-StartTime:dateTime + P1M",
+        "<Notice><PathNode><StartDateField>2024-01-31Z</StartDateField>"
+            + "<StartTimeField>10:00:00Z</StartTimeField></PathNode></Notice>");
+  }
+
+  /** A date-time without a timezone stays without one when it is moved. */
+  @Test
+  void testDateTimeWithoutTimezonePlusDuration_HasNoTimezone() {
+    assertResult("2026-03-02T10:00:00", "BT-00-StartTime:dateTime + P1D", NESTED_DATE_TIMES);
+  }
+
+  /**
+   * Without a date and a time there is no date-time, and nothing to move: a comparison is false.
+   */
+  @Test
+  void testDateTimeOfMissingFieldsPlusDuration_ComparesAsFalse() {
+    assertResult("false", "BT-00-StartTime:dateTime + P1D < current-date-time()", NOTICE);
+    assertResult("false", "BT-00-StartTime:dateTime + P1D >= current-date-time()", NOTICE);
+  }
+
+  /** Each date-time of a list is moved in an iteration. */
+  @Test
+  void testDateTimesOfAListPlusDuration_InAnIteration() {
+    assertResult("2026-12-15T10:00:00Z 2026-12-17T08:00:00Z",
+        "for date-time:$d in BT-13-Time:dateTime return $d + P1D", DATE_TIMES);
+  }
+
+  /**
+   * The parts of a date-time are read in its own timezone: {@code BT-00-StartTime:dateTime} is 14
+   * December 2026 at 11:30+01:00, and {@code BT-00-Zoned-Time:dateTime} is 15 December 2026 at
+   * 10:00+02:00, which is 08:00 UTC.
+   */
+  @Test
+  void testPartsOfADateTime_InItsTimezone() {
+    assertResult("2026", "year(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("12", "month(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("14", "day(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("11", "hours(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("30", "minutes(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("0", "seconds(BT-00-StartTime:dateTime)", DATE_TIMES);
+    assertResult("10", "hours(BT-00-Zoned-Time:dateTime)", DATE_TIMES);
+    assertResult("15", "day(BT-00-Zoned-Time:dateTime)", DATE_TIMES);
+  }
+
+  /**
+   * A date-time literal is the same moment as a date-time read from the notice when they are the
+   * same moment, whatever their timezones: 14 December 2026 at 11:30+01:00 is 10:30 UTC.
+   */
+  @Test
+  void testDateTimeLiteral_ComparedWithADateTimeOfTheNotice() {
+    assertResult("true", "BT-00-StartTime:dateTime == 2026-12-14T10:30:00Z", DATE_TIMES);
+    assertResult("true", "BT-00-StartTime:dateTime < 2026-12-14T11:30:00Z", DATE_TIMES);
+    assertResult("2026-12-18T10:00:00Z", "2026-12-17T10:00:00Z + P1D");
+  }
+
+  /** A date-time read from text, and written as text, in the form of a literal. */
+  @Test
+  void testDateTimeConversions_ToAndFromText() {
+    assertResult("true",
+        "date-time('2026-12-14T11:30:00+01:00') == BT-00-StartTime:dateTime", DATE_TIMES);
+    assertResult("2026-12-14T11:30:00+01:00", "text(BT-00-StartTime:dateTime)", DATE_TIMES);
+  }
+
+  /**
+   * A text may give a date-time without a timezone, or with fractions of a second, and a date-time
+   * without a timezone is written without one.
+   */
+  @Test
+  void testDateTimeConversions_WithoutTimezoneOrWithFractions() {
+    assertResult("2026-03-01T10:00:00", "text(BT-00-StartTime:dateTime)", NESTED_DATE_TIMES);
+    assertResult("2026-12-17T10:00:00", "text(date-time('2026-12-17T10:00:00'))");
+    assertResult("0.5", "seconds(date-time('2026-12-17T10:00:00.5Z'))");
+  }
+
+  /** A negative duration in weeks moves a date or a date-time back. */
+  @Test
+  void testNegativeWeeks_MoveBack() {
+    assertResult("2026-12-07T11:30:00+01:00", "BT-00-StartTime:dateTime + -P1W", DATE_TIMES);
+    assertResult("2026-12-21T11:30:00+01:00", "BT-00-StartTime:dateTime - -P1W", DATE_TIMES);
+    assertResult("2026-12-07T11:30:00+01:00",
+        "add-duration(BT-00-StartTime:dateTime, -P1W)", DATE_TIMES);
+    assertResult("2026-12-07+01:00", "BT-00-StartDate + -P1W", DATE_TIMES);
+  }
+
+  /** The start date-time of the notice, 14 December 2026, is more than a day before now. */
+  @Test
+  void testDateTime_ComparedWithNowMovedBack() {
+    assertResult("true", "BT-00-StartTime:dateTime < current-date-time() - P1D", DATE_TIMES);
+    assertResult("false", "BT-00-StartTime:dateTime >= current-date-time() - P1D", DATE_TIMES);
+  }
+
+  /**
    * Durations of hours compare by their hours: comparing them by adding them to a date would keep
    * only whole days.
    */

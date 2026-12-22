@@ -34,6 +34,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.BooleanPath;
 import eu.europa.ted.efx.model.expressions.scalar.DateExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DatePath;
+import eu.europa.ted.efx.model.expressions.scalar.DateTimeExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationExpression;
 import eu.europa.ted.efx.model.expressions.scalar.DurationPath;
 import eu.europa.ted.efx.model.expressions.scalar.DynamicExpression;
@@ -50,6 +51,7 @@ import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequencePath;
+import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.MultilingualStringSequenceExpression;
@@ -80,10 +82,11 @@ class CatalogueUnambiguityTest {
   private static final List<TypedExpression> ARGUMENTS = Stream.of(
       StringExpression.class, MultilingualStringExpression.class, BooleanExpression.class,
       DynamicExpression.class, NumericExpression.class, DateExpression.class, TimeExpression.class,
-      DurationExpression.class,
+      DateTimeExpression.class, DurationExpression.class,
       StringSequenceExpression.class, MultilingualStringSequenceExpression.class,
       BooleanSequenceExpression.class, NumericSequenceExpression.class,
-      DateSequenceExpression.class, TimeSequenceExpression.class, DurationSequenceExpression.class,
+      DateSequenceExpression.class, TimeSequenceExpression.class, DateTimeSequenceExpression.class,
+      DurationSequenceExpression.class,
       StringPath.class, MultilingualStringPath.class, BooleanPath.class, NumericPath.class,
       DatePath.class, TimePath.class, DurationPath.class, NodePath.class,
       StringSequencePath.class, MultilingualStringSequencePath.class, BooleanSequencePath.class,

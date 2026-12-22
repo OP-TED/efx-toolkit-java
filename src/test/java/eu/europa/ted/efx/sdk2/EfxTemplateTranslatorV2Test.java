@@ -1346,6 +1346,17 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testDisplayTemplate_DateTimePlusDuration_IsDisplayedAsADateTime() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { text('reply by: ')eval(format-dateTime((current-dateTime() + xs:dayTimeDuration('P3D')), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY reply by\\: ${current-date-time() + P3D};"));
+  }
+
+  @Test
   void testDisplayTemplate_WithTimeFunction() {
     assertEquals(
         lines(
@@ -1419,6 +1430,18 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${current-date-time()};"));
+  }
+
+  /** A date-time literal is displayed as any date-time. */
+  @Test
+  void testExpressionBlock_DateTimeLiteral() {
+    assertEquals(
+        lines(
+            "TEMPLATES:",
+            "let body01() -> { eval(format-dateTime(xs:dateTime('2026-12-17T10:00:00Z'), '[D01]/[M01]/[Y0001] [H01]:[m01] [Z]')) }",
+            "MAIN:",
+            "for-each(/*).call(body01())"),
+        translateTemplate("WITH ND-Root DISPLAY ${2026-12-17T10:00:00Z};"));
   }
 
   @Test

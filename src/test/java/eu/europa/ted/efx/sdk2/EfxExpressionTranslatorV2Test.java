@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 import eu.europa.ted.efx.EfxTestsBase;
+import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.exceptions.EfxCompilationException;
 import eu.europa.ted.efx.exceptions.InvalidArgumentException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
@@ -690,6 +691,28 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testNegativeDuration_Literal() {
     testExpressionTranslationWithContext("xs:yearMonthDuration('-P3M')", "ND-Root", "-P3M");
+  }
+
+  /** A negative duration in weeks keeps its sign: XPath has no weeks, so it is written in days. */
+  @Test
+  void testNegativeDuration_InWeeks() {
+    testExpressionTranslationWithContext("xs:dayTimeDuration('-P14D')", "ND-Root", "-P2W");
+    testExpressionTranslationWithContext("xs:dayTimeDuration('P14D')", "ND-Root", "P2W");
+  }
+
+  /**
+   * A very large number of weeks gives the exact number of days: it does not wrap around, and the
+   * translation does not fail. An XPath processor such as Saxon rejects a duration that large, so
+   * the translation is not checked as valid XPath here.
+   */
+  @Test
+  void testDuration_InWeeks_WithoutSizeLimit() throws InstantiationException {
+    assertEquals("xs:dayTimeDuration('-P4294967299D')", EfxTranslator.translateExpression(
+        DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE -P613566757W",
+        DEFAULT_OPTIONS));
+    assertEquals("xs:dayTimeDuration('P21000000000D')", EfxTranslator.translateExpression(
+        DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE P3000000000W",
+        DEFAULT_OPTIONS));
   }
 
   @Test
@@ -3662,6 +3685,90 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "ND-Root", "BT-00-StartTime:dateTime <= current-date-time()");
   }
 
+  /** A duration added to a date-time gives a date-time, whichever is written first. */
+  @Test
+  void testDateTimePlusDuration() {
+    testExpressionTranslationWithContext("(current-dateTime() + xs:dayTimeDuration('P1D'))",
+        "ND-Root", "current-date-time() + P1D");
+    testExpressionTranslationWithContext("(current-dateTime() + xs:dayTimeDuration('P1D'))",
+        "ND-Root", "P1D + current-date-time()");
+  }
+
+  @Test
+  void testDateTimeMinusDuration() {
+    testExpressionTranslationWithContext("(current-dateTime() - xs:yearMonthDuration('P1M'))",
+        "ND-Root", "current-date-time() - P1M");
+  }
+
+  /** A date-time compared with the current date-time moved back by a day. */
+  @Test
+  void testDateTimeComparedWithAMovedDateTime() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) >= (current-dateTime() - xs:dayTimeDuration('P1D'))",
+        "ND-Root", "BT-00-StartTime:dateTime >= current-date-time() - P1D");
+  }
+
+  @Test
+  void testAddDurationFunction_WithADateTime() {
+    testExpressionTranslationWithContext(
+        "(dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) + xs:dayTimeDuration('P3D'))",
+        "ND-Root", "add-duration(BT-00-StartTime:dateTime, P3D)");
+  }
+
+  @Test
+  void testSubtractDurationFunction_WithADateTime() {
+    testExpressionTranslationWithContext(
+        "(current-dateTime() - (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())))",
+        "ND-Root", "subtract-duration(current-date-time(), BT-00-Duration)");
+  }
+
+  /** A date-time literal: a date without its timezone, the letter T, and a time with its own. */
+  @Test
+  void testDateTimeLiteral() {
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00Z')", "ND-Root",
+        "2026-12-17T10:00:00Z");
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00+01:00')", "ND-Root",
+        "2026-12-17T10:00:00+01:00");
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00-05:00')", "ND-Root",
+        "2026-12-17T10:00:00-05:00");
+  }
+
+  @Test
+  void testDateTimeComparedWithALiteral() {
+    testExpressionTranslationWithContext(
+        "dateTime(adjust-date-to-timezone(PathNode/StartTimeField/../StartDateField/xs:date(text()), ()), PathNode/StartTimeField/xs:time(text())) < xs:dateTime('2027-01-01T00:00:00Z')",
+        "ND-Root", "BT-00-StartTime:dateTime < 2027-01-01T00:00:00Z");
+  }
+
+  @Test
+  void testDateTimeConversionFunction() {
+    testExpressionTranslationWithContext("xs:dateTime('2026-12-17T10:00:00Z')", "ND-Root",
+        "date-time('2026-12-17T10:00:00Z')");
+  }
+
+  @Test
+  void testTextOfADateTime() {
+    testExpressionTranslationWithContext("string(current-dateTime())", "ND-Root",
+        "text(current-date-time())");
+  }
+
+  /** The parts of a date-time are read from the date-time, in its own timezone. */
+  @Test
+  void testPartsOfADateTime() {
+    testExpressionTranslationWithContext("year-from-dateTime(current-dateTime())", "ND-Root",
+        "year(current-date-time())");
+    testExpressionTranslationWithContext("month-from-dateTime(current-dateTime())", "ND-Root",
+        "month(current-date-time())");
+    testExpressionTranslationWithContext("day-from-dateTime(current-dateTime())", "ND-Root",
+        "day(current-date-time())");
+    testExpressionTranslationWithContext("hours-from-dateTime(current-dateTime())", "ND-Root",
+        "hours(current-date-time())");
+    testExpressionTranslationWithContext("minutes-from-dateTime(current-dateTime())", "ND-Root",
+        "minutes(current-date-time())");
+    testExpressionTranslationWithContext("seconds-from-dateTime(current-dateTime())", "ND-Root",
+        "seconds(current-date-time())");
+  }
+
   @Test
   void testDateTimeIterator() {
     testExpressionTranslationWithContext(
@@ -3748,15 +3855,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testDateTimeParameterOfAnExpression_IsRejected() {
-    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateExpression("WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()",
-            "2026-01-01Z"));
-    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
-        exception.getErrorCode());
-    assertTrue(exception.getMessage().contains(
-        "Parameter '$p' cannot be a date-time: EFX has no date-time literal, so no value can be passed for it."),
-        exception.getMessage());
+  void testDateTimeParameterOfAnExpression() {
+    testExpressionTranslation("xs:dateTime('2026-01-01T00:00:00Z') < current-dateTime()",
+        "WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()", "2026-01-01T00:00:00Z");
   }
 
   /**
@@ -3825,11 +3926,11 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testDateTimeSequenceParameterOfAnExpression_IsRejected() {
-    final InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateExpression("WITH ND-Root, date-time*:$p COMPUTE count($p)", "[2026-01-01Z]"));
-    assertEquals(InvalidUsageException.ErrorCode.DATE_TIME_EXPRESSION_PARAMETER,
-        exception.getErrorCode());
+  void testDateTimeSequenceParameterOfAnExpression() {
+    testExpressionTranslation(
+        "count((xs:dateTime('2026-01-01T00:00:00Z'),xs:dateTime('2026-12-31T23:59:59+01:00')))",
+        "WITH ND-Root, date-time*:$p COMPUTE count($p)",
+        "[2026-01-01T00:00:00Z, 2026-12-31T23:59:59+01:00]");
   }
 
   /** The SDK pairs a date field with a field that is not a time field. */
@@ -5159,6 +5260,54 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "WITH ND-Root, date:$p1, date:$p2 COMPUTE $p1 == $p2", "2018-01-01Z", "2020-01-01Z");
   }
 
+  /** The value of a parameter must have the type of the parameter. */
+  @Test
+  void testParameterizedExpression_WithAValueOfAnotherType_IsRejected() {
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'number'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "42");
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'text'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "'bad'");
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'date'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p", "2026-01-01Z");
+    assertArgumentTypeMismatch("Parameter 'date:$p' cannot take 'time'.",
+        "WITH ND-Root, date:$p COMPUTE $p", "10:00:00Z");
+    assertArgumentTypeMismatch("Parameter 'number:$p' cannot take 'text'.",
+        "WITH ND-Root, number:$p COMPUTE $p", "'abc'");
+    assertArgumentTypeMismatch("Parameter 'text:$p' cannot take 'number'.",
+        "WITH ND-Root, text:$p COMPUTE $p", "1");
+    assertArgumentTypeMismatch("Parameter 'indicator:$p' cannot take 'number'.",
+        "WITH ND-Root, indicator:$p COMPUTE $p", "1");
+    assertArgumentTypeMismatch("Parameter 'duration:$p' cannot take 'date'.",
+        "WITH ND-Root, duration:$p COMPUTE $p", "2026-01-01Z");
+    assertArgumentTypeMismatch("Parameter 'date*:$p' cannot take 'number*'.",
+        "WITH ND-Root, date*:$p COMPUTE count($p)", "[1, 2]");
+    assertArgumentTypeMismatch("Parameter 'date*:$p' cannot take 'number'.",
+        "WITH ND-Root, date*:$p COMPUTE count($p)", "42");
+  }
+
+  /** A list is not a value for a parameter that takes a single value. */
+  @Test
+  void testParameterizedExpression_WithAListForASingleValue_IsRejected() {
+    assertArgumentTypeMismatch("Parameter 'date-time:$p' cannot take 'date-time*'.",
+        "WITH ND-Root, date-time:$p COMPUTE $p",
+        "[2026-01-01T00:00:00Z, 2026-01-02T00:00:00Z]");
+  }
+
+  /** A single value is a list of one value for a list parameter. */
+  @Test
+  void testParameterizedExpression_WithASingleValueForAList() {
+    testExpressionTranslation("count(xs:date('2024-01-01Z'))",
+        "WITH ND-Root, date*:$items COMPUTE count($items)", "2024-01-01Z");
+  }
+
+  private void assertArgumentTypeMismatch(final String message, final String expression,
+      final String value) {
+    final TypeMismatchException exception = assertThrows(TypeMismatchException.class,
+        () -> translateExpression(expression, value));
+    assertEquals(TypeMismatchException.ErrorCode.CANNOT_CONVERT, exception.getErrorCode());
+    assertTrue(exception.getMessage().contains(message), exception.getMessage());
+  }
+
   @Test
   void testParameterizedExpression_WithTimeParameter() {
     testExpressionTranslation("xs:time('12:00:00Z') = xs:time('13:00:00Z')",
@@ -5780,7 +5929,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_ArithmeticOperator_GivesEveryTypeThePositionTakes() {
     assertTypeError(TypeMismatchException.ErrorCode.INCOMPATIBLE_OPERANDS,
         "line 1:21 Type mismatch. Operator '+' cannot take 'text' and 'number'."
-            + " Its left operand must be 'number', 'duration' or 'date'.",
+            + " Its left operand must be 'number', 'duration', 'date' or 'date-time'.",
         "'a' + 1");
   }
 
@@ -5804,7 +5953,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_Function_NamedAsWritten() {
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:21 Type mismatch. Function 'string' cannot take 'text'."
-            + " Its argument must be 'number', 'indicator', 'date', 'time' or 'duration'.",
+            + " Its argument must be 'number', 'indicator', 'date', 'time', 'date-time' or 'duration'.",
         "string('a')");
   }
 

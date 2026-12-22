@@ -419,6 +419,15 @@ public interface ScriptGenerator {
 
   public TimeExpression getTimeLiteralEquivalent(final String efxLiteral);
 
+  /**
+   * Returns the date-time literal in the target language.
+   *
+   * @param efxLiteral The date-time literal in EFX, such as {@code 2026-12-17T10:00:00Z}: a date
+   *        without its timezone, the letter T, and a time with its timezone.
+   * @return The date-time literal in the target language.
+   */
+  public DateTimeExpression getDateTimeLiteralEquivalent(final String efxLiteral);
+
   public DurationExpression getDurationLiteralEquivalent(final String efxLiteral);
 
   // #region Numeric Functions ------------------------------------------------
@@ -523,6 +532,61 @@ public interface ScriptGenerator {
    * @return A numeric expression representing the seconds (0-59).
    */
   public NumericExpression composeSecondsFunction(TimeExpression time);
+
+  /**
+   * Returns the target language script that extracts the year component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the year from.
+   * @return A numeric expression representing the year.
+   */
+  public NumericExpression composeYearFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the month component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the month from.
+   * @return A numeric expression representing the month (1-12).
+   */
+  public NumericExpression composeMonthFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the day component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the day from.
+   * @return A numeric expression representing the day of the month (1-31).
+   */
+  public NumericExpression composeDayFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the hours component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the hours from.
+   * @return A numeric expression representing the hours (0-23).
+   */
+  public NumericExpression composeHoursFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the minutes component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the minutes from.
+   * @return A numeric expression representing the minutes (0-59).
+   */
+  public NumericExpression composeMinutesFunction(DateTimeExpression dateTime);
+
+  /**
+   * Returns the target language script that extracts the seconds component from a date-time, in
+   * the timezone of the date-time.
+   *
+   * @param dateTime The date-time expression to extract the seconds from.
+   * @return A numeric expression representing the seconds, from 0 to less than 60, with the
+   *         fractions of a second if the date-time has any.
+   */
+  public NumericExpression composeSecondsFunction(DateTimeExpression dateTime);
 
   /**
    * Returns the target language script that extracts the years component from a duration.
@@ -669,6 +733,16 @@ public interface ScriptGenerator {
    * @return A string expression representing the converted value.
    */
   public StringExpression composeToStringConversion(TimeExpression time);
+
+  /**
+   * Returns the target language script that converts a date-time to its string representation:
+   * the date, the letter T and the time, with fractions of a second if it has any, and its timezone
+   * if it has one, such as {@code 2026-12-17T10:00:00Z} or {@code 2026-12-17T10:00:00}.
+   *
+   * @param dateTime The date-time expression to convert.
+   * @return A string expression representing the converted value.
+   */
+  public StringExpression composeToStringConversion(DateTimeExpression dateTime);
 
   /**
    * Returns the target language script that converts a duration to its string representation.
@@ -990,6 +1064,41 @@ public interface ScriptGenerator {
    * @return A date-time expression representing the current date and time.
    */
   public DateTimeExpression getCurrentDateTime();
+
+  /**
+   * Returns the target language script that converts a string to a date-time. The string has the
+   * date, the letter T and the time, optionally with fractions of a second and a timezone, such as
+   * {@code 2026-12-17T10:00:00Z} or {@code 2026-12-17T10:00:00.5}.
+   *
+   * @param text The string expression to convert.
+   * @return A date-time expression representing the converted value.
+   */
+  public DateTimeExpression composeToDateTimeConversion(StringExpression text);
+
+  /**
+   * Returns the target language script that moves a date-time forward by a duration. A duration in
+   * years and months moves it by that number of months, and keeps the day of the month, or gives
+   * the last day of the month when that day does not exist: 31 January plus one month is the last
+   * day of February. Any other duration moves it by that period of time, hours, minutes and seconds
+   * included. The result keeps the timezone of the date-time.
+   *
+   * @param dateTime The date-time to move.
+   * @param duration The duration to add. A negative duration moves the date-time back.
+   * @return A date-time expression representing the moved moment.
+   */
+  public DateTimeExpression composeAddition(DateTimeExpression dateTime,
+      DurationExpression duration);
+
+  /**
+   * Returns the target language script that moves a date-time back by a duration, as
+   * {@link #composeAddition(DateTimeExpression, DurationExpression)} moves it forward.
+   *
+   * @param dateTime The date-time to move.
+   * @param duration The duration to subtract. A negative duration moves the date-time forward.
+   * @return A date-time expression representing the moved moment.
+   */
+  public DateTimeExpression composeSubtraction(DateTimeExpression dateTime,
+      DurationExpression duration);
 
   // #endregion Date-time Functions -------------------------------------------
 

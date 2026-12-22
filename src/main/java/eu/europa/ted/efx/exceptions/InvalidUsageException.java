@@ -57,7 +57,6 @@ public class InvalidUsageException extends EfxCompilationException {
         BETWEEN_BOUNDS_NOT_IN_ORDER,
         DATE_TIME_NEEDS_DATE_OR_TIME_FIELD,
         DATE_OR_TIME_FIELD_NOT_PAIRED,
-        DATE_TIME_EXPRESSION_PARAMETER,
         DATE_TIME_API_PARAMETER
     }
 
@@ -86,7 +85,6 @@ public class InvalidUsageException extends EfxCompilationException {
     private static final String RECURSIVE_TEMPLATE_INVOCATION = "Template '%s' invokes itself, directly or through other templates. A template cannot be invoked recursively.";
     private static final String DATE_TIME_NEEDS_DATE_OR_TIME_FIELD = "':dateTime' needs a date field or a time field, but '%s' is of type '%s'.";
     private static final String DATE_OR_TIME_FIELD_NOT_PAIRED = "Field '%s' has no %s field paired with it, so ':dateTime' has nothing to join it with.";
-    private static final String DATE_TIME_EXPRESSION_PARAMETER = "%s cannot be a date-time: EFX has no date-time literal, so no value can be passed for it.";
     private static final String DATE_TIME_API_PARAMETER = "%s cannot be a date-time: the API that a dynamic function calls takes no date-time values.";
     private static final String BETWEEN_BOUNDS_NOT_IN_ORDER = "The lower bound %s of BETWEEN is greater than its upper bound %s, so this semantic assertion can never be satisfied. Write the lower bound first.";
 
@@ -359,19 +357,6 @@ public class InvalidUsageException extends EfxCompilationException {
             FieldTypes missing) {
         return new InvalidUsageException(ErrorCode.DATE_OR_TIME_FIELD_NOT_PAIRED, ctx,
                 DATE_OR_TIME_FIELD_NOT_PAIRED, fieldId, missing.getName());
-    }
-
-    /**
-     * A parameter of a single expression declared as a date-time: its value is passed as a literal,
-     * and EFX has no date-time literal.
-     *
-     * @param ctx the declaration of the parameter, where the error is placed
-     * @param parameter the parameter as an error names it, such as "Parameter '$p'"
-     * @return the exception
-     */
-    public static InvalidUsageException dateTimeExpressionParameter(ParserRuleContext ctx, String parameter) {
-        return new InvalidUsageException(ErrorCode.DATE_TIME_EXPRESSION_PARAMETER, ctx,
-                DATE_TIME_EXPRESSION_PARAMETER, parameter);
     }
 
     /**

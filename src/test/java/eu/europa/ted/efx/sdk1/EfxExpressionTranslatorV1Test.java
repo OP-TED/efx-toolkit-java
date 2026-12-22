@@ -326,6 +326,15 @@ class EfxExpressionTranslatorV1Test extends EfxTestsBase {
     testExpressionTranslationWithContext("xs:yearMonthDuration('-P3M')", "ND-Root", "-P3M");
   }
 
+  /**
+   * A negative duration in weeks keeps its sign in EFX-1 too. No SDK 1 content uses one, so the
+   * XPath of existing content does not change.
+   */
+  @Test
+  void testNegativeDuration_InWeeks() {
+    testExpressionTranslationWithContext("xs:dayTimeDuration('-P14D')", "ND-Root", "-P2W");
+  }
+
   @Test
   void testNegativeDuration_ViaMultiplication() {
     testExpressionTranslationWithContext("(-3 * (2 * xs:yearMonthDuration('-P3M')))", "ND-Root",

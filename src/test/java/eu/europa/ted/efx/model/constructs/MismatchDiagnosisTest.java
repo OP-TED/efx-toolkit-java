@@ -142,7 +142,7 @@ class MismatchDiagnosisTest {
   void testDiagnosis_GivesEveryTypeTheRejectedPositionTakes_InCatalogueOrder() {
     assertEquals(
         "Operator '+' cannot take 'text' and 'number'. "
-            + "Its left operand must be 'number', 'duration' or 'date'.",
+            + "Its left operand must be 'number', 'duration', 'date' or 'date-time'.",
         ArithmeticOperators.PLUS.mismatchOf(List.of(TEXT, NUMBER_LITERAL)).diagnose()
             .describe());
   }

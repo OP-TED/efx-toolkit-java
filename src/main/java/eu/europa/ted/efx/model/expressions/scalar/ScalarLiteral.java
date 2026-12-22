@@ -42,6 +42,7 @@ public interface ScalarLiteral extends ScalarExpression, LiteralExpression {
       entry(EfxDataType.Number.class, NumericLiteral.class),
       entry(EfxDataType.Date.class, DateLiteral.class),
       entry(EfxDataType.Time.class, TimeLiteral.class),
+      entry(EfxDataType.DateTime.class, DateTimeLiteral.class),
       entry(EfxDataType.Duration.class, DurationLiteral.class)
   );
 
