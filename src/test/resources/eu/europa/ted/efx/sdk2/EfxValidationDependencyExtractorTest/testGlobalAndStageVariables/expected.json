@@ -4,8 +4,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-GS0-001",
-        "fields" : [ "BT-00-Text", "BT-00-Number" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text", "BT-00-Number" ]
       } ]
     }
   }, {
@@ -23,12 +22,5 @@
       }
     }
   } ],
-  "nodes" : [ {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Code" ]
-      }
-    }
-  } ]
+  "nodes" : [ ]
 }

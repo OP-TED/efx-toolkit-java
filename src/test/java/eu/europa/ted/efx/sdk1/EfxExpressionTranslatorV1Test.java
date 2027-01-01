@@ -1218,6 +1218,18 @@ class EfxExpressionTranslatorV1Test extends EfxTestsBase {
   }
 
   @Test
+  void absoluteAttributeFieldKeepsTheEfx1Context() {
+    this.testExpressionTranslationWithContext("count(./@Attribute)", "BT-00-Text",
+        "count(/BT-00-Attribute)");
+  }
+
+  @Test
+  void attributeFieldValueKeepsTheEfx1BehaviourOfIgnoringThePredicate() {
+    this.testExpressionTranslationWithContext("count(PathNode/TextField/@Attribute)", "ND-Root",
+        "count(BT-00-Attribute[BT-00-Attribute == 'text'])");
+  }
+
+  @Test
   void testScalarFromAttributeReference() {
     testExpressionTranslationWithContext("PathNode/CodeField/@listName", "ND-Root",
         "BT-00-Code/@listName");

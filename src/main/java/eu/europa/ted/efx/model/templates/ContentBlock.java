@@ -19,6 +19,7 @@ import eu.europa.ted.efx.model.Context;
 import eu.europa.ted.efx.model.constructs.Arguments;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
 import eu.europa.ted.efx.model.identifiers.ParsedParameters;
+import eu.europa.ted.efx.model.identifiers.Variable;
 import eu.europa.ted.efx.model.identifiers.Variables;
 
 public class ContentBlock {
@@ -417,6 +418,13 @@ public class ContentBlock {
       return null;
     }
     return this.parent.getContext();
+  }
+
+  /** Declare a variable on this template line and pass its value to nested lines. */
+  public void addVariable(Variable variable) {
+    var parameter = new ParsedParameter(variable);
+    this.parameters.add(parameter);
+    this.arguments.add(new eu.europa.ted.efx.model.constructs.Argument<>(parameter, variable.initializationExpression));
   }
 
   protected Arguments<ParsedParameter> getOwnArguments() {

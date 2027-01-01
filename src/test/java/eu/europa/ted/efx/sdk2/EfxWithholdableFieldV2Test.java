@@ -51,8 +51,11 @@ import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.Markup;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.FieldTypes;
-import eu.europa.ted.efx.sdk2.EfxParser.FieldPropertyExpressionContext;
+import eu.europa.ted.efx.sdk2.EfxParser.InstanceFieldPropertyExpressionContext;
 import eu.europa.ted.efx.sdk2.EfxParser.LinkedFieldReferenceContext;
+import eu.europa.ted.efx.sdk2.EfxParser.StaticFieldPropertyExpressionContext;
+import eu.europa.ted.efx.translation.Subexpression;
+import eu.europa.ted.efx.translation.EfxExpressionVisitor;
 
 /**
  * A view template displays a field that can be withheld from publication with the privacy of the
@@ -149,9 +152,17 @@ class EfxWithholdableFieldV2Test {
         translation -> new EfxExpressionVisitor(translation) {
 
           @Override
-          public Subexpression<?> visitFieldPropertyExpression(
-              final FieldPropertyExpressionContext ctx) {
-            final Subexpression<?> subexpression = super.visitFieldPropertyExpression(ctx);
+          public Subexpression<?> visitStaticFieldPropertyExpression(
+              final StaticFieldPropertyExpressionContext ctx) {
+            final Subexpression<?> subexpression = super.visitStaticFieldPropertyExpression(ctx);
+            values.add(subexpression.value());
+            return subexpression;
+          }
+
+          @Override
+          public Subexpression<?> visitInstanceFieldPropertyExpression(
+              final InstanceFieldPropertyExpressionContext ctx) {
+            final Subexpression<?> subexpression = super.visitInstanceFieldPropertyExpression(ctx);
             values.add(subexpression.value());
             return subexpression;
           }
@@ -160,9 +171,7 @@ class EfxWithholdableFieldV2Test {
           public Subexpression<?> visitLinkedFieldReference(
               final LinkedFieldReferenceContext ctx) {
             final Subexpression<?> subexpression = super.visitLinkedFieldReference(ctx);
-            if (ctx.linkedFieldProperty() != null) {
-              values.add(subexpression.value());
-            }
+            values.add(subexpression.value());
             return subexpression;
           }
         }).translateExpression("WITH " + context + " COMPUTE " + fieldId + ":" + property);
@@ -379,8 +388,9 @@ class EfxWithholdableFieldV2Test {
         () -> propertyOf("ND-Root", field, "isWithholdable"));
     assertThrows(ParseCancellationException.class,
         () -> propertyOf("ND-Root", field, "privacyCode"));
-    assertThrows(ParseCancellationException.class,
-        () -> propertyOf("ND-Root", NUMBER_IN_REPEATABLE_NODE + ":publicationDate", "isMasked"));
+    assertEquals(InvalidUsageException.ErrorCode.FIELD_NOT_WITHHOLDABLE,
+        assertThrows(InvalidUsageException.class,
+            () -> propertyOf("ND-Root", NUMBER_IN_REPEATABLE_NODE + ":publicationDate", "isMasked")).getErrorCode());
   }
 
   // #endregion The privacy properties of some occurrences of a field ----------
@@ -395,8 +405,8 @@ class EfxWithholdableFieldV2Test {
   }
 
   @Test
-  void testComputedValue() throws Exception {
-    assertEquals(0,
+  void testParenthesizedFieldKeepsItsPrivacy() throws Exception {
+    assertEquals(1,
         translate(SDK_2, "WITH ND-Root DISPLAY ${(" + MULTILINGUAL + ")};").privacies.size());
   }
 
@@ -492,7 +502,7 @@ class EfxWithholdableFieldV2Test {
   @Test
   void testLabelOfTheValue_OfANamedField() throws Exception {
     assertPrivacyOfTheProperties("ND-RepeatableNode", CODE_IN_REPEATABLE_NODE,
-        privacyDisplayed("ND-RepeatableNode", "#{" + CODE_IN_REPEATABLE_NODE + "}"));
+        privacyDisplayed("ND-RepeatableNode", "#{{" + CODE_IN_REPEATABLE_NODE + "}}"));
   }
 
   @Test
@@ -505,7 +515,7 @@ class EfxWithholdableFieldV2Test {
   @Test
   void testLabelOfTheValue_Pluralised() throws Exception {
     final RecordingMarkupGenerator markup = translate(SDK_2,
-        "WITH ND-RepeatableNode DISPLAY #{" + CODE_IN_REPEATABLE_NODE + ";${2}};");
+        "WITH ND-RepeatableNode DISPLAY #{{" + CODE_IN_REPEATABLE_NODE + "};${2}};");
     assertEquals(1, markup.privacies.size());
     assertTrue(markup.withholdableValues.get(0).script.startsWith("label("),
         markup.withholdableValues.get(0).script);
@@ -528,8 +538,8 @@ class EfxWithholdableFieldV2Test {
   @Test
   void testOnlyTheBlockOfTheFieldHasItsPrivacy() throws Exception {
     final String line = translateTemplate("WITH ND-RepeatableNode DISPLAY #{field|name|"
-        + TEXT_IN_REPEATABLE_NODE + "}: ${" + TEXT_IN_REPEATABLE_NODE + "} and #{"
-        + CODE_IN_REPEATABLE_NODE + "};");
+        + TEXT_IN_REPEATABLE_NODE + "}: ${" + TEXT_IN_REPEATABLE_NODE + "} and #{{"
+        + CODE_IN_REPEATABLE_NODE + "}};");
     assertTrue(line.contains("caption(label(concat('field', '|', 'name', '|', '"
         + TEXT_IN_REPEATABLE_NODE + "')))withholdable(eval(TextField/"), line);
     assertTrue(line.contains("text(' and ')withholdable(label("), line);
@@ -674,7 +684,7 @@ class EfxWithholdableFieldV2Test {
   @Test
   void testCondition_ReadsAnAttribute() throws Exception {
     final RecordingMarkupGenerator markup = translate(resolverWithConditions(Map.of(CONDITIONAL,
-        "WITH " + CONDITIONAL + " COMPUTE " + AMOUNT_IN_REPEATABLE_NODE + "/@currencyID == 'EUR'")),
+        "WITH " + CONDITIONAL + " COMPUTE " + AMOUNT_IN_REPEATABLE_NODE + "@currencyID == 'EUR'")),
         "WITH ND-RepeatableNode DISPLAY ${" + CONDITIONAL + "};");
     assertTrue(markup.privacies.get(0).wasWithheld().getScript()
         .endsWith(" and exists(ConditionalField[../AmountField/@currencyID = 'EUR'])"),

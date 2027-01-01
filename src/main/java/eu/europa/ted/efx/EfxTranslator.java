@@ -20,13 +20,15 @@ import java.util.Map;
 import java.util.Set;
 
 import eu.europa.ted.efx.component.EfxTranslatorFactory;
+import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
 import eu.europa.ted.efx.interfaces.TranslatorDependencyFactory;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
 import eu.europa.ted.efx.model.dependencies.DependencyGraph;
+import eu.europa.ted.efx.model.references.Notation;
 
 /**
- * Provided for convenience, this class exposes static methods that allow you to quickly instantiate
- * an EFX translator to translate EFX expressions and templates.
+ * Convenience methods for translation, reference rewriting and dependency extraction.
+ * The SDK version selects the component that handles each request.
  */
 public class EfxTranslator {
 
@@ -39,7 +41,9 @@ public class EfxTranslator {
   //#region Translate EFX expressions -----------------------------------------
 
   /**
-   * Instantiates an EFX expression translator and translates a given expression.
+   * Translates a standalone expression or selector. Evaluate the EFX 2 result once against the
+   * notice. The script selects the context occurrences declared by WITH. For EFX 1 the caller
+   * supplies the context occurrence as before.
    * 
    * @param dependencyFactory A {@link TranslatorDependencyFactory} to be used for instantiating the
    *        dependencies of the EFX expression translator.
@@ -64,9 +68,102 @@ public class EfxTranslator {
     return translateExpression(dependencyFactory, sdkVersion, expression, defaultOptions, expressionParameters);
   }
 
+  /**
+   * Rewrite references in a standalone expression or selector.
+   *
+   * @param dependencyFactory supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param expression the EFX source to rewrite
+   * @param notation the requested notation for the references
+   * @return the rewritten EFX source
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteExpression(final TranslatorDependencyFactory dependencyFactory,
+      final String sdkVersion, final String expression, final Notation notation)
+      throws InstantiationException {
+    return EfxTranslatorFactory.getEfxExpressionRewriter(sdkVersion, dependencyFactory)
+        .rewriteExpression(expression, notation);
+  }
+
   //#endregion Translate EFX expressions --------------------------------------
 
   //#region Translate EFX templates -------------------------------------------
+
+  /**
+   * Rewrite template text using the supplied options to resolve included files.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param source the EFX source to rewrite
+   * @param notation the requested notation for the references
+   * @param options settings for the script generator and included files
+   * @return the rewritten EFX source
+   * @throws TranslatorConfigurationException if the text includes a file and no resolver is configured
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteTemplate(TranslatorDependencyFactory dependencies, String sdkVersion,
+      String source, Notation notation, TranslatorOptions options) throws InstantiationException {
+    return EfxTranslatorFactory.getEfxTemplateRewriter(sdkVersion, dependencies, options)
+        .rewriteTemplate(source, notation);
+  }
+
+  /**
+   * Rewrite standalone template text. For includes, use the overload that takes options.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param source the EFX source to rewrite
+   * @param notation the requested notation for the references
+   * @return the rewritten EFX source
+   * @throws TranslatorConfigurationException if the text contains an include directive
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteTemplate(TranslatorDependencyFactory dependencies, String sdkVersion,
+      String source, Notation notation) throws InstantiationException {
+    return rewriteTemplate(dependencies, sdkVersion, source, notation, defaultOptions);
+  }
+
+  /**
+   * Resolve includes relative to the file by default. Keep the directives in the returned text.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param file the file to read, leaving the original and its includes unchanged
+   * @param notation the requested notation for the references
+   * @param options settings for the script generator and included files
+   * @return the rewritten EFX source
+   * @throws IOException if the file or its directory cannot be read
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteTemplate(TranslatorDependencyFactory dependencies, String sdkVersion,
+      Path file, Notation notation, TranslatorOptions options) throws IOException, InstantiationException {
+    return EfxTranslatorFactory.getEfxTemplateRewriter(sdkVersion, dependencies, options)
+        .rewriteTemplate(file, notation);
+  }
+
+  /**
+   * Use the file directory for relative includes and leave the files unchanged.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param file the file to read, leaving the original and its includes unchanged
+   * @param notation the requested notation for the references
+   * @return the rewritten EFX source
+   * @throws IOException if the file or its directory cannot be read
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteTemplate(TranslatorDependencyFactory dependencies, String sdkVersion,
+      Path file, Notation notation) throws IOException, InstantiationException {
+    return rewriteTemplate(dependencies, sdkVersion, file, notation, defaultOptions);
+  }
 
   /**
    * Instantiates an EFX template translator and translates the EFX template contained in the given
@@ -175,6 +272,81 @@ public class EfxTranslator {
   //#region Translate EFX rules -----------------------------------------------
 
   /**
+   * Rewrite rules text using the supplied options to resolve included files.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param source the EFX source to rewrite
+   * @param notation the requested notation for the references
+   * @param options settings for the script generator and included files
+   * @return the rewritten EFX source
+   * @throws TranslatorConfigurationException if the text includes a file and no resolver is configured
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteRules(TranslatorDependencyFactory dependencies, String sdkVersion,
+      String source, Notation notation, TranslatorOptions options) throws InstantiationException {
+    return EfxTranslatorFactory.getEfxRulesRewriter(sdkVersion, dependencies, options)
+        .rewriteRules(source, notation);
+  }
+
+  /**
+   * Rewrite standalone rules text. For includes, use the overload that takes options.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param source the EFX source to rewrite
+   * @param notation the requested notation for the references
+   * @return the rewritten EFX source
+   * @throws TranslatorConfigurationException if the text contains an include directive
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteRules(TranslatorDependencyFactory dependencies, String sdkVersion,
+      String source, Notation notation) throws InstantiationException {
+    return rewriteRules(dependencies, sdkVersion, source, notation, defaultOptions);
+  }
+
+  /**
+   * Resolve includes relative to the file by default. Keep the directives in the returned text.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param file the file to read, leaving the original and its includes unchanged
+   * @param notation the requested notation for the references
+   * @param options settings for the script generator and included files
+   * @return the rewritten EFX source
+   * @throws IOException if the file or its directory cannot be read
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteRules(TranslatorDependencyFactory dependencies, String sdkVersion,
+      Path file, Notation notation, TranslatorOptions options) throws IOException, InstantiationException {
+    return EfxTranslatorFactory.getEfxRulesRewriter(sdkVersion, dependencies, options)
+        .rewriteRules(file, notation);
+  }
+
+  /**
+   * Use the file directory for relative includes and leave the files unchanged.
+   *
+   * @param dependencies supplies the dependencies of the selected rewriter
+   * @param sdkVersion the version of the SDK used to resolve references
+   * @param file the file to read, leaving the original and its includes unchanged
+   * @param notation the requested notation for the references
+   * @return the rewritten EFX source
+   * @throws IOException if the file or its directory cannot be read
+   * @throws java.io.UncheckedIOException if an included file cannot be read
+   * @throws UnsupportedOperationException if no rewriter is registered for this SDK
+   * @throws InstantiationException if the registered rewriter cannot be created
+   */
+  public static String rewriteRules(TranslatorDependencyFactory dependencies, String sdkVersion,
+      Path file, Notation notation) throws IOException, InstantiationException {
+    return rewriteRules(dependencies, sdkVersion, file, notation, defaultOptions);
+  }
+
+  /**
    * Instantiates an EFX rules translator and translates the EFX rules contained in the given file.
    *
    * @param dependencyFactory A {@link TranslatorDependencyFactory} to be used for instantiating the
@@ -276,15 +448,15 @@ public class EfxTranslator {
   //#region Extract EFX dependencies -------------------------------------------
 
   /**
-   * Instantiates an EFX compute dependency extractor and extracts all field and node identifiers
-   * referenced in the given expression.
+   * Extracts the fields and codelists used by the expression and the repeatable groups
+   * whose addition or removal can affect its result.
    *
    * @param dependencyFactory A {@link TranslatorDependencyFactory} to be used for instantiating the
    *        dependencies of the extractor.
    * @param sdkVersion The version of the eForms SDK that defines the EFX grammar used by the
    *        expression to be analysed.
    * @param expression The EFX expression to analyse.
-   * @return An unmodifiable set of field and node identifiers referenced in the expression.
+   * @return An unmodifiable set of dependency identifiers.
    * @throws InstantiationException If the dependency extractor cannot be instantiated.
    */
   public static Set<String> extractComputeDependencies(final TranslatorDependencyFactory dependencyFactory,

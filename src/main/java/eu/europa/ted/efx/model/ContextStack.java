@@ -17,6 +17,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Stack;
 
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.model.Context.FieldContext;
 import eu.europa.ted.efx.model.Context.NodeContext;
@@ -154,6 +155,10 @@ public class ContextStack extends Stack<Context> {
     }
 
     return this.peek().symbol();
+  }
+
+  public DataElement element() {
+    return this.isEmpty() || this.peek() == null ? null : this.peek().element();
   }
 
   /**

@@ -34,6 +34,7 @@ public class TranslatorConfigurationException extends IllegalStateException {
         UNRESOLVED_INCLUDE_DIRECTIVE,
         UNHANDLED_OPERATOR,
         RULES_STACK_ERROR,
+        INVALID_ENTITY_DECLARATION,
         AMBIGUOUS_OVERLOADS
     }
 
@@ -114,6 +115,11 @@ public class TranslatorConfigurationException extends IllegalStateException {
 
     public ErrorCode getErrorCode() {
         return errorCode;
+    }
+
+    public static TranslatorConfigurationException invalidEntityDeclaration(String key, String detail) {
+        return new TranslatorConfigurationException(ErrorCode.INVALID_ENTITY_DECLARATION,
+            "Invalid business entity declaration '%s'. %s", key, detail);
     }
 
     public static TranslatorConfigurationException typeNotRegistered(Class<?> type) {

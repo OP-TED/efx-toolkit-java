@@ -19,6 +19,7 @@ import eu.europa.ted.efx.component.EfxTranslatorFactory;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
 import eu.europa.ted.efx.exceptions.InvalidIndentationException;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.interfaces.EfxTemplateTranslator;
 import eu.europa.ted.efx.interfaces.MarkupGenerator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
@@ -172,6 +173,12 @@ class EfxTemplateTranslatorV1Test extends EfxTestsBase {
   @Override
   protected String getSdkVersion() {
     return "eforms-sdk-1.0";
+  }
+
+  @Test
+  void aCodeLabelRequiresACodelist() {
+    assertThrows(SdkInconsistencyException.class,
+        () -> this.translateTemplate("{BT-00-Text}  #{BT-00-Code-Without-Codelist}"));
   }
 
   /*** Template line ***/

@@ -58,6 +58,7 @@ import eu.europa.ted.efx.model.expressions.sequence.BooleanSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DateTimeSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.DurationSequenceExpression;
+import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NumericSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.SequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.StringSequenceExpression;
@@ -90,6 +91,18 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   public XPathScriptGenerator(TranslatorOptions translatorOptions) {
     this.translatorOptions = translatorOptions;
+  }
+
+  @Override
+  public String composeComputation(PathExpression context, TypedExpression body) {
+    // The simple map operator keeps the focus and the results of each occurrence, including duplicates.
+    return "(" + context.getScript() + ") ! (" + body.getScript() + ")";
+  }
+
+  @Override
+  public String composeSelection(PathExpression context, PathExpression path) {
+    // A path combines nodes by identity in document order, even when several contexts reach the same node.
+    return "(" + context.getScript() + ")/(" + path.getScript() + ")";
   }
 
   @Override
@@ -927,7 +940,7 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   @Override
   public StringLiteral getStringLiteralFromUnquotedString(String value) {
-    return new StringLiteral("'" + value + "'");
+    return new StringLiteral("'" + value.replace("'", "''") + "'");
   }
 
   /**
@@ -1118,6 +1131,9 @@ public class XPathScriptGenerator implements ScriptGenerator {
 
   @Override
   public <T extends SequenceExpression> T composeIntersectFunction(T listOne, T listTwo, Class<T> listType) {
+    if (NodeSequencePath.class.isAssignableFrom(listType)) {
+      return Expression.instantiate("(" + listOne.getScript() + ") intersect (" + listTwo.getScript() + ")", listType);
+    }
     final String l1 = this.ownVariable("L1");
     final String l2 = this.ownVariable("L2");
     return Expression.instantiate("distinct-values(for " + l1 + " in " + listOne.getScript()

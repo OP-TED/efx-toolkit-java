@@ -4,12 +4,10 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-S01-001",
-        "fields" : [ "BT-00-Text" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text" ]
       }, {
         "ruleId" : "R-S02-001",
-        "fields" : [ "BT-01-SubNode-Text" ],
-        "nodes" : [ "ND-SubNode" ]
+        "fields" : [ "BT-01-SubNode-Text" ]
       } ]
     },
     "requiredBy" : {
@@ -22,8 +20,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-S02-002",
-        "fields" : [ "BT-00-Number" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Number" ]
       } ]
     },
     "requiredBy" : {
@@ -39,19 +36,5 @@
       }
     }
   } ],
-  "nodes" : [ {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Number", "BT-00-Text" ]
-      }
-    }
-  }, {
-    "id" : "ND-SubNode",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Number" ]
-      }
-    }
-  } ]
+  "nodes" : [ ]
 }

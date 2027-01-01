@@ -1,0 +1,57 @@
+<ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2"
+    xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+    xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+    xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+    xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1"
+    xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1"
+    xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1">
+  <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+    <efac:Organizations>
+      <efac:Organization>
+        <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+        <efac:Company>
+          <cac:PartyIdentification><cbc:ID>ORG-0001</cbc:ID></cac:PartyIdentification>
+          <cac:PartyName><cbc:Name>First</cbc:Name></cac:PartyName>
+        </efac:Company>
+        <efac:TouchPoint>
+          <cac:PartyIdentification><cbc:ID>TPO-0001</cbc:ID></cac:PartyIdentification>
+          <cac:PartyName><cbc:Name>Desk</cbc:Name></cac:PartyName>
+        </efac:TouchPoint>
+      </efac:Organization>
+      <efac:Organization>
+        <efbc:GroupLeadIndicator>true</efbc:GroupLeadIndicator>
+        <efac:Company>
+          <cac:PartyIdentification><cbc:ID>ORG-0002</cbc:ID></cac:PartyIdentification>
+          <cac:PartyName><cbc:Name>Lead</cbc:Name></cac:PartyName>
+        </efac:Company>
+      </efac:Organization>
+    </efac:Organizations>
+    <efac:NoticeResult>
+      <cbc:TotalAmount currencyID="EUR">150</cbc:TotalAmount>
+      <efac:LotTender><efac:TenderLot><cbc:ID>LOT-0001</cbc:ID></efac:TenderLot></efac:LotTender>
+      <efac:LotTender><efac:TenderLot><cbc:ID>GLO-0001</cbc:ID></efac:TenderLot></efac:LotTender>
+    </efac:NoticeResult>
+    <efac:Changes><efac:Change>
+      <efac:ChangedSection><efbc:ChangedSectionIdentifier>BUYER</efbc:ChangedSectionIdentifier></efac:ChangedSection>
+      <efac:ChangedSection><efbc:ChangedSectionIdentifier>PROCEDURE</efbc:ChangedSectionIdentifier></efac:ChangedSection>
+      <efac:ChangedSection><efbc:ChangedSectionIdentifier>RESULT</efbc:ChangedSectionIdentifier></efac:ChangedSection>
+      <efac:ChangedSection><efbc:ChangedSectionIdentifier>LOT-0001</efbc:ChangedSectionIdentifier></efac:ChangedSection>
+    </efac:Change></efac:Changes>
+  </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+  <cac:ContractingParty><cac:Party><cac:PartyIdentification><cbc:ID>ORG-0001</cbc:ID></cac:PartyIdentification></cac:Party></cac:ContractingParty>
+  <cac:ContractingParty><cac:Party><cac:PartyIdentification><cbc:ID>ORG-0002</cbc:ID></cac:PartyIdentification></cac:Party></cac:ContractingParty>
+  <cac:TenderingProcess><cbc:ProcedureCode>open</cbc:ProcedureCode></cac:TenderingProcess>
+  <cac:ProcurementProjectLot>
+    <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+    <cac:TenderingTerms><cac:DocumentProviderParty><cac:PartyIdentification>
+      <cbc:ID>TPO-0001</cbc:ID>
+    </cac:PartyIdentification></cac:DocumentProviderParty></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <cac:ProcurementProjectLot>
+    <cbc:ID schemeName="Lot">LOT-0002</cbc:ID>
+    <cac:TenderingTerms><cac:DocumentProviderParty><cac:PartyIdentification>
+      <cbc:ID>ORG-0001</cbc:ID>
+    </cac:PartyIdentification></cac:DocumentProviderParty></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <cac:ProcurementProjectLot><cbc:ID schemeName="LotsGroup">GLO-0001</cbc:ID></cac:ProcurementProjectLot>
+</ContractNotice>

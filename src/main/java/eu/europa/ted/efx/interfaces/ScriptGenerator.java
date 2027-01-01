@@ -44,22 +44,50 @@ import eu.europa.ted.efx.model.expressions.sequence.TimeSequenceExpression;
  * Each method defined by this interface corresponds to a specific computation that needs to be
  * translated. The parameters necessary for each computation are passed to the method already
  * translated to the target language. Each method should appropriately combine the given parameters
- * to form the target language script and return it as an {@link Expression}.
+ * to form the target language script. Intermediate operations return an {@link Expression}.
+ * The two standalone EFX 2 operations return the complete script as a {@link String}.
  * 
  * As a reference implementation you can use the XPathScriptGenerator class.
  *
- * <p>The script that a method returns keeps the grouping of the EFX expression: where the target
+ * The script that a method returns keeps the grouping of the EFX expression: where the target
  * language would group an operand differently, the method puts it in parentheses. Each expression
  * gives the precedence of its script ({@link Expression#getPrecedence()}), which a method reads
  * from the expressions it is given and sets on those it returns, with
- * {@link Expression#instantiate(String, eu.europa.ted.efx.model.expressions.Precedence, Class)}.</p>
+ * {@link Expression#instantiate(String, eu.europa.ted.efx.model.expressions.Precedence, Class)}.
  *
- * <p>A script generator raises a new exception for each error. The translators write the position
+ * A script generator raises a new exception for each error. The translators write the position
  * of an error in the EFX source into the exception (see
  * {@link eu.europa.ted.efx.exceptions.EfxCompilationException}), so an exception raised again would
- * give the position of the first error.</p>
+ * give the position of the first error.
  */
 public interface ScriptGenerator {
+
+  /**
+   * Compose a standalone EFX 2 computation. Evaluate the body once in the context
+   * of each selected occurrence, concatenating the results in order, including duplicates.
+   * If there are no occurrences the result is empty.
+   *
+   * @param context the translated WITH path that selects the occurrences
+   * @param body the translated COMPUTE expression to evaluate at each occurrence
+   * @return the complete script to evaluate once against the notice
+   * @throws UnsupportedOperationException if this generator cannot produce standalone computations
+   */
+  default String composeComputation(PathExpression context, TypedExpression body) {
+    throw new UnsupportedOperationException("This generator does not support standalone EFX 2 computations.");
+  }
+
+  /**
+   * Compose a standalone EFX 2 selector. Evaluate the path from the selected contexts
+   * and return each selected node or attribute once, by identity, in document order.
+   *
+   * @param context the translated WITH path that selects the starting occurrences
+   * @param path the translated SELECT path to follow from each occurrence
+   * @return the complete script to evaluate once against the notice
+   * @throws UnsupportedOperationException if this generator cannot produce standalone selectors
+   */
+  default String composeSelection(PathExpression context, PathExpression path) {
+    throw new UnsupportedOperationException("This generator does not support standalone EFX 2 selectors.");
+  }
 
   /**
    * Given a PathExpression and a predicate, this method should return the target language script
@@ -94,6 +122,9 @@ public interface ScriptGenerator {
   /**
    * Applies an XPath axis to a field reference.
    *
+   * @param fieldReference the path to the field
+   * @param axis the XPath axis to apply
+   * @return the path with the axis applied, or the original path in the default implementation
    * @deprecated Axis syntax has been removed from EFX-2. This method is only used by EFX-1
    *     and will be removed in a future version.
    */
@@ -268,6 +299,7 @@ public interface ScriptGenerator {
    * Python:
    *   result = [x + "!" for x in ["a", "b", "c"]]
    *
+   * @param <T> the type of the resulting sequence expression
    * @param iterators the iterator list (one or more typed iterators)
    * @param expression the scalar expression evaluated per iteration
    * @param targetListType the class of the resulting sequence expression
@@ -306,6 +338,7 @@ public interface ScriptGenerator {
    * composeForExpression (sequence body) adds all elements of a
    * sub-sequence per iteration.
    *
+   * @param <T> the type of the resulting sequence expression
    * @param iterators the iterator list (one or more typed iterators)
    * @param sequenceExpression the sequence expression evaluated per iteration
    * @param targetListType the class of the resulting sequence expression
@@ -319,6 +352,10 @@ public interface ScriptGenerator {
   public IteratorListExpression composeIteratorList(List<IteratorExpression> iterators);
 
   /**
+   * Builds a path to another notice.
+   *
+   * @param externalReference the expression identifying the other notice
+   * @return the path to that notice, or {@code null} in the default implementation
    * @deprecated Cross-notice references have been removed from EFX-2.
    *     This method is only used by EFX-1 and will be removed in a future version.
    */
@@ -328,6 +365,11 @@ public interface ScriptGenerator {
   }
 
   /**
+   * Selects a field from another notice.
+   *
+   * @param externalReference the path to the other notice
+   * @param fieldReference the absolute path of the field within that notice
+   * @return the path to the field in that notice, or {@code null} in the default implementation
    * @deprecated Cross-notice references have been removed from EFX-2.
    *     This method is only used by EFX-1 and will be removed in a future version.
    */
@@ -342,7 +384,6 @@ public interface ScriptGenerator {
    * Joins two given path expressions into one by placing the second after the first and using the
    * proper delimiter.
    *
-   * <p>
    * This is how the path of a context override is built: the second path is relative to the first,
    * which is the context the override names. What that implies for the joined path is for the
    * implementation to decide, in the terms of the language it targets.
@@ -364,6 +405,19 @@ public interface ScriptGenerator {
    * @return The path relative to the given context.
    */
   public PathExpression contextualizePath(PathExpression absolutePath, PathExpression contextPath);
+
+  /**
+   * Makes the complete path of an attribute field relative to the current context for an EFX 1
+   * value or indirect label. Generators can override this to preserve their EFX 1 output.
+   * EFX 2 reads the attribute on the path already selected by the expression.
+   *
+   * @param absolutePath The absolute path including the attribute.
+   * @param contextPath The absolute path of the current context.
+   * @return The path to the attribute relative to the context.
+   */
+  default PathExpression contextualizeAttributePath(PathExpression absolutePath, PathExpression contextPath) {
+    return this.contextualizePath(absolutePath, contextPath);
+  }
 
   /**
    * Gets a piece of text and returns it inside quotes as expected by the target language.
@@ -933,12 +987,12 @@ public interface ScriptGenerator {
 
   /**
    * Uniqueness check for EFX 1 syntax.
-   * <p>
+   *
    * This method supports the limited uniqueness syntax available in EFX 1.
    * It is used exclusively by the EFX 1 translator and is kept for backward
    * compatibility with EFX 1.
-   * <p>
-   * <b>EFX 2 does not use this method.</b> EFX 2's stricter type checking enables
+   *
+   * EFX 2 does not use this method. EFX 2's stricter type checking enables
    * more powerful uniqueness syntax, supported by the typed overloads below.
    *
    * @param needle The value to check for uniqueness

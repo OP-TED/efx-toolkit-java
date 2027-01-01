@@ -1,0 +1,285 @@
+{
+  "fields": [
+    {
+      "id": "BT-24-Book",
+      "parentNodeId": "ND-Book",
+      "type": "date",
+      "xpathAbsolute": "/*/Book/PublicationDate",
+      "xpathRelative": "PublicationDate",
+      "xsdSequenceOrder": [{"PublicationDate": 2}],
+      "repeatable": false,
+      "timeFieldId": "BT-25-Book"
+    },
+    {
+      "id": "BT-25-Book",
+      "parentNodeId": "ND-Book",
+      "type": "time",
+      "xpathAbsolute": "/*/Book/PublicationTime",
+      "xpathRelative": "PublicationTime",
+      "xsdSequenceOrder": [{"PublicationTime": 3}],
+      "repeatable": false,
+      "dateFieldId": "BT-24-Book"
+    },
+    {
+      "id": "BT-1-Book",
+      "parentNodeId": "ND-Book",
+      "type": "id",
+      "xpathAbsolute": "/*/Book/ID",
+      "xpathRelative": "ID",
+      "xsdSequenceOrder": [{"ID": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-2-Book",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Tag",
+      "xpathRelative": "Tag",
+      "xsdSequenceOrder": [{"Tag": 7}],
+      "repeatable": true,
+      "attributes": [
+        "BT-2-Book-Language"
+      ]
+    },
+    {
+      "id": "BT-2-Book-Language",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Tag/@languageID",
+      "xpathRelative": "Tag/@languageID",
+      "xsdSequenceOrder": [{"Tag": 7}],
+      "repeatable": true,
+      "attributeOf": "BT-2-Book",
+      "attributeName": "languageID"
+    },
+    {
+      "id": "BT-3-Book",
+      "parentNodeId": "ND-Book",
+      "type": "number",
+      "xpathAbsolute": "/*/Book/Price",
+      "xpathRelative": "Price",
+      "xsdSequenceOrder": [{"Price": 8}],
+      "repeatable": false,
+      "attributes": [
+        "BT-3-Book-Currency"
+      ]
+    },
+    {
+      "id": "BT-3-Book-Currency",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Price/@currencyID",
+      "xpathRelative": "Price/@currencyID",
+      "xsdSequenceOrder": [{"Price": 8}],
+      "repeatable": false,
+      "attributeOf": "BT-3-Book",
+      "attributeName": "currencyID"
+    },
+    {
+      "id": "BT-4-Book",
+      "parentNodeId": "ND-Book",
+      "type": "id-ref",
+      "xpathAbsolute": "/*/Book/AuthorID",
+      "xpathRelative": "AuthorID",
+      "xsdSequenceOrder": [{"AuthorID": 10}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-5-Book",
+      "parentNodeId": "ND-Book",
+      "type": "text-multilingual",
+      "xpathAbsolute": "/*/Book/Title",
+      "xpathRelative": "Title",
+      "xsdSequenceOrder": [{"Title": 11}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-6-Author",
+      "parentNodeId": "ND-Author",
+      "type": "id",
+      "xpathAbsolute": "/*/Author/ID",
+      "xpathRelative": "ID",
+      "xsdSequenceOrder": [{"ID": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-7-Author",
+      "parentNodeId": "ND-Author",
+      "type": "text",
+      "xpathAbsolute": "/*/Author/Name",
+      "xpathRelative": "Name",
+      "xsdSequenceOrder": [{"Name": 2}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-8-Featured",
+      "parentNodeId": "ND-Featured",
+      "type": "id-ref",
+      "xpathAbsolute": "/*/Featured/AuthorID",
+      "xpathRelative": "AuthorID",
+      "xsdSequenceOrder": [{"AuthorID": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-9-Book",
+      "parentNodeId": "ND-BookAddress",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Address/City",
+      "xpathRelative": "City",
+      "xsdSequenceOrder": [{"City": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-10-Author",
+      "parentNodeId": "ND-AuthorAddress",
+      "type": "text",
+      "xpathAbsolute": "/*/Author/Address/City",
+      "xpathRelative": "City",
+      "xsdSequenceOrder": [{"City": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-11-Book",
+      "parentNodeId": "ND-Edition",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Edition/ID",
+      "xpathRelative": "ID",
+      "xsdSequenceOrder": [{"ID": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-12-Book",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/DateText",
+      "xpathRelative": "DateText",
+      "xsdSequenceOrder": [{"DateText": 4}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-13-Book",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/TimeText",
+      "xpathRelative": "TimeText",
+      "xsdSequenceOrder": [{"TimeText": 5}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-14-Book",
+      "parentNodeId": "ND-Book",
+      "type": "code",
+      "xpathAbsolute": "/*/Book/ClassificationCode",
+      "xpathRelative": "ClassificationCode",
+      "xsdSequenceOrder": [{"ClassificationCode": 14}],
+      "repeatable": true,
+      "attributes": [
+        "BT-14-Book-List",
+        "BT-14-Book-Rank"
+      ]
+    },
+    {
+      "id": "BT-14-Book-List",
+      "parentNodeId": "ND-Book",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/ClassificationCode/@listName",
+      "xpathRelative": "ClassificationCode/@listName",
+      "xsdSequenceOrder": [{"ClassificationCode": 14}],
+      "repeatable": true,
+      "attributeOf": "BT-14-Book",
+      "attributeName": "listName"
+    },
+    {
+      "id": "BT-14-Book-Rank",
+      "parentNodeId": "ND-Book",
+      "type": "integer",
+      "xpathAbsolute": "/*/Book/ClassificationCode/@rank",
+      "xpathRelative": "ClassificationCode/@rank",
+      "xsdSequenceOrder": [{"ClassificationCode": 14}],
+      "repeatable": true,
+      "attributeOf": "BT-14-Book",
+      "attributeName": "rank"
+    },
+    {
+      "id": "BT-23-Book",
+      "parentNodeId": "ND-Edition",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Edition/ShelfMark",
+      "xpathRelative": "ShelfMark",
+      "xsdSequenceOrder": [{"ShelfMark": 3}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-15-Book",
+      "parentNodeId": "ND-Edition",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Edition/Caption",
+      "xpathRelative": "Caption",
+      "xsdSequenceOrder": [{"Caption": 2}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-16-Book",
+      "parentNodeId": "ND-Imprint",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Imprint/Name",
+      "xpathRelative": "Name",
+      "xsdSequenceOrder": [{"Name": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-21-Book",
+      "parentNodeId": "ND-Imprint",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Imprint/Code",
+      "xpathRelative": "Code",
+      "xsdSequenceOrder": [{"Code": 2}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-17-Book",
+      "parentNodeId": "ND-Printing",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Printing/Name",
+      "xpathRelative": "Name",
+      "xsdSequenceOrder": [{"Name": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-22-Book",
+      "parentNodeId": "ND-Printing",
+      "type": "text",
+      "xpathAbsolute": "/*/Book/Printing/Code",
+      "xpathRelative": "Code",
+      "xsdSequenceOrder": [{"Code": 2}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-18-Shelf",
+      "parentNodeId": "ND-Shelf",
+      "type": "text",
+      "xpathAbsolute": "/*/Catalogue/Shelf/Code",
+      "xpathRelative": "Code",
+      "xsdSequenceOrder": [{"Code": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-19-Catalogue",
+      "parentNodeId": "ND-Catalogue",
+      "type": "text",
+      "xpathAbsolute": "/*/Catalogue/Ticket/Key",
+      "xpathRelative": "Ticket/Key",
+      "xsdSequenceOrder": [{"Ticket": 3}, {"Key": 1}],
+      "repeatable": false
+    },
+    {
+      "id": "BT-20-Catalogue",
+      "parentNodeId": "ND-Catalogue",
+      "type": "text",
+      "xpathAbsolute": "/*/Catalogue/Ticket/Value",
+      "xpathRelative": "Ticket/Value",
+      "xsdSequenceOrder": [{"Ticket": 3}, {"Value": 2}],
+      "repeatable": false
+    }
+  ]
+}

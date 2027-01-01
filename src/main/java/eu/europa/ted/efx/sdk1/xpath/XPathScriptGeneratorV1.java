@@ -92,6 +92,24 @@ public class XPathScriptGeneratorV1 extends XPathScriptGenerator {
     }
 
     /**
+     * EFX 1 makes the owning element relative to the context before appending the attribute.
+     * This preserves {@code ./@listName} on that element and {@code ../@listName} on the
+     * attribute itself, including in SDKs that have no field ID for the owner.
+     */
+    @Override
+    public PathExpression contextualizeAttributePath(final PathExpression absolutePath,
+            final PathExpression contextPath) {
+        final XPathInfo attribute = XPathProcessor.parse(absolutePath.getScript());
+        // Only an abbreviated @ step needs the EFX 1 spelling. A resolver may use attribute::name.
+        if (!attribute.isAttribute()) {
+            return this.contextualizePath(absolutePath, contextPath);
+        }
+        final NodePath element = new NodePath(attribute.getPathToLastElement());
+        return this.composeFieldAttributeReference(this.contextualizePath(element, contextPath),
+                attribute.getAttributeName(), absolutePath.getClass());
+    }
+
+    /**
      * SDK 1 keeps translating a presence condition as the path alone, so that its generated output
      * does not change.
      */

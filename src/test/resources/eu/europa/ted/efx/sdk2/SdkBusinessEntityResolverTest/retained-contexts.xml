@@ -1,0 +1,59 @@
+<Notice xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+        xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+        xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+        xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1"
+        xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1"
+        xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1">
+  <cbc:NoticeLanguageCode>ENG</cbc:NoticeLanguageCode>
+  <cac:ProcurementProject/>
+  <cac:TenderingProcess>
+    <cbc:ProcedureCode>open</cbc:ProcedureCode>
+    <cac:ProcessJustification>
+      <cbc:ProcessReasonCode listName="accelerated-procedure">true</cbc:ProcessReasonCode>
+      <cbc:ProcessReason languageID="ENG">Urgent repair</cbc:ProcessReason>
+    </cac:ProcessJustification>
+    <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+      <efbc:ProcedureRelaunchIndicator>true</efbc:ProcedureRelaunchIndicator>
+    </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+  </cac:TenderingProcess>
+  <cac:TenderingProcess>
+    <cbc:ProcedureCode>other</cbc:ProcedureCode>
+    <cac:ProcessJustification>
+      <cbc:ProcessReasonCode listName="accelerated-procedure">true</cbc:ProcessReasonCode>
+    </cac:ProcessJustification>
+    <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+      <efbc:ProcedureRelaunchIndicator>false</efbc:ProcedureRelaunchIndicator>
+    </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+  </cac:TenderingProcess>
+  <cac:ProcurementProjectLot><cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+    <cac:TenderingTerms><cac:AppealTerms><cac:PresentationPeriod>
+      <cbc:Description languageID="ENG">First</cbc:Description>
+      <cbc:Description languageID="ENG">Duplicate</cbc:Description>
+    </cac:PresentationPeriod></cac:AppealTerms></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <cac:ProcurementProjectLot><cbc:ID schemeName="Lot">LOT-0002</cbc:ID>
+    <cac:TenderingTerms><cac:AppealTerms><cac:PresentationPeriod>
+      <cbc:Description languageID="FRA">Deuxième</cbc:Description>
+    </cac:PresentationPeriod></cac:AppealTerms></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <cac:ProcurementProjectLot><cbc:ID schemeName="Lot">LOT-0003</cbc:ID>
+    <cac:TenderingTerms><cac:AppealTerms><cac:PresentationPeriod/></cac:AppealTerms></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <cac:ProcurementProjectLot><cbc:ID schemeName="Lot">LOT-0004</cbc:ID>
+    <cac:TenderingTerms><cac:AppealTerms><cac:PresentationPeriod/>
+      <cac:AppealInformationParty><cac:PartyIdentification><cbc:ID>ORG-0001</cbc:ID></cac:PartyIdentification></cac:AppealInformationParty>
+    </cac:AppealTerms></cac:TenderingTerms>
+  </cac:ProcurementProjectLot>
+  <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+    <efac:NoticeResult><efac:LotResult><efac:StrategicProcurement>
+      <efac:StrategicProcurementInformation>
+        <efbc:ProcurementCategoryCode listName="cvd-contract-type">veh-acq</efbc:ProcurementCategoryCode>
+        <efac:ProcurementDetails><efbc:AssetCategoryCode listName="vehicle-category">m3</efbc:AssetCategoryCode></efac:ProcurementDetails>
+      </efac:StrategicProcurementInformation>
+      <efac:StrategicProcurementInformation>
+        <efac:ProcurementDetails><efbc:AssetCategoryCode listName="vehicle-category">m3</efbc:AssetCategoryCode></efac:ProcurementDetails>
+        <efac:ProcurementDetails/>
+      </efac:StrategicProcurementInformation>
+    </efac:StrategicProcurement></efac:LotResult></efac:NoticeResult>
+  </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+</Notice>

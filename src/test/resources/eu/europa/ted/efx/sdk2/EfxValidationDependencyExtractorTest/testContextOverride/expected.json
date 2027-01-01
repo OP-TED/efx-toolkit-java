@@ -4,8 +4,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-O01-001",
-        "fields" : [ "BT-01-SubNode-Text" ],
-        "nodes" : [ "ND-Root", "ND-SubNode" ]
+        "fields" : [ "BT-01-SubNode-Text" ]
       } ]
     }
   }, {
@@ -16,19 +15,5 @@
       }
     }
   } ],
-  "nodes" : [ {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Text" ]
-      }
-    }
-  }, {
-    "id" : "ND-SubNode",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Text" ]
-      }
-    }
-  } ]
+  "nodes" : [ ]
 }

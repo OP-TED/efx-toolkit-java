@@ -406,7 +406,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testLikePatternCondition_WithTextField() {
-    testExpressionTranslation("fn:matches(normalize-space(PathNode/TextField/normalize-space(text())), '[0-9]*')",
+    testExpressionTranslation(
+        "(/*) ! (fn:matches(normalize-space(PathNode/TextField/normalize-space(text())), '[0-9]*'))",
         "WITH ND-Root COMPUTE BT-00-Text like '[0-9]*'");
   }
 
@@ -480,9 +481,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testFieldValueComparison_UsingDurationFields() {
-    assertEquals(
+    testExpressionTranslationWithContext(
         "boolean(for $__T in (current-dateTime()) return ($__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) <= $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))",
-        translateExpressionWithContext("ND-Root", "BT-00-Duration <= BT-00-Duration"));
+        "ND-Root", "BT-00-Duration <= BT-00-Duration");
   }
 
   @Test
@@ -707,10 +708,10 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
    */
   @Test
   void testDuration_InWeeks_WithoutSizeLimit() throws InstantiationException {
-    assertEquals("xs:dayTimeDuration('-P4294967299D')", EfxTranslator.translateExpression(
+    assertEquals("(/*) ! (xs:dayTimeDuration('-P4294967299D'))", EfxTranslator.translateExpression(
         DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE -P613566757W",
         DEFAULT_OPTIONS));
-    assertEquals("xs:dayTimeDuration('P21000000000D')", EfxTranslator.translateExpression(
+    assertEquals("(/*) ! (xs:dayTimeDuration('P21000000000D'))", EfxTranslator.translateExpression(
         DependencyFactoryMock.INSTANCE, getSdkVersion(), "WITH ND-Root COMPUTE P3000000000W",
         DEFAULT_OPTIONS));
   }
@@ -723,9 +724,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testNegativeDuration_ViaMultiplicationWithField() {
-    assertEquals(
+    testExpressionTranslationWithContext(
         "(-3 * (2 * (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))",
-        translateExpressionWithContext("ND-Root", "2 * BT-00-Duration * -3"));
+        "ND-Root", "2 * BT-00-Duration * -3");
   }
 
   @Test
@@ -1060,9 +1061,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testConditionalDurationExpression() {
-    assertEquals(
+    testExpressionTranslationWithContext(
         "(if (boolean(for $__T in (current-dateTime()) return ($__T + xs:dayTimeDuration('P1D') > $__T + (for $__F in PathNode/DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))))) then xs:dayTimeDuration('P1D') else xs:dayTimeDuration('P2D'))",
-        translateExpressionWithContext("ND-Root", "if P1D > BT-00-Duration then P1D else P2D"));
+        "ND-Root", "if P1D > BT-00-Duration then P1D else P2D");
   }
 
   @Test
@@ -1958,9 +1959,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testDurationList_UsingDurationField() {
-    assertEquals(
+    testExpressionTranslationWithContext(
         "(for $__F in ../DurationField return (if ($__F/@unitCode='WEEK') then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D')) else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D')) else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y')) else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ())) = (xs:yearMonthDuration('P1M'),xs:yearMonthDuration('P3M'),xs:yearMonthDuration('P6M'))",
-        translateExpressionWithContext("BT-00-Text", "BT-00-Duration in [P1M, P3M, P6M]"));
+        "BT-00-Text", "BT-00-Duration in [P1M, P3M, P6M]");
   }
 
   @Test
@@ -1993,37 +1994,49 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testFieldAttributeValueReference_SameElementContext() {
-    testExpressionTranslationWithContext("./@Attribute = 'text'", "BT-00-Text",
+    this.testExpressionTranslationWithContext("@Attribute = 'text'", "BT-00-Text",
         "BT-00-Attribute == 'text'");
+  }
+
+  @Test
+  void absoluteAttributeFieldStartsAtTheRoot() {
+    this.testExpressionTranslationWithContext("count(/*/RepeatableNode/TextField/@attribute)",
+        "ND-RepeatableNode", "count(/BT-00-Attribute-In-Repeatable-Node)");
+  }
+
+  @Test
+  void attributeFieldValueKeepsItsPredicate() {
+    this.testExpressionTranslationWithContext("count(PathNode/TextField/@Attribute[. = 'text'])",
+        "ND-Root", "count(BT-00-Attribute[BT-00-Attribute == 'text'])");
   }
 
   @Test
   void testScalarFromAttributeReference() {
     testExpressionTranslationWithContext("PathNode/CodeField/@listName", "ND-Root",
-        "BT-00-Code/@listName");
+        "BT-00-Code@listName");
   }
 
   @Test
   void testScalarFromAttributeReference_SameElementContext() {
-    testExpressionTranslationWithContext("./@listName", "BT-00-Code", "BT-00-Code/@listName");
+    this.testExpressionTranslationWithContext("./@listName", "BT-00-Code", "BT-00-Code@listName");
   }
 
   @Test
   void testSequenceFromAttributeReference() {
     testExpressionTranslationWithContext("count(PathNode/CodeField/@listName)", "ND-Root",
-        "count(BT-00-Code/@listName)");
+        "count(BT-00-Code@listName)");
   }
 
   @Test
   void testAttributeReference_AfterIndexer() {
     testExpressionTranslationWithContext("(PathNode/CodeField)[1]/@listName", "ND-Root",
-        "BT-00-Code[at 1]/@listName");
+        "BT-00-Code[at 1]@listName");
   }
 
   @Test
   void testAttributeReference_WithIndexer() {
     testExpressionTranslationWithContext("(PathNode/CodeField/@listName)[1]", "ND-Root",
-        "BT-00-Code/@listName[at 1]");
+        "BT-00-Code@listName[at 1]");
   }
 
   @Test
@@ -2074,7 +2087,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testMultilingualTextFieldReference_WithLanguagePredicate() {
     testExpressionTranslationWithContext("PathNode/TextMultilingualField[./@languageID = 'eng']/normalize-space(text())",
-        "ND-Root", "BT-00-Text-Multilingual[BT-00-Text-Multilingual/@languageID == 'eng']");
+        "ND-Root", "BT-00-Text-Multilingual[BT-00-Text-Multilingual@languageID == 'eng']");
   }
 
   @Test
@@ -2263,7 +2276,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testAlias_IsASyntaxError() {
     for (final String expression : List.of("WITH ND-Root COMPUTE textField == 'a'",
-        "WITH textField COMPUTE 1", "WITH Root COMPUTE 1", "{ND-Root} ${textField}",
+        "WITH textField COMPUTE 1", "WITH root COMPUTE 1", "{ND-Root} ${textField}",
         "WITH ND-Root COMPUTE textField:publicationDate is present",
         "WITH ND-Root COMPUTE textField:isWithheld")) {
       assertSyntaxError(() -> translateExpression(expression));
@@ -3041,22 +3054,19 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testUpperCaseFunction() {
     testExpressionTranslation(
-        "upper-case(PathNode/TextField/normalize-space(text()))", 
-        "WITH ND-Root COMPUTE upper-case(BT-00-Text)");
+        "(/*) ! (upper-case(PathNode/TextField/normalize-space(text())))", "WITH ND-Root COMPUTE upper-case(BT-00-Text)");
   }
 
   @Test
   void testLowerCaseFunction() {
     testExpressionTranslation(
-        "lower-case(PathNode/TextField/normalize-space(text()))",
-        "WITH ND-Root COMPUTE lower-case(BT-00-Text)");
+        "(/*) ! (lower-case(PathNode/TextField/normalize-space(text())))", "WITH ND-Root COMPUTE lower-case(BT-00-Text)");
   }
 
   @Test
   void testNormalizeSpaceFunction() {
     testExpressionTranslation(
-        "normalize-space(PathNode/TextField/normalize-space(text()))",
-        "WITH ND-Root COMPUTE normalize-space(BT-00-Text)");
+        "(/*) ! (normalize-space(PathNode/TextField/normalize-space(text())))", "WITH ND-Root COMPUTE normalize-space(BT-00-Text)");
   }
 
   @Test
@@ -3068,8 +3078,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTrimFunction() {
     testExpressionTranslation(
-        "replace(replace(PathNode/TextField/normalize-space(text()), '^\\s+', ''), '\\s+$', '')",
-        "WITH ND-Root COMPUTE trim(BT-00-Text)");
+        "(/*) ! (replace(replace(PathNode/TextField/normalize-space(text()), '^\\s+', ''), '\\s+$', ''))", "WITH ND-Root COMPUTE trim(BT-00-Text)");
   }
 
   @Test
@@ -3081,8 +3090,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTrimLeftFunction() {
     testExpressionTranslation(
-        "replace(PathNode/TextField/normalize-space(text()), '^\\s+', '')",
-        "WITH ND-Root COMPUTE trim-left(BT-00-Text)");
+        "(/*) ! (replace(PathNode/TextField/normalize-space(text()), '^\\s+', ''))", "WITH ND-Root COMPUTE trim-left(BT-00-Text)");
   }
 
   @Test
@@ -3094,8 +3102,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testTrimRightFunction() {
     testExpressionTranslation(
-        "replace(PathNode/TextField/normalize-space(text()), '\\s+$', '')",
-        "WITH ND-Root COMPUTE trim-right(BT-00-Text)");
+        "(/*) ! (replace(PathNode/TextField/normalize-space(text()), '\\s+$', ''))", "WITH ND-Root COMPUTE trim-right(BT-00-Text)");
   }
 
   @Test
@@ -3121,8 +3128,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testPadLeftFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in PathNode/TextField/normalize-space(text()) return concat(substring(string-join(for $__i in 1 to 10 return ' ', ''), 1, 10 - string-length($__s)), $__s))",
-        "WITH ND-Root COMPUTE pad-left(BT-00-Text, 10, ' ')");
+        "(/*) ! ((for $__s in PathNode/TextField/normalize-space(text()) return concat(substring(string-join(for $__i in 1 to 10 return ' ', ''), 1, 10 - string-length($__s)), $__s)))", "WITH ND-Root COMPUTE pad-left(BT-00-Text, 10, ' ')");
   }
 
   @Test
@@ -3135,8 +3141,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testPadRightFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in PathNode/TextField/normalize-space(text()) return concat($__s, substring(string-join(for $__i in 1 to 10 return ' ', ''), 1, 10 - string-length($__s))))",
-        "WITH ND-Root COMPUTE pad-right(BT-00-Text, 10, ' ')");
+        "(/*) ! ((for $__s in PathNode/TextField/normalize-space(text()) return concat($__s, substring(string-join(for $__i in 1 to 10 return ' ', ''), 1, 10 - string-length($__s)))))", "WITH ND-Root COMPUTE pad-right(BT-00-Text, 10, ' ')");
   }
 
   @Test
@@ -3149,8 +3154,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testRepeatFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in PathNode/TextField/normalize-space(text()) return string-join(for $__i in 1 to 4 return $__s, ''))",
-        "WITH ND-Root COMPUTE repeat(BT-00-Text, 4)");
+        "(/*) ! ((for $__s in PathNode/TextField/normalize-space(text()) return string-join(for $__i in 1 to 4 return $__s, '')))", "WITH ND-Root COMPUTE repeat(BT-00-Text, 4)");
   }
 
   @Test
@@ -3163,8 +3167,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testReplaceFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in '-', $__t in PathNode/TextField/normalize-space(text()) return if ($__s = '') then $__t else replace($__t, replace($__s, '([.\\\\?*+{}\\[\\]()^$|])', '\\\\$1'), replace(replace('_', '\\\\', '\\\\\\\\'), '\\$', '\\\\\\$')))",
-        "WITH ND-Root COMPUTE replace(BT-00-Text, '-', '_')");
+        "(/*) ! ((for $__s in '-', $__t in PathNode/TextField/normalize-space(text()) return if ($__s = '') then $__t else replace($__t, replace($__s, '([.\\\\?*+{}\\[\\]()^$|])', '\\\\$1'), replace(replace('_', '\\\\', '\\\\\\\\'), '\\$', '\\\\\\$'))))", "WITH ND-Root COMPUTE replace(BT-00-Text, '-', '_')");
   }
 
   @Test
@@ -3212,8 +3215,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testReplaceRegexFunction_WithFieldReference() {
     testExpressionTranslation(
-        "replace(PathNode/TextField/normalize-space(text()), '[ \\t]+', ' ')",
-        "WITH ND-Root COMPUTE replace-regex(BT-00-Text, '[ \\t]+', ' ')");
+        "(/*) ! (replace(PathNode/TextField/normalize-space(text()), '[ \\t]+', ' '))", "WITH ND-Root COMPUTE replace-regex(BT-00-Text, '[ \\t]+', ' ')");
   }
 
   @Test
@@ -3227,8 +3229,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   void testReplaceRegexFunction_WithDynamicPattern_DoesNotThrow() {
     // Pattern is a field reference (non-literal) — static regex validation is skipped
     testExpressionTranslation(
-        "replace('hello', PathNode/TextField/normalize-space(text()), 'x')",
-        "WITH ND-Root COMPUTE replace-regex('hello', BT-00-Text, 'x')");
+        "(/*) ! (replace('hello', PathNode/TextField/normalize-space(text()), 'x'))", "WITH ND-Root COMPUTE replace-regex('hello', BT-00-Text, 'x')");
   }
 
   @Test
@@ -3241,8 +3242,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testUrlEncodeFunction_WithFieldReference() {
     testExpressionTranslation(
-        "encode-for-uri(PathNode/TextField/normalize-space(text()))",
-        "WITH ND-Root COMPUTE url-encode(BT-00-Text)");
+        "(/*) ! (encode-for-uri(PathNode/TextField/normalize-space(text())))", "WITH ND-Root COMPUTE url-encode(BT-00-Text)");
   }
 
   @Test
@@ -3262,8 +3262,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testCapitalizeFirstFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in PathNode/TextField/normalize-space(text()) return concat(upper-case(substring($__s, 1, 1)), substring($__s, 2)))",
-        "WITH ND-Root COMPUTE capitalize-first(BT-00-Text)");
+        "(/*) ! ((for $__s in PathNode/TextField/normalize-space(text()) return concat(upper-case(substring($__s, 1, 1)), substring($__s, 2))))", "WITH ND-Root COMPUTE capitalize-first(BT-00-Text)");
   }
 
   @Test
@@ -3283,8 +3282,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testSplitFunction_WithFieldReference() {
     testExpressionTranslation(
-        "tokenize(PathNode/TextField/normalize-space(text()), replace(';', '([.\\\\?*+{}\\[\\]()^$|])', '\\\\$1'))",
-        "WITH ND-Root COMPUTE split(BT-00-Text, ';')");
+        "(/*) ! (tokenize(PathNode/TextField/normalize-space(text()), replace(';', '([.\\\\?*+{}\\[\\]()^$|])', '\\\\$1')))", "WITH ND-Root COMPUTE split(BT-00-Text, ';')");
   }
 
   @Test
@@ -3303,8 +3301,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testSubstringBeforeFunction_WithFieldReference() {
     testExpressionTranslation(
-        "substring-before(PathNode/TextField/normalize-space(text()), '-')",
-        "WITH ND-Root COMPUTE substring-before(BT-00-Text, '-')");
+        "(/*) ! (substring-before(PathNode/TextField/normalize-space(text()), '-'))", "WITH ND-Root COMPUTE substring-before(BT-00-Text, '-')");
   }
 
   @Test
@@ -3316,8 +3313,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testSubstringAfterFunction_WithFieldReference() {
     testExpressionTranslation(
-        "substring-after(PathNode/TextField/normalize-space(text()), '-')",
-        "WITH ND-Root COMPUTE substring-after(BT-00-Text, '-')");
+        "(/*) ! (substring-after(PathNode/TextField/normalize-space(text()), '-'))", "WITH ND-Root COMPUTE substring-after(BT-00-Text, '-')");
   }
 
   @Test
@@ -3330,8 +3326,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testIndexOfSubstringFunction_WithFieldReference() {
     testExpressionTranslation(
-        "(for $__s in PathNode/TextField/normalize-space(text()), $__sub in '-' return if (contains($__s, $__sub)) then string-length(substring-before($__s, $__sub)) + 1 else 0)",
-        "WITH ND-Root COMPUTE index-of-substring(BT-00-Text, '-')");
+        "(/*) ! ((for $__s in PathNode/TextField/normalize-space(text()), $__sub in '-' return if (contains($__s, $__sub)) then string-length(substring-before($__s, $__sub)) + 1 else 0))", "WITH ND-Root COMPUTE index-of-substring(BT-00-Text, '-')");
   }
 
   @Test
@@ -3856,7 +3851,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testDateTimeParameterOfAnExpression() {
-    testExpressionTranslation("xs:dateTime('2026-01-01T00:00:00Z') < current-dateTime()",
+    testExpressionTranslation(
+        "(/*) ! (xs:dateTime('2026-01-01T00:00:00Z') < current-dateTime())",
         "WITH ND-Root, date-time:$p COMPUTE $p < current-date-time()", "2026-01-01T00:00:00Z");
   }
 
@@ -3928,8 +3924,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testDateTimeSequenceParameterOfAnExpression() {
     testExpressionTranslation(
-        "count((xs:dateTime('2026-01-01T00:00:00Z'),xs:dateTime('2026-12-31T23:59:59+01:00')))",
-        "WITH ND-Root, date-time*:$p COMPUTE count($p)",
+        "(/*) ! (count((xs:dateTime('2026-01-01T00:00:00Z'),xs:dateTime('2026-12-31T23:59:59+01:00'))))", "WITH ND-Root, date-time*:$p COMPUTE count($p)",
         "[2026-01-01T00:00:00Z, 2026-12-31T23:59:59+01:00]");
   }
 
@@ -5223,7 +5218,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testParameterizedExpression_WithStringParameter() {
-    testExpressionTranslation("'hello' = 'world'", "WITH ND-Root, text:$p1, text:$p2 COMPUTE $p1 == $p2",
+    testExpressionTranslation(
+        "(/*) ! ('hello' = 'world')",
+        "WITH ND-Root, text:$p1, text:$p2 COMPUTE $p1 == $p2",
         "'hello'", "'world'");
   }
 
@@ -5251,12 +5248,15 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testParameterizedExpression_WithNumberParameter() {
-    testExpressionTranslation("1 = 2", "WITH ND-Root, number:$p1, number:$p2 COMPUTE $p1 == $p2", "1", "2");
+    testExpressionTranslation(
+        "(/*) ! (1 = 2)",
+        "WITH ND-Root, number:$p1, number:$p2 COMPUTE $p1 == $p2", "1", "2");
   }
 
   @Test
   void testParameterizedExpression_WithDateParameter() {
-    testExpressionTranslation("xs:date('2018-01-01Z') = xs:date('2020-01-01Z')",
+    testExpressionTranslation(
+        "(/*) ! (xs:date('2018-01-01Z') = xs:date('2020-01-01Z'))",
         "WITH ND-Root, date:$p1, date:$p2 COMPUTE $p1 == $p2", "2018-01-01Z", "2020-01-01Z");
   }
 
@@ -5296,7 +5296,8 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   /** A single value is a list of one value for a list parameter. */
   @Test
   void testParameterizedExpression_WithASingleValueForAList() {
-    testExpressionTranslation("count(xs:date('2024-01-01Z'))",
+    testExpressionTranslation(
+        "(/*) ! (count(xs:date('2024-01-01Z')))",
         "WITH ND-Root, date*:$items COMPUTE count($items)", "2024-01-01Z");
   }
 
@@ -5310,56 +5311,63 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testParameterizedExpression_WithTimeParameter() {
-    testExpressionTranslation("xs:time('12:00:00Z') = xs:time('13:00:00Z')",
+    testExpressionTranslation(
+        "(/*) ! (xs:time('12:00:00Z') = xs:time('13:00:00Z'))",
         "WITH ND-Root, time:$p1, time:$p2 COMPUTE $p1 == $p2", "12:00:00Z", "13:00:00Z");
   }
 
   @Test
   void testParameterizedExpression_WithBooleanParameter() {
-    testExpressionTranslation("true() = false()",
+    testExpressionTranslation(
+        "(/*) ! (true() = false())",
         "WITH ND-Root, indicator:$p1, indicator:$p2 COMPUTE $p1 == $p2", "ALWAYS", "FALSE");
   }
 
   @Test
   void testParameterizedExpression_WithDurationParameter() {
     testExpressionTranslation(
-        "boolean(for $__T in (current-dateTime()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P2Y')))",
-        "WITH ND-Root, duration:$p1, duration:$p2 COMPUTE $p1 == $p2", "P1Y", "P2Y");
+        "(/*) ! (boolean(for $__T in (current-dateTime()) return ($__T + xs:yearMonthDuration('P1Y') = $__T + xs:yearMonthDuration('P2Y'))))", "WITH ND-Root, duration:$p1, duration:$p2 COMPUTE $p1 == $p2", "P1Y", "P2Y");
   }
 
   @Test
   void testParameterizedExpression_WithTextSequenceParameter() {
-    testExpressionTranslation("count(('a','b','c'))",
+    testExpressionTranslation(
+        "(/*) ! (count(('a','b','c')))",
         "WITH ND-Root, text*:$items COMPUTE count($items)", "['a', 'b', 'c']");
   }
 
   @Test
   void testParameterizedExpression_WithNumericSequenceParameter() {
-    testExpressionTranslation("count((1,2,3))",
+    testExpressionTranslation(
+        "(/*) ! (count((1,2,3)))",
         "WITH ND-Root, number*:$items COMPUTE count($items)", "[1, 2, 3]");
   }
 
   @Test
   void testParameterizedExpression_WithBooleanSequenceParameter() {
-    testExpressionTranslation("count((true(),false(),true()))",
+    testExpressionTranslation(
+        "(/*) ! (count((true(),false(),true())))",
         "WITH ND-Root, indicator*:$items COMPUTE count($items)", "[TRUE, FALSE, ALWAYS]");
   }
 
   @Test
   void testParameterizedExpression_WithDateSequenceParameter() {
-    testExpressionTranslation("count((xs:date('2024-01-01Z'),xs:date('2024-12-31Z')))",
+    testExpressionTranslation(
+        "(/*) ! (count((xs:date('2024-01-01Z'),xs:date('2024-12-31Z'))))",
         "WITH ND-Root, date*:$items COMPUTE count($items)", "[2024-01-01Z, 2024-12-31Z]");
   }
 
   @Test
   void testParameterizedExpression_WithTimeSequenceParameter() {
-    testExpressionTranslation("count((xs:time('10:00:00Z'),xs:time('18:00:00Z')))",
+    testExpressionTranslation(
+        "(/*) ! (count((xs:time('10:00:00Z'),xs:time('18:00:00Z'))))",
         "WITH ND-Root, time*:$items COMPUTE count($items)", "[10:00:00Z, 18:00:00Z]");
   }
 
   @Test
   void testParameterizedExpression_WithDurationSequenceParameter() {
-    testExpressionTranslation("count((xs:yearMonthDuration('P1Y'),xs:yearMonthDuration('P2M')))",
+    testExpressionTranslation(
+        "(/*) ! (count((xs:yearMonthDuration('P1Y'),xs:yearMonthDuration('P2M'))))",
         "WITH ND-Root, duration*:$items COMPUTE count($items)", "[P1Y, P2M]");
   }
 
@@ -5749,7 +5757,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   @Test
   void testScalarFromAttributeOfRepeatableField_ThrowsError() {
     TypeMismatchException ex = assertThrows(TypeMismatchException.class,
-        () -> translateExpressionWithContext("ND-Root", "BT-00-Repeatable-Text/@attr == 'test'"));
+        () -> this.translateExpressionWithContext("ND-Root", "BT-00-Repeatable-Text@attr == 'test'"));
     assertEquals(TypeMismatchException.ErrorCode.FIELD_MAY_REPEAT, ex.getErrorCode());
   }
 
@@ -5818,10 +5826,10 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testUnknownFieldAsContext_IsPlacedAtTheExpression() {
+  void testUnknownFieldAsContext_IsPlacedAtTheField() {
     SymbolResolutionException ex = assertThrows(SymbolResolutionException.class,
         () -> translateExpression("WITH BT-99-Nonexistent COMPUTE 1"));
-    assertEquals("line 1:0 Unknown symbol 'BT-99-Nonexistent'.", ex.getMessage());
+    assertEquals("line 1:5 Unknown symbol 'BT-99-Nonexistent'.", ex.getMessage());
   }
 
   @Test
@@ -6089,11 +6097,13 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testTypeErrorMessage_StepOfAField() {
-    assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
-        "line 1:21 Type mismatch. Operator ':rawValue' cannot take 'text'."
-            + " Its operand must be a field reference.",
-        "'a':rawValue");
+  void testInstancePropertyRequiresAFieldOperand() {
+    var error = assertThrows(ParseCancellationException.class,
+        () -> this.translateExpressionWithContext("ND-Root", "'a':rawValue"));
+    assertTrue(error.getMessage().startsWith("line 1:24 Syntax error: unexpected ':'"), error.getMessage());
+    for (String operand : List.of("(BT-00-Text)", "(BT-00-Text)[at 1]")) {
+      assertSyntaxError(() -> this.translateExpressionWithContext("ND-Root", operand + ":rawValue"));
+    }
   }
 
   @Test
@@ -6317,7 +6327,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // #endregion: B1 Grammar Issue
 
   // #region: Field Reference Structural Combinations -------------------------
-  //   Tests covering fieldReference grammar structural forms
+  //   Field references with qualifiers, prefixes and attributes
   //   (predicates, absolute refs, context overrides, indexers)
   //   in different consumer contexts (scalar, sequence, presence).
 
@@ -6377,7 +6387,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     testExpressionTranslationWithContext(
         "PathNode/CodeField['a' = 'a']/@listName",
         "ND-Root",
-        "BT-00-Code['a' == 'a']/@listName");
+        "BT-00-Code['a' == 'a']@listName");
   }
 
   // Row 3 ATTR
@@ -6386,7 +6396,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     testExpressionTranslationWithContext(
         "/*/PathNode/CodeField/@listName",
         "BT-00-Text",
-        "/BT-00-Code/@listName");
+        "/BT-00-Code@listName");
   }
 
   // Row 4 SC
@@ -6413,7 +6423,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     testExpressionTranslationWithContext(
         "/*/PathNode/CodeField['a' = 'a']/@listName",
         "BT-00-Text",
-        "/BT-00-Code['a' == 'a']/@listName");
+        "/BT-00-Code['a' == 'a']@listName");
   }
 
   // Row 5 SEQ
@@ -6453,7 +6463,7 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
     testExpressionTranslationWithContext(
         "for $n in . return $n/PathNode/CodeField/@listName",
         "ND-Root",
-        "for context:$n in ND-Root return $n::BT-00-Code/@listName");
+        "for context:$n in ND-Root return $n::BT-00-Code@listName");
   }
 
   @Test
@@ -6481,16 +6491,20 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
         "BT-00-Text-Multilingual[at 1] == 'test'");
   }
 
-  // Note: testIndexer_MultilingualField_InSequenceContext is not possible because
-  // the 'in' operator uses fieldReference (not fieldContext), and [indexer] is only
-  // available on fieldContext. This is a grammar-level limitation.
+  @Test
+  void testIndexer_MultilingualField_InSequenceContext() {
+    this.testExpressionTranslationWithContext(
+        "'test' = (PathNode/TextMultilingualField)[1]/normalize-space(text())",
+        "ND-Root",
+        "'test' in BT-00-Text-Multilingual[at 1]");
+  }
 
   @Test
   void testIndexer_MultilingualFieldWithPredicate_InScalarContext() {
     testExpressionTranslationWithContext(
         "(PathNode/TextMultilingualField[./@languageID = 'eng'])[1]/normalize-space(text()) = 'test'",
         "ND-Root",
-        "BT-00-Text-Multilingual[BT-00-Text-Multilingual/@languageID == 'eng'][at 1] == 'test'");
+        "BT-00-Text-Multilingual[BT-00-Text-Multilingual@languageID == 'eng'][at 1] == 'test'");
   }
 
   // #endregion: Indexer interactions
@@ -6627,9 +6641,9 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testContextIterator_WithIndexerOnTheVariable() {
-    // The variable holds one value, a sequence of one
+    // Select the occurrence held by the variable before reading its value.
     testExpressionTranslationWithContext(
-        "for $x in PathNode/RepeatableTextField return ($x/normalize-space(text()))[1] = 'test'",
+        "for $x in PathNode/RepeatableTextField return ($x)[1]/normalize-space(text()) = 'test'",
         "ND-Root",
         "for context:$x in BT-00-Repeatable-Text return $x[at 1] == 'test'");
   }
@@ -7029,31 +7043,35 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testCompute_WithParameters() {
-    testExpressionTranslation("'hello' = 'world'",
+    testExpressionTranslation(
+        "(/*) ! ('hello' = 'world')",
         "WITH ND-Root, text:$p1, text:$p2 COMPUTE $p1 == $p2", "'hello'", "'world'");
   }
 
   @Test
   void testCompute_WithNumericParameters() {
-    testExpressionTranslation("1 = 2",
+    testExpressionTranslation(
+        "(/*) ! (1 = 2)",
         "WITH ND-Root, number:$p1, number:$p2 COMPUTE $p1 == $p2", "1", "2");
   }
 
   @Test
   void testCompute_WithDateParameters() {
-    testExpressionTranslation("xs:date('2018-01-01Z') = xs:date('2020-01-01Z')",
+    testExpressionTranslation(
+        "(/*) ! (xs:date('2018-01-01Z') = xs:date('2020-01-01Z'))",
         "WITH ND-Root, date:$p1, date:$p2 COMPUTE $p1 == $p2", "2018-01-01Z", "2020-01-01Z");
   }
 
   @Test
   void testCompute_WithSequenceParameter() {
-    testExpressionTranslation("count(('a','b','c'))",
+    testExpressionTranslation(
+        "(/*) ! (count(('a','b','c')))",
         "WITH ND-Root, text*:$items COMPUTE count($items)", "['a', 'b', 'c']");
   }
 
   @Test
   void testCompute_ParameterValueFollowedByAComment() {
-    testExpressionTranslation("1", "WITH ND-Root, number:$p COMPUTE $p", "1 // a comment");
+    testExpressionTranslation("(/*) ! (1)", "WITH ND-Root, number:$p COMPUTE $p", "1 // a comment");
   }
 
   @Test
@@ -7106,61 +7124,67 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
   // #region: Selectors -------------------------------------------------------
 
   /**
-   * A selector yields the same path an expression would use, without the value step that an
-   * expression appends. It is relative or absolute according to how the reference was written.
+   * A selector returns the nodes reached from the declared context. The corresponding
+   * calculation reads their values, preserving a value for each occurrence.
    */
   @Test
-  void testSelector_YieldsTheSamePathAsTheEquivalentExpression() {
-    assertEquals(translateExpression("WITH ND-Root COMPUTE BT-00-Text"),
-        translateExpression("WITH ND-Root SELECT BT-00-Text") + "/normalize-space(text())");
-    assertEquals(translateExpression("WITH ND-Root COMPUTE BT-00-Integer"),
-        translateExpression("WITH ND-Root SELECT BT-00-Integer") + "/number()");
-    assertEquals(translateExpression("WITH ND-SubNode COMPUTE BT-00-Text"),
-        translateExpression("WITH ND-SubNode SELECT BT-00-Text") + "/normalize-space(text())");
+  void testSelector_KeepsNodesWhileTheCalculationReadsTheirValues() {
+    assertEquals("(/*) ! (PathNode/TextField/normalize-space(text()))",
+        translateExpression("WITH ND-Root COMPUTE BT-00-Text"));
+    assertEquals("(/*)/(PathNode/TextField)", translateExpression("WITH ND-Root SELECT BT-00-Text"));
+    assertEquals("(/*) ! (PathNode/IntegerField/number())",
+        translateExpression("WITH ND-Root COMPUTE BT-00-Integer"));
+    assertEquals("(/*)/(PathNode/IntegerField)", translateExpression("WITH ND-Root SELECT BT-00-Integer"));
+    assertEquals("(/*/SubNode) ! (../PathNode/TextField/normalize-space(text()))",
+        translateExpression("WITH ND-SubNode COMPUTE BT-00-Text"));
+    assertEquals("(/*/SubNode)/(../PathNode/TextField)",
+        translateExpression("WITH ND-SubNode SELECT BT-00-Text"));
   }
 
   @Test
   void testSelector_FieldReference() {
-    testExpressionTranslation("PathNode/TextField", "WITH ND-Root SELECT BT-00-Text");
+    testExpressionTranslation("(/*)/(PathNode/TextField)", "WITH ND-Root SELECT BT-00-Text");
   }
 
   @Test
   void testSelector_AbsoluteFieldReference() {
-    testExpressionTranslation("/*/PathNode/TextField", "WITH ND-Root SELECT /BT-00-Text");
+    testExpressionTranslation("(/*)/(/*/PathNode/TextField)", "WITH ND-Root SELECT /BT-00-Text");
   }
 
   @Test
   void testSelector_WithPredicate() {
-    testExpressionTranslation("/*/PathNode/TextField[../CodeField/normalize-space(text()) = 'x']",
+    testExpressionTranslation(
+        "(/*)/(/*/PathNode/TextField[../CodeField/normalize-space(text()) = 'x'])",
         "WITH ND-Root SELECT /BT-00-Text[BT-00-Code == 'x']");
   }
 
   @Test
   void testSelector_NumericFieldHasNoValueStep() {
-    testExpressionTranslation("PathNode/IntegerField", "WITH ND-Root SELECT BT-00-Integer");
+    testExpressionTranslation("(/*)/(PathNode/IntegerField)", "WITH ND-Root SELECT BT-00-Integer");
   }
 
   @Test
   void testSelector_DurationFieldHasNoValueStep() {
-    testExpressionTranslation("PathNode/DurationField", "WITH ND-Root SELECT BT-00-Duration");
+    testExpressionTranslation("(/*)/(PathNode/DurationField)", "WITH ND-Root SELECT BT-00-Duration");
   }
 
   @Test
   void testSelector_NodeReference() {
-    testExpressionTranslation("SubNode", "WITH ND-Root SELECT ND-SubNode");
-    testExpressionTranslation("/*/SubNode", "WITH ND-Root SELECT /ND-SubNode");
+    testExpressionTranslation("(/*)/(SubNode)", "WITH ND-Root SELECT ND-SubNode");
+    testExpressionTranslation("(/*)/(/*/SubNode)", "WITH ND-Root SELECT /ND-SubNode");
   }
 
   @Test
   void testSelector_AttributeReference() {
-    testExpressionTranslation("/*/PathNode/TextField/@Attribute",
-        "WITH ND-Root SELECT /BT-00-Text/@Attribute");
+    testExpressionTranslation(
+        "(/*)/(/*/PathNode/TextField/@Attribute)",
+        "WITH ND-Root SELECT /BT-00-Text@Attribute");
   }
 
   @Test
   void testSelector_IsRelativeToTheDeclaredContext() {
-    testExpressionTranslation("../PathNode/TextField", "WITH ND-SubNode SELECT BT-00-Text");
-    testExpressionTranslation("/*/PathNode/TextField", "WITH ND-SubNode SELECT /BT-00-Text");
+    testExpressionTranslation("(/*/SubNode)/(../PathNode/TextField)", "WITH ND-SubNode SELECT BT-00-Text");
+    testExpressionTranslation("(/*/SubNode)/(/*/PathNode/TextField)", "WITH ND-SubNode SELECT /BT-00-Text");
   }
 
   @Test
@@ -7181,16 +7205,16 @@ class EfxExpressionTranslatorV2Test extends EfxTestsBase {
    */
   @Test
   void testSelector_IndexerSelectsFromWholeSequence() {
-    testExpressionTranslation("(PathNode/TextField)[1]", "WITH ND-Root SELECT BT-00-Text[at 1]");
-    testExpressionTranslation("(PathNode/TextField)[1]/normalize-space(text())",
+    testExpressionTranslation("(/*)/((PathNode/TextField)[1])", "WITH ND-Root SELECT BT-00-Text[at 1]");
+    testExpressionTranslation(
+        "(/*) ! ((PathNode/TextField)[1]/normalize-space(text()))",
         "WITH ND-Root COMPUTE BT-00-Text[at 1]");
   }
 
   @Test
   void testSelector_IndexerAfterPredicate() {
     testExpressionTranslation(
-        "(/*/PathNode/TextField[../CodeField/normalize-space(text()) = 'x'])[1]",
-        "WITH ND-Root SELECT /BT-00-Text[BT-00-Code == 'x'][at 1]");
+        "(/*)/((/*/PathNode/TextField[../CodeField/normalize-space(text()) = 'x'])[1])", "WITH ND-Root SELECT /BT-00-Text[BT-00-Code == 'x'][at 1]");
   }
 
   // #endregion: Selectors ----------------------------------------------------

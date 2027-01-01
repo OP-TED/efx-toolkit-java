@@ -25,7 +25,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -49,6 +48,7 @@ import eu.europa.ted.efx.interfaces.ValidatorGenerator;
 import eu.europa.ted.efx.exceptions.EfxCompilationException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.model.Context;
 import eu.europa.ted.efx.model.Context.FieldContext;
 import eu.europa.ted.efx.model.Context.NodeContext;
@@ -85,8 +85,15 @@ import eu.europa.ted.efx.model.identifiers.Function;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
 import eu.europa.ted.efx.model.identifiers.ParsedParameters;
 import eu.europa.ted.efx.model.identifiers.Variable;
-import eu.europa.ted.efx.sdk2.EfxExpressionVisitor.ReadAs;
+import eu.europa.ted.efx.translation.EfxExpressionVisitor.ReadAs;
 import eu.europa.ted.efx.sdk2.EfxParser.*;
+import eu.europa.ted.efx.model.constructs.Clause;
+import eu.europa.ted.efx.includes.IncludeProcessor;
+import eu.europa.ted.efx.translation.Subexpression;
+import eu.europa.ted.efx.translation.Translation;
+import eu.europa.ted.efx.translation.TranslatorListener;
+import eu.europa.ted.efx.translation.EfxExpressionVisitor;
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement.Kind;
 
 /**
  * EFX Rules translator for SDK version 2.
@@ -154,7 +161,7 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
   }
 
   @Override
-  EfxExpressionVisitor visitorOf(final Translation translation) {
+  protected EfxExpressionVisitor visitorOf(final Translation translation) {
     return new RulesExpressionVisitor(translation);
   }
 
@@ -174,13 +181,7 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
     logger.debug("Translating EFX rules from file: {}", pathname);
     CharStream input = CharStreams.fromPath(pathname);
 
-    // Default to filesystem-based include resolution relative to the input file
-    if (options.getIncludedFileResolver() == null) {
-      Path baseDir = pathname.toAbsolutePath().getParent();
-      options = TranslatorOptions.withResolver(options, new FileSystemIncludedFileResolver(baseDir));
-    }
-
-    return translateRulesFromCharStream(input, options);
+    return this.translateRulesFromCharStream(input, fileOptions(pathname, options));
   }
 
   @Override
@@ -223,20 +224,21 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
 
     logger.debug("Walking parse tree to build intermediate model");
 
+    this.translate(tree);
+    if (this.validationPlan.getStages().isEmpty()) {
+      throw InvalidUsageException.emptyRulesFile();
+    }
+    return this.validatorGenerator.generateOutput(this.validationPlan);
+  }
+
+  @Override
+  protected void walk(final ParseTree tree) {
     // Initialize per-translation state
     this.validationPlan = new ValidationPlan();
     this.apiCallCounter = 0;
     this.ruleStack.clear();
-
-    // Walk the parse tree - this translator IS the listener
-    this.translate(tree);
-
-    if (this.validationPlan.getStages().isEmpty()) {
-      throw InvalidUsageException.emptyRulesFile();
-    }
-
-    // Generate output using the validator generator
-    return this.validatorGenerator.generateOutput(this.validationPlan);
+    this.translatingCondition = false;
+    super.walk(tree);
   }
 
   // #region ANTLR Listener Methods for EFX Rules Grammar
@@ -294,20 +296,12 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
   }
 
   @Override
-  public void exitDynamicFunctionInvocation(DynamicFunctionInvocationContext ctx) {
-    FunctionInvocationContext invocation = ctx.functionInvocation();
-    String funcName = invocation.functionName.getText();
-    var func = this.translation.stack().getFunction(funcName);
-    var call = this.expressions.invocationOf(invocation, func);
-    this.translation.stack().push(call.compose(this.translation.script()));
-    this.translation.stack().push(func);
-  }
-
-  @Override
   public void exitDynamicVariableInitializer(DynamicVariableInitializerContext ctx) {
     String variableName = ctx.variableName.getText();
-    var apiFunc = this.translation.stack().pop(DynamicFunction.class);
-    var rawCall = this.translation.stack().pop(DynamicExpression.class);
+    var invocation = ctx.declaredFunctionInvocation();
+    var apiFunc = (DynamicFunction) this.translation.stack().getFunction(invocation.functionName.getText(), invocation);
+    var call = this.expressions.invocationOf(invocation, apiFunc);
+    var rawCall = TypedExpression.from(call.compose(this.translation.script()), DynamicExpression.class);
     var declaration = this.translation.script().composeVariableDeclaration(variableName,
         DynamicExpression.class);
     var varRef = this.translation.script().composeVariableReference(variableName,
@@ -442,15 +436,12 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
 
   @Override
   public void exitContextDeclaration(ContextDeclarationContext ctx) {
-    if (ctx.contextVariableInitializer() != null) {
-      Context declared = this.expressions.contextAssignedBy(ctx.contextVariableInitializer());
-      Variable contextVariable =
-          this.getContextVariable(ctx.contextVariableInitializer(), declared.relativePath());
-      this.exitContextDeclaration(declared, contextVariable);
-    } else {
-      this.exitContextDeclaration(
-          this.expressions.contextOf(ctx.getRuleContext(ParserRuleContext.class, 0)), null);
-    }
+    var initializer = ctx.contextVariableInitializer();
+    var selection = initializer == null ? ctx.qualifiedReference() : initializer.qualifiedReference();
+    Context declared = this.expressions.matchPattern(selection).context().orElseThrow(() ->
+        SymbolResolutionException.unresolvedBusinessEntityPath(selection.getText()).at(selection));
+    this.exitContextDeclaration(declared, initializer == null ? null
+        : this.getContextVariable(initializer, declared));
     if (isEveryContext(ctx)) {
       this.setEveryRuleContextPath();
     }
@@ -461,7 +452,7 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
    * The context declared is also the context of the rule set.
    */
   @Override
-  void declareContext(final Context context, final Variable contextVariable) {
+  protected void declareContext(final Context context, final Variable contextVariable) {
     this.ruleStack.peek(RuleSet.class).setContext(context, contextVariable);
     super.declareContext(context, contextVariable);
   }
@@ -534,21 +525,22 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
   /**
    * Called when exiting a FOR clause.
    * The FOR clause specifies the subject (field or node) that the rule validates.
-   * Pushes the subject Context to the stack. An error in the subject is placed at it.
+   * Records the subject on the rule. An error in the subject is placed at the mention.
    */
   @Override
   public void exitForClause(ForClauseContext ctx) {
-    final ParserRuleContext subject = ctx.simpleFieldReference() != null ? ctx.simpleFieldReference() : ctx.simpleNodeReference();
+    var subject = ctx.mention();
     try {
-      if (ctx.simpleFieldReference() != null) {
-        var fieldId = ctx.simpleFieldReference().FieldId().getText();
-        this.ruleStack.peek(ValidationRule.class).setSubject(new FieldContext(fieldId, this.translation.symbols().getAbsolutePathOfField(fieldId)));
-      } else if (ctx.simpleNodeReference() != null) {
-        var nodeId = ctx.simpleNodeReference().NodeId().getText();
-        this.ruleStack.peek(ValidationRule.class).setSubject(new NodeContext(nodeId, this.translation.symbols().getAbsolutePathOfNode(nodeId)));
-      } else {
-        assert false : "The grammar should prevent reaching this point without a field or node reference";
+      var rule = this.ruleStack.peek(ValidationRule.class);
+      var asset = this.expressions.ruleSubject(subject, rule.getSubject());
+      if (rule.getSubject() != null) {
+        return;
       }
+      String symbol = asset.id();
+      var context = asset.kind() == Kind.NODE
+          ? new NodeContext(symbol, this.translation.symbols().getAbsolutePathOfNode(symbol))
+          : new FieldContext(symbol, this.translation.symbols().getAbsolutePathOfField(symbol));
+      rule.setSubject(context);
     } catch (final EfxCompilationException e) {
       throw e.at(subject);
     }
@@ -575,10 +567,9 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
    */
   private NoticeSubtypeRange noticeSubtypesOf(NoticeTypeListContext list) {
     if (this.cachedSortedNoticeSubtypeIds == null) {
-      this.cachedSortedNoticeSubtypeIds = this.translation.symbols().getAllNoticeSubtypes().stream()
-          .sorted()
-          .map(SdkNoticeSubtype::getId)
-          .collect(Collectors.toUnmodifiableList());
+      this.cachedSortedNoticeSubtypeIds = this.translation.symbols().getNoticeSubtypeIds().stream()
+          .sorted(SdkNoticeSubtype::compareIds)
+          .toList();
     }
     if (list instanceof AnyNoticeTypesContext) {
       return NoticeSubtypeRange.all(this.cachedSortedNoticeSubtypeIds);
@@ -935,9 +926,10 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
   private Subexpression<?> subjectOf(final ParserRuleContext behaviour) {
     final ForClauseContext subject =
         behaviour.getParent().getParent().getRuleContext(ForClauseContext.class, 0);
-    return this.expressions.visit(subject.simpleFieldReference() != null
-        ? subject.simpleFieldReference()
-        : subject.simpleNodeReference());
+    var value = this.expressions.visit(subject.mention());
+    // The test uses the complete path. The diagnostic uses the ID at its end.
+    this.ruleStack.peek(ValidationRule.class).setSubject(value.context().orElseThrow());
+    return value;
   }
 
   private Subexpression<?> countOf(final ParserRuleContext behaviour) {
@@ -1091,7 +1083,7 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
    * Creates an auto-generated dynamic variable on the current ValidationRule and returns
    * a boolean reference expression ($varName = 1).
    */
-  private BooleanExpression composeAutoGeneratedDynamicVariable(FunctionInvocationContext ctx,
+  private BooleanExpression composeAutoGeneratedDynamicVariable(DeclaredFunctionInvocationContext ctx,
       DynamicFunction apiFunc) {
     // Compose the raw dynamic function call.
     var call = this.expressions.invocationOf(ctx, apiFunc);
@@ -1153,7 +1145,7 @@ public class EfxRulesTranslatorV2 extends TranslatorListener
      * other kind of function.
      */
     @Override
-    public Subexpression<?> visitFunctionInvocation(final FunctionInvocationContext ctx) {
+    public Subexpression<?> visitDeclaredFunctionInvocation(final DeclaredFunctionInvocationContext ctx) {
       final DynamicFunction function = (DynamicFunction) EfxRulesTranslatorV2.this.translation
           .stack().getFunction(ctx.functionName.getText());
       return this.subexpression(

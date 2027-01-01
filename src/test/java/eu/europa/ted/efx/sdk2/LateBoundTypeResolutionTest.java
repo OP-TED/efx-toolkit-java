@@ -57,14 +57,14 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
   @Test
   void testResolveFieldReference_Scalar_NonRepeatableAttribute() {
     assertDoesNotThrow(
-        () -> translateExpressionWithContext("ND-Root", "BT-00-CodeAttribute/@attribute == 'test'"));
+        () -> this.translateExpressionWithContext("ND-Root", "BT-00-Code@attribute == 'test'"));
   }
 
   @Test
   void testResolveFieldReference_Scalar_AttributeOnRepeatableNode_Throws() {
     TypeMismatchException ex = assertThrows(TypeMismatchException.class,
         () -> translateExpressionWithContext("ND-Root",
-            "BT-00-Text-In-Repeatable-Node/@attribute == 'test'"));
+            "BT-00-Text-In-Repeatable-Node@attribute == 'test'"));
     assertEquals(TypeMismatchException.ErrorCode.FIELD_MAY_REPEAT, ex.getErrorCode());
   }
 
@@ -72,7 +72,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
   void testResolveFieldReference_Scalar_AttributeOnRepeatableNode_OkFromSameContext() {
     assertDoesNotThrow(
         () -> translateExpressionWithContext("ND-RepeatableNode",
-            "BT-00-Text-In-Repeatable-Node/@attribute == 'test'"));
+            "BT-00-Text-In-Repeatable-Node@attribute == 'test'"));
   }
 
   @Test
@@ -285,7 +285,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     TypeMismatchException ex = assertThrows(TypeMismatchException.class,
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "WITH BT-00-Text[$dic['key'] == 1] DISPLAY foo;")));
+            "WITH BT-00-Text[$dic[of 'key'] == 1] DISPLAY foo;")));
     assertEquals(TypeMismatchException.ErrorCode.DICTIONARY_IS_SEQUENCE, ex.getErrorCode());
   }
 
@@ -294,7 +294,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     assertDoesNotThrow(
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "DISPLAY ${$dic['key']};")));
+            "DISPLAY ${$dic[of 'key']};")));
   }
 
   @Test
@@ -302,7 +302,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     assertDoesNotThrow(
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "DISPLAY ${count($dic['key'])};")));
+            "DISPLAY ${count($dic[of 'key'])};")));
   }
 
   // #endregion resolveDictionaryLookup -----------------------------------------
@@ -447,7 +447,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
   void testOperandOrigin_AttributeReference() {
     assertSequenceError(ErrorCode.FIELD_MAY_REPEAT, "1:21", "BT-00-Repeatable-Text",
         () -> translateExpressionWithContext("ND-Root",
-            "BT-00-Repeatable-Text/@attribute == 'test'"));
+            "BT-00-Repeatable-Text@attribute == 'test'"));
   }
 
   @Test
@@ -492,7 +492,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     assertSequenceError(ErrorCode.DICTIONARY_IS_SEQUENCE, "2:16", "$dic",
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "WITH BT-00-Text[$dic['key'] == 1] DISPLAY foo;")));
+            "WITH BT-00-Text[$dic[of 'key'] == 1] DISPLAY foo;")));
   }
 
   @Test
@@ -500,7 +500,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     assertSequenceError(ErrorCode.DICTIONARY_IS_SEQUENCE, "2:17", "$dic",
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "WITH BT-00-Text[($dic['key']) == 1] DISPLAY foo;")));
+            "WITH BT-00-Text[($dic[of 'key']) == 1] DISPLAY foo;")));
   }
 
   @Test
@@ -547,7 +547,7 @@ class LateBoundTypeResolutionTest extends EfxTestsBase {
     TypeMismatchException ex = assertThrows(TypeMismatchException.class,
         () -> translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Repeatable-Text;",
-            "DISPLAY ${$dic['a']};")));
+            "DISPLAY ${$dic[of 'a']};")));
     assertEquals(ErrorCode.FIELD_MAY_REPEAT, ex.getErrorCode());
     assertEquals("line 1:31 Type mismatch. Clause 'BY' cannot take 'text*'."
         + " Its key must be 'text'. Field 'BT-00-Repeatable-Text' may return multiple values from"

@@ -15,7 +15,6 @@ package eu.europa.ted.efx.sdk2;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,6 +55,7 @@ import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.ThrowingErrorListener;
 import eu.europa.ted.efx.exceptions.TypeMismatchException;
 import eu.europa.ted.efx.interfaces.IncludedFileResolver;
+import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
 import eu.europa.ted.efx.mock.DependencyFactoryMock;
 import eu.europa.ted.efx.model.DecimalFormat;
@@ -423,6 +424,21 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
 
     assertEquals(9, outputFiles.size(), "Should generate exactly 9 files");
     assertAllOutputs(testName, outputFiles);
+  }
+
+  @Test
+  void testInClause_RangesUseSubtypeOrderWithUnsortedResolverIds() throws InstantiationException {
+    var delegate = DependencyFactoryMock.INSTANCE.createSymbolResolver(SDK_VERSION, "");
+    var symbols = (SymbolResolver) Proxy.newProxyInstance(SymbolResolver.class.getClassLoader(),
+        new Class<?>[] {SymbolResolver.class}, (proxy, method, args) ->
+            method.getName().equals("getNoticeSubtypeIds")
+                ? List.of("E10", "9", "E3", "11", "E2", "10", "E11")
+                : method.invoke(delegate, args));
+    var rules = new EfxRulesTranslatorV2(new SchematronGenerator(), symbols,
+        DependencyFactoryMock.INSTANCE.createScriptGenerator(SDK_VERSION, "",
+            new EfxTranslatorOptions("udf", DecimalFormat.EFX_DEFAULT)), ThrowingErrorListener.INSTANCE);
+    assertEquals(rules.translateRules(this.ruleIn("9, 10, 11, E2, E3, E10")),
+        rules.translateRules(this.ruleIn("9-11, E2-E10")));
   }
 
   @Test
@@ -1415,6 +1431,18 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
+  void testApiCall_UndeclaredFunctionInInitializer_IsReportedAtTheCall() {
+    String rules = this.lines(
+        "LET dynamic : $ok =",
+        "    ?missing('id');",
+        "---- STAGE 1a ----",
+        "WITH BT-00-Text ASSERT $ok AS ERROR R-K7P-M2Q FOR BT-00-Text IN 1;");
+    var error = assertThrows(InvalidIdentifierException.class, () -> this.translator.translateRules(rules));
+    assertEquals(InvalidIdentifierException.ErrorCode.UNDECLARED_IDENTIFIER, error.getErrorCode());
+    assertEquals("line 2:4 Function '?missing' is not declared.", error.getMessage());
+  }
+
+  @Test
   void testApiCall_UndeclaredEndpoint_ThrowsError() throws IOException {
     String rules = readInput("testApiCall_UndeclaredEndpoint_ThrowsError");
     InvalidIdentifierException exception = assertThrows(InvalidIdentifierException.class,
@@ -1502,7 +1530,8 @@ class EfxRulesTranslatorV2Test extends EfxTestsBase {
     // The grammar enforces that dynamicVariableInitializer only accepts a single function
     // invocation, so a compound expression is rejected at parse time.
     String rules = readInput("testApiCall_CompositeVariableInitializer_ThrowsError");
-    assertThrows(Exception.class, () -> translator.translateRules(rules));
+    var error = assertThrows(ParseCancellationException.class, () -> this.translator.translateRules(rules));
+    assertTrue(error.getMessage().contains("Syntax error"), error.getMessage());
   }
 
   @Test

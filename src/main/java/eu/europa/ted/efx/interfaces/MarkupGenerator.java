@@ -97,7 +97,7 @@ public interface MarkupGenerator {
      * {@link #composeOutputFile(List, List, List, List, Markup, List)}. An EFX-1 template has an
      * empty header.
      *
-     * <p>Each line of the header section is a fragment, defined with
+     * Each line of the header section is a fragment, defined with
      * {@link #composeFragmentDefinition(String, FragmentOutline, List, Markup, Markup, Markup, Set, TranslatorContext)}
      * like the lines of the other sections. A line that displays a part of the header has no nested
      * lines.
@@ -164,12 +164,12 @@ public interface MarkupGenerator {
     }
 
     /**
-     * Renders the markup necessary to declare and initialise a dictionary .
+     * Renders the markup necessary to declare and initialise a dictionary.
      *
      * @param name  The name of the dictionary to be declared.
-     * @param match The path expression to be indexed.
-     *              Each of the values matched by this path will be added
-     *              to the dictionary with the corresponding key.
+     * @param match The field occurrences to index. A lookup returns matching occurrences
+     *              in document order. Several references to the same physical occurrence
+     *              contribute one entry for that occurrence.
      * @param key   The expression to calculate the keys. To initialise the
      *              dictionary the key needs to be calculated relative to
      *              the match.
@@ -381,7 +381,7 @@ public interface MarkupGenerator {
      * withheld, read directly: an expression block such as {@code ${BT-00-Text}},
      * {@code ${BT-00-Text[BT-00-Code == 'x']}}, {@code ${BT-00-Text-Multilingual:preferredLanguageText}}
      * or {@code $value}, and a label block that displays the label of its value, such as
-     * {@code #value} or {@code #{BT-00-Code}}. The privacy concerns the occurrences of the field that
+     * {@code #value} or {@code #{{BT-00-Code}}}. The privacy concerns the occurrences of the field that
      * the block displays. Any other value, such as one computed from the field, is rendered as
      * before. EFX-1 templates never call this method.
      *
@@ -425,6 +425,7 @@ public interface MarkupGenerator {
      * element if your target is rendering HTML, or an {@code <xsl:text>&#10;</xsl:text>}
      * (which is the XSLT equivalent of a line feed) if you are not targeting HTML.
      * 
+     * @param translatorContext the template section being translated
      * @return the markup that represents a line break in the target template.
      */
     Markup renderLineBreak(final TranslatorContext translatorContext);
@@ -497,7 +498,7 @@ public interface MarkupGenerator {
      * lays out its output by them, and the body of its navigation id, for a visualisation that links
      * navigation entries to their headings.
      *
-     * <p>The navigation id has three parts. The prefix is passed by the caller and gives the place of
+     * The navigation id has three parts. The prefix is passed by the caller and gives the place of
      * the line in the whole notice. The body is passed by the toolkit when the output is generated
      * and gives the place of the line in its own section or template: the outline numbers and tags
      * of the headings it is nested in there, then its own (see {@link OutlineAddress}). The suffix is
@@ -506,7 +507,7 @@ public interface MarkupGenerator {
      * heading displayed in the navigation section links to the heading of the main section that has
      * the same navigation id; a heading displayed in the summary section is neither.
      *
-     * <p>A callable template is displayed wherever it is invoked, so the levels and the prefix of a
+     * A callable template is displayed wherever it is invoked, so the levels and the prefix of a
      * line depend on the calls that lead to it. Where a line is displayed, its nesting level is the
      * sum of the {@code nestingLevelOffset} of the calls that led to it plus its own
      * {@code nestingLevel}; for a heading, its heading level is the sum of the
@@ -591,7 +592,7 @@ public interface MarkupGenerator {
      * fragment invocation code and then will pass the generated Markup to the
      * {@link #renderContextLoop(PathExpression, Markup, Set)}.
      *
-     * <p>The call also gives what it puts above the lines of the fragment it invokes (see
+     * The call also gives what it puts above the lines of the fragment it invokes (see
      * {@link #composeFragmentDefinition(String, FragmentOutline, List, Markup, Markup, Markup, Set, TranslatorContext)}
      * for how it makes the nesting level, the heading level and the navigation id of a line where it
      * is displayed).

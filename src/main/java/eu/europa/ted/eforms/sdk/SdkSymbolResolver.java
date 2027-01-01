@@ -14,31 +14,44 @@
 package eu.europa.ted.eforms.sdk;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 import org.apache.commons.lang3.Validate;
 
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
+import eu.europa.ted.eforms.sdk.entity.SdkBusinessEntity;
+import eu.europa.ted.eforms.sdk.entity.SdkBusinessEntityProperty;
+import eu.europa.ted.eforms.sdk.entity.SdkBusinessEntityProperty.ContainedEntity;
+import eu.europa.ted.eforms.sdk.entity.SdkBusinessEntityProperty.Primitive;
+import eu.europa.ted.eforms.sdk.entity.SdkBusinessEntityProperty.ReferencedEntity;
 import eu.europa.ted.eforms.sdk.entity.SdkCodelist;
 import eu.europa.ted.eforms.sdk.entity.SdkDataType;
 import eu.europa.ted.eforms.sdk.entity.SdkField;
 import eu.europa.ted.eforms.sdk.entity.SdkNode;
 import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
+import eu.europa.ted.eforms.sdk.entity.XsdPosition;
+import eu.europa.ted.eforms.sdk.repository.SdkBusinessEntityRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkDataTypeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkFieldRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkNodeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
+import eu.europa.ted.efx.exceptions.SymbolResolutionException;
+import eu.europa.ted.efx.model.references.PropertyPath;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 /**
  * A {@link XPathSymbolResolver} that resolves symbols with the repositories of an SDK: read from
  * an SDK directory on the filesystem, or given by the application, which can obtain them from the
  * content of the SDK files.
- * <p>
- * All symbol resolution logic lives in {@link XPathSymbolResolver}. What this class adds is the
- * loading strategy: the SDK repositories and the eager wiring of the entity graph.
+ *
+ * The SDK 2 repositories also supply the business entity declarations used for entity notation.
  */
 @SdkComponent(versions = { "1", "2" }, componentType = SdkComponentType.SYMBOL_RESOLVER)
 public class SdkSymbolResolver extends XPathSymbolResolver {
@@ -51,6 +64,9 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
   protected Map<String, SdkNoticeSubtype> noticeTypesById;
 
   protected SdkDataTypeRepository dataTypeById;
+
+  private Supplier<SdkBusinessEntityRepository> entityRepository;
+  private SdkBusinessEntityRepository businessEntities;
 
   /**
    * Protected constructor for subclasses that load data differently (e.g., test mocks).
@@ -99,6 +115,14 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
       final Map<String, ? extends SdkCodelist> codelists,
       final Map<String, ? extends SdkNoticeSubtype> noticeTypes,
       final SdkDataTypeRepository dataTypes) {
+    this(nodes, fields, codelists, noticeTypes, dataTypes, null);
+  }
+
+  /** Builds the resolver from the application's repositories, including its SDK 2 composition. */
+  public SdkSymbolResolver(final SdkNodeRepository nodes, final SdkFieldRepository fields,
+      final Map<String, ? extends SdkCodelist> codelists,
+      final Map<String, ? extends SdkNoticeSubtype> noticeTypes,
+      final SdkDataTypeRepository dataTypes, final SdkBusinessEntityRepository entities) {
     this.nodeById = Validate.notNull(nodes, "Undefined nodes");
     this.fieldById = Validate.notNull(fields, "Undefined fields");
     // A view, not a copy, as the folder constructor keeps the repository that reads each code list
@@ -108,6 +132,9 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
     this.noticeTypesById =
         noticeTypes == null ? Map.of() : Collections.unmodifiableMap(noticeTypes);
     this.dataTypeById = Validate.notNull(dataTypes, "Undefined data types");
+    if (entities != null) {
+      this.entityRepository = () -> entities;
+    }
   }
 
   protected void loadMapData(final String sdkVersion, final Path sdkRootPath)
@@ -125,6 +152,184 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
     this.noticeTypesById =
         SdkRepositoryFactory.getSdkNoticeTypeRepository(version, sdkRootPath);
     this.dataTypeById = SdkRepositoryFactory.getSdkDataTypeRepository(version, sdkRootPath);
+    this.businessEntities = null;
+    this.entityRepository = "2".equals(version.getMajor()) ? () -> {
+      try {
+        return SdkRepositoryFactory.getSdkBusinessEntityRepository(version, sdkRootPath, this.fieldById, this.nodeById);
+      } catch (InstantiationException ex) {
+        throw SymbolResolutionException.businessEntitiesUnavailable(ex);
+      }
+    } : null;
+  }
+
+  private SdkBusinessEntityRepository entities() {
+    if (this.entityRepository == null) {
+      throw SymbolResolutionException.businessEntitiesUnavailable();
+    }
+    if (this.businessEntities == null) {
+      this.businessEntities = this.entityRepository.get();
+    }
+    return this.businessEntities;
+  }
+
+  private SdkBusinessEntity entity(String name) {
+    var entity = this.entities().getBusinessEntities().get(name);
+    if (entity == null) {
+      throw SymbolResolutionException.unknownSymbol(name);
+    }
+    return entity;
+  }
+
+  private SdkBusinessEntityProperty noticeProperty(String notation) {
+    final PropertyPath path;
+    try {
+      path = PropertyPath.fromString(notation);
+    } catch (IllegalArgumentException invalidName) {
+      return null;
+    }
+    return this.entities().getNoticeProperty(path.asList());
+  }
+
+  @Override
+  public Optional<List<Integer>> getSequenceOrder(DataElement element) {
+    final List<XsdPosition> order;
+    if (element.kind() == DataElement.Kind.NODE) {
+      var node = this.resolveNode(element.id());
+      if (node == null) {
+        throw SymbolResolutionException.unknownSymbol(element.id());
+      }
+      if (node.getParentId() == null) {
+        return Optional.of(List.of());
+      }
+      order = node.getXsdSequenceOrder();
+    } else {
+      var field = this.resolveField(element.id());
+      if (field == null) {
+        throw SymbolResolutionException.unknownSymbol(element.id());
+      }
+      order = field.getXsdSequenceOrder();
+    }
+    return order.isEmpty() ? Optional.empty()
+        : Optional.of(order.stream().map(XsdPosition::position).toList());
+  }
+
+  @Override
+  public DataElement getDataElementOfEntityProperty(String absoluteEntityNotation) {
+    if (PropertyPath.NOTICE.asString().equals(absoluteEntityNotation)) {
+      var root = this.entities().getNotice().getNode();
+      return root == null ? null : DataElement.node(root.getId());
+    }
+    return switch (this.noticeProperty(absoluteEntityNotation)) {
+      case null -> null;
+      case Primitive p -> fieldElement(p.getField());
+      case ReferencedEntity p -> fieldElement(p.getReferenceField());
+      case ContainedEntity p -> p.getNode() == null ? null
+          : DataElement.node(p.getNode().getId());
+    };
+  }
+
+  private static DataElement fieldElement(SdkField field) {
+    return field == null ? null : DataElement.field(field.getId());
+  }
+
+  @Override
+  public String getLookupNodeOfEntityProperty(String absoluteEntityNotation) {
+    if (this.noticeProperty(absoluteEntityNotation) instanceof ReferencedEntity reference) {
+      var node = reference.getNode();
+      return node == null ? null : node.getId();
+    }
+    return null;
+  }
+
+  @Override
+  public List<String> getEntityNotationsOfField(String fieldId) {
+    if (this.resolveField(fieldId) == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+    return this.entities().getPropertiesForField(fieldId).stream().map(SdkSymbolResolver::entityNotation).toList();
+  }
+
+  @Override
+  public List<String> getEntityNotationsOfNode(String nodeId) {
+    if (this.resolveNode(nodeId) == null) {
+      throw SymbolResolutionException.unknownSymbol(nodeId);
+    }
+    var paths = new ArrayList<String>();
+    if (this.getRootNodeId().equals(nodeId)) {
+      paths.add(PropertyPath.NOTICE.asString());
+    }
+    this.entities().getPropertiesForNode(nodeId).forEach(property -> paths.add(entityNotation(property)));
+    return List.copyOf(paths);
+  }
+
+  private static String entityNotation(SdkBusinessEntityProperty property) {
+    return PropertyPath.fromList(property.getPath()).asString();
+  }
+
+  @Override
+  public PropertyType getTypeOfEntityProperty(String absoluteEntityNotation) {
+    if (PropertyPath.NOTICE.asString().equals(absoluteEntityNotation)) {
+      return new PropertyType(null, this.entities().getNotice().getId());
+    }
+    return switch (this.noticeProperty(absoluteEntityNotation)) {
+      case null -> null;
+      // ECL requires an id-ref declaration for every reference, including _self_.
+      case ReferencedEntity p ->
+          new PropertyType(FieldTypes.ID_REF.getName(), p.getEntityType().getId());
+      case ContainedEntity p -> new PropertyType(null, p.getEntityType().getId());
+      case Primitive p -> primitiveType(p, absoluteEntityNotation);
+    };
+  }
+
+  private static PropertyType primitiveType(Primitive property, String absoluteEntityNotation) {
+    var dataType = property.getDataType();
+    if (FieldTypes.ID_REF.getName().equals(dataType) && property.getDeclaredDataType() == null) {
+      throw SdkInconsistencyException.missingReferenceType(absoluteEntityNotation);
+    }
+    return new PropertyType(dataType, null);
+  }
+
+  @Override
+  public String getBaseEntity(String entityName) {
+    var baseEntity = this.entity(entityName).getBaseEntity();
+    return baseEntity == null ? null : baseEntity.getId();
+  }
+
+  @Override
+  public String getAnchorNodeOfEntity(String entityName) {
+    var node = this.entity(entityName).getNode();
+    return node == null ? null : node.getId();
+  }
+
+  @Override
+  public String getChangeIdentifierOfEntity(String entityName) {
+    var change = this.entity(entityName).getChangeIdentification();
+    return change == null || !Boolean.TRUE.equals(change.identifyInChangeNotice())
+        || Boolean.TRUE.equals(change.useInstanceIdentifier()) ? null : change.changeIdentifier();
+  }
+
+  @Override
+  public String getIdentifierFieldOfEntity(String entityName) {
+    var key = this.entity(entityName).getInstanceIdentifier();
+    return key == null || key.identifierField() == null ? null : key.identifierField().getId();
+  }
+
+  @Override
+  public String getIdentifierFieldOfTargetEntity(String targetEntity) {
+    var entity = this.entity(targetEntity);
+    var field = this.entities().getTargetIdentifierField(entity.getId());
+    return field == null ? null : field.getId();
+  }
+
+  @Override
+  public List<String> getPropertiesOfEntity(String entityName) {
+    return List.copyOf(this.entity(entityName).getProperties().keySet());
+  }
+
+  @Override
+  public String getDeclaringEntityOfEntityProperty(String entityName, String propertyName) {
+    var property = this.entity(entityName).getProperty(propertyName);
+    return property == null ? null : property.getDeclaringEntity().getId();
   }
 
   @Override
@@ -152,7 +357,9 @@ public class SdkSymbolResolver extends XPathSymbolResolver {
     return this.nodeById.values();
   }
 
+  /** @deprecated Use {@link #getNoticeSubtypeIds()}. */
   @Override
+  @Deprecated(since = "2.0.0", forRemoval = true)
   public List<SdkNoticeSubtype> getAllNoticeSubtypes() {
     return List.copyOf(this.noticeTypesById.values());
   }

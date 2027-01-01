@@ -38,6 +38,13 @@
       "xpathRelative": "PathNode/IndicatorField"
     },
     {
+      "id": "BT-00-Code-Without-Codelist",
+      "type": "code",
+      "parentNodeId": "ND-Root",
+      "xpathAbsolute": "/*/PathNode/CodeWithoutCodelist",
+      "xpathRelative": "PathNode/CodeWithoutCodelist"
+    },
+    {
       "id": "BT-00-Code",
       "type": "code",
       "parentNodeId": "ND-Root",

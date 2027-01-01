@@ -25,7 +25,6 @@ import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
 import eu.europa.ted.eforms.xpath.XPathProcessor;
 import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
-import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.model.PrivacySetting;
 import eu.europa.ted.efx.model.expressions.PathExpression;
@@ -102,7 +101,9 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
    */
   protected abstract Collection<SdkNode> allNodes();
 
+  /** @deprecated Use {@link #getNoticeSubtypeIds()}. */
   @Override
+  @Deprecated(since = "2.0.0", forRemoval = true)
   public abstract List<SdkNoticeSubtype> getAllNoticeSubtypes();
 
   // #endregion Loading strategy ---------------------------------------------
@@ -192,12 +193,20 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     }
 
     SdkNode node = this.resolveNode(symbol);
-    if (node != null) {
-      return SdkEntity.ofNode(node);
-    }
-
     SdkField field = this.resolveField(symbol);
-    return SdkEntity.ofField(field);
+    if (node != null && field != null) {
+      throw SdkInconsistencyException.ambiguousDataElementId(symbol);
+    }
+    return node != null ? SdkEntity.ofNode(node) : SdkEntity.ofField(field);
+  }
+
+  @Override
+  public DataElement getDataElement(final String id) {
+    var element = this.resolveSymbol(id);
+    if (element.isEmpty()) {
+      throw SymbolResolutionException.unknownSymbol(id);
+    }
+    return element.isNode() ? DataElement.node(id) : DataElement.field(id);
   }
 
   /**
@@ -211,7 +220,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
       this.cachedRootNode = this.allNodes().stream()
           .filter(node -> node.getParentId() == null)
           .findFirst()
-          .orElseThrow(SymbolResolutionException::rootNodeNotFound);
+          .orElseThrow(SdkInconsistencyException::rootNodeNotFound);
     }
     return this.cachedRootNode;
   }
@@ -262,6 +271,15 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
+  public String getParentNodeOfNode(final String nodeId) {
+    var node = this.resolveNode(nodeId);
+    if (node == null) {
+      throw SymbolResolutionException.unknownSymbol(nodeId);
+    }
+    return node.getParentId();
+  }
+
+  @Override
   public String getParentNodeOfField(final String fieldId) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField != null) {
@@ -292,6 +310,9 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
    */
   private static FieldTypes fieldTypeOf(final SdkField sdkField) {
     final FieldTypes fieldType = FieldTypes.fromString(sdkField.getType());
+    if (fieldType == null) {
+      throw SdkInconsistencyException.unknownDataType(sdkField.getType());
+    }
     if (fieldType == FieldTypes.DATE_TIME) {
       throw SdkInconsistencyException.dateTimeField(sdkField.getId());
     }
@@ -457,6 +478,15 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
+  public List<String> getReferencedEntityIdsOfField(String fieldId) {
+    var field = this.resolveField(fieldId);
+    if (field == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
+    }
+    return field.getReferencedBusinessEntityIds();
+  }
+
+  @Override
   public String getTypeOfField(String fieldId) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField == null) {
@@ -474,12 +504,12 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     }
     final String codelistId = sdkField.getCodelistId();
     if (codelistId == null) {
-      throw SymbolResolutionException.noCodelistForField(fieldId);
+      return null;
     }
 
     final SdkCodelist sdkCodelist = this.codelistById(codelistId);
     if (sdkCodelist == null) {
-      throw SymbolResolutionException.unknownCodelist(codelistId);
+      throw SdkInconsistencyException.unknownCodelist(fieldId, codelistId);
     }
 
     return sdkCodelist.getRootCodelistId();
@@ -495,7 +525,7 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
-  public String getAttributeNameFromAttributeField(final String fieldId) {
+  public String getAttributeNameOfAttributeField(final String fieldId) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField == null) {
       throw SymbolResolutionException.unknownSymbol(fieldId);
@@ -511,10 +541,17 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
     }
     final String attributeName = this.resolveDataType(sdkField.getType()).getAttributeName();
     final SdkField attributeField = attributeName == null ? null : sdkField.getAttributeField(attributeName);
-    if (attributeField == null) {
-      throw SymbolResolutionException.noAttributeForField(fieldId);
+    return attributeField == null ? null : attributeField.getId();
+  }
+
+  @Override
+  public String getAttributeFieldIdOfField(final String fieldId, final String attributeName) {
+    var field = this.resolveField(fieldId);
+    if (field == null) {
+      throw SymbolResolutionException.unknownSymbol(fieldId);
     }
-    return attributeField.getId();
+    var attribute = field.getAttributeField(attributeName);
+    return attribute == null ? null : attribute.getId();
   }
 
   @Override
@@ -545,6 +582,8 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
+  @Deprecated(since = "2.0.0", forRemoval = true)
+  @SuppressWarnings("removal")
   public PathExpression getAbsolutePathOfFieldWithoutTheAttribute(final String fieldId) {
     final SdkField sdkField = this.resolveField(fieldId);
     if (sdkField == null) {
@@ -578,9 +617,9 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   private boolean isFieldRepeatableFromContext(final SdkField sdkField, final SdkField context) {
-    // A field that IS the context returns a single value, even if it is repeatable or multilingual
-    // (e.g., inside a predicate on this field: BT-Repeatable[BT-Repeatable != ''])
-    if (sdkField.equals(context)) {
+    // A selected field occurrence and each named attribute of that occurrence are scalar,
+    // including inside a predicate on a repeatable or multilingual field.
+    if (sdkField.equals(context) || context.getId().equals(sdkField.getAttributeOf())) {
       return false;
     }
 
@@ -690,18 +729,12 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
       return null;
     }
 
-    switch (privacyField) {
-      case PRIVACY_CODE_FIELD:
-        return privacy.getPrivacyCodeFieldId();
-      case PUBLICATION_DATE_FIELD:
-        return privacy.getPublicationDateFieldId();
-      case JUSTIFICATION_CODE_FIELD:
-        return privacy.getJustificationCodeFieldId();
-      case JUSTIFICATION_DESCRIPTION_FIELD:
-        return privacy.getJustificationDescriptionFieldId();
-      default:
-        throw TranslatorConfigurationException.unhandledPrivacySetting(privacyField);
-    }
+    return switch (privacyField) {
+      case PRIVACY_CODE_FIELD -> privacy.getPrivacyCodeFieldId();
+      case PUBLICATION_DATE_FIELD -> privacy.getPublicationDateFieldId();
+      case JUSTIFICATION_CODE_FIELD -> privacy.getJustificationCodeFieldId();
+      case JUSTIFICATION_DESCRIPTION_FIELD -> privacy.getJustificationDescriptionFieldId();
+    };
   }
 
   @Override
@@ -715,8 +748,12 @@ public abstract class XPathSymbolResolver implements SymbolResolver {
   }
 
   @Override
-  public String getAttributeFieldCodelistIdFromDataType(final String dataTypeId) {
-    final String attributeType = this.resolveDataType(dataTypeId).getAttributeType();
+  public String getAttributeFieldCodelistIdOfDataType(final String dataTypeId) {
+    final SdkDataType dataType = this.dataTypeById(dataTypeId);
+    if (dataType == null) {
+      throw SymbolResolutionException.unknownSymbol(dataTypeId);
+    }
+    final String attributeType = dataType.getAttributeType();
     return attributeType == null ? null : this.resolveDataType(attributeType).getListName();
   }
 

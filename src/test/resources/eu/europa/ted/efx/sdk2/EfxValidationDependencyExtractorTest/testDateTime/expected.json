@@ -4,8 +4,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-T09-001",
-        "fields" : [ "BT-00-StartDate" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-StartDate" ]
       } ]
     }
   }, {
@@ -16,12 +15,5 @@
       }
     }
   } ],
-  "nodes" : [ {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-StartTime" ]
-      }
-    }
-  } ]
+  "nodes" : [ ]
 }

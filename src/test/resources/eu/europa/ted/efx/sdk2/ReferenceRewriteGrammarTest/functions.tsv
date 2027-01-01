@@ -1,0 +1,75 @@
+EFX from the first Book	Expected XPath value
+not(.price == 0)	true()
+contains(.identifier, 'B')	true()
+starts-with(.identifier, 'B')	true()
+ends-with(.identifier, '1')	true()
+sequence-equal(.tags, ['red','blue'])	true()
+indicator(.price)	true()
+empty(.identifier)	false()
+count(.tags)	2
+count-duplicates(.tags)	0
+number(substring(.identifier, 2))	1
+sum(.price)	3
+min(.price)	3
+max(.price)	3
+average(.price)	3
+string-length(.identifier)	2
+index-of(.tags, 'blue')	2
+index-of-substring(.identifier, '1')	2
+absolute(0 - .price)	3
+round(.price + 0.6)	4
+round-down(.price + 0.6)	3
+round-up(.price + 0.6)	4
+year(date(.dateText))	2024
+month(date(.dateText))	5
+day(date(.dateText))	3
+hours(time(.timeText))	17
+minutes(time(.timeText))	25
+seconds(time(.timeText))	30
+years(year-month-duration(concat('P',text(.price),'Y')))	3
+months(year-month-duration(concat('P',text(.price),'M')))	3
+days(day-time-duration(concat('P',text(.price),'D')))	3
+substring(.identifier, 1, 1)	'B'
+substring-before(.identifier, '1')	'B'
+substring-after(.identifier, 'B')	'1'
+text(.price)	'3'
+concat(.identifier, '!')	'B1!'
+string-join(.tags, '+')	'red+blue'
+upper-case(.tags[at 1])	'RED'
+lower-case(.identifier)	'b1'
+normalize-space(concat(' ',.identifier,' '))	'B1'
+trim(concat(' ',.identifier,' '))	'B1'
+trim-left(concat(' ',.identifier))	'B1'
+trim-right(concat(.identifier,' '))	'B1'
+pad-left(.identifier, 3, '0')	'0B1'
+pad-right(.identifier, 3, '0')	'B10'
+replace(.identifier, 'B', 'X')	'X1'
+replace-regex(.identifier, '[A-Z]', 'X')	'X1'
+repeat(.identifier, 2)	'B1B1'
+url-encode(concat(.identifier,' '))	'B1%20'
+capitalize-first(.tags[at 1])	'Red'
+add-duration(date(.dateText), P1D)	xs:date('2024-05-04')
+subtract-duration(date(.dateText), P1D)	xs:date('2024-05-02')
+current-date() == current-date() and .price > 0	true()
+date-time(concat(.dateText, 'T', .timeText, 'Z')) + P1D	xs:dateTime('2024-05-04T17:25:30Z')
+current-date-time() == current-date-time() and .price > 0	true()
+current-time() == current-time() and .price > 0	true()
+distinct-values(.tags)	('red','blue')
+get-duplicates(.tags)	()
+value-union(.tags, ['blue','pink'])	('red','blue','pink')
+value-intersect(.tags, ['blue','pink'])	'blue'
+value-except(.tags, ['blue','pink'])	'red'
+sort(.tags)	('blue','red')
+reverse(.tags)	('blue','red')
+subsequence(.tags, 2, 1)	'blue'
+split(concat(.identifier,'+B2'), '+')	('B1','B2')
+.price / 2	1.5
+.price % 2	1
+.price - 1	2
+.price != 2 and .price >= 3 and .price <= 3 and .price < 4	true()
+.price not in [1,2]	true()
+.identifier is not unique in [.identifier,.identifier]	true()
+.tags is not empty and .tags has no duplicates	true()
+.identifier not like 'Z' and .price is not present	false()
+every text:$tag in .tags satisfies $tag != 'green'	true()
+for text:$tag in .tags return distinct .identifier	'B1'

@@ -1,0 +1,14 @@
+<gc:CodeList xmlns:gc="http://docs.oasis-open.org/codelist/ns/genericode/1.0/">
+  <Identification>
+    <ShortName>Tags</ShortName><Version>1</Version>
+    <CanonicalUri>urn:example:tags</CanonicalUri><CanonicalVersionUri>urn:example:tags:1</CanonicalVersionUri>
+  </Identification>
+  <ColumnSet>
+    <Column Id="code" Use="required"><ShortName>Code</ShortName><Data Type="string"/></Column>
+    <Key Id="key"><ShortName>Key</ShortName><ColumnRef Ref="code"/></Key>
+  </ColumnSet>
+  <SimpleCodeList>
+    <Row><Value ColumnRef="code"><SimpleValue>red</SimpleValue></Value></Row>
+    <Row><Value ColumnRef="code"><SimpleValue>blue</SimpleValue></Value></Row>
+  </SimpleCodeList>
+</gc:CodeList>

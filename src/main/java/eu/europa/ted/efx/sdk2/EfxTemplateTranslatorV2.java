@@ -44,14 +44,17 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.atn.DecisionInfo;
 import org.antlr.v4.runtime.atn.ParseInfo;
 import org.antlr.v4.runtime.atn.ProfilingATNSimulator;
+import org.antlr.v4.runtime.misc.Interval;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.exceptions.InvalidIdentifierException;
 import eu.europa.ted.efx.exceptions.InvalidIndentationException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
@@ -60,6 +63,7 @@ import eu.europa.ted.efx.interfaces.MarkupGenerator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
+import eu.europa.ted.efx.references.BusinessEntityResolver.OwnerSelection;
 import eu.europa.ted.efx.interfaces.TemplateSection;
 import eu.europa.ted.efx.interfaces.TranslatorContext;
 import eu.europa.ted.efx.model.Context;
@@ -127,7 +131,19 @@ import eu.europa.ted.efx.model.identifiers.ParsedParameters;
 import eu.europa.ted.efx.model.identifiers.Template;
 import eu.europa.ted.efx.model.identifiers.Variable;
 import eu.europa.ted.efx.model.identifiers.Variables;
+import eu.europa.ted.efx.parser.SymbolicAssetIdParser;
 import eu.europa.ted.efx.sdk2.EfxParser.*;
+import eu.europa.ted.efx.rewriter.TemplateReferenceRewriter;
+import eu.europa.ted.efx.model.constructs.Clause;
+import eu.europa.ted.efx.model.templates.TemplateNavigationValidator;
+import eu.europa.ted.efx.translation.TemplateLineBindings;
+import eu.europa.ted.efx.includes.IncludeProcessor;
+import eu.europa.ted.efx.references.EfxReferenceResolver.Binding;
+import eu.europa.ted.efx.translation.Origin;
+import eu.europa.ted.efx.translation.Subexpression;
+import eu.europa.ted.efx.translation.Translation;
+import eu.europa.ted.efx.translation.TranslatorListener;
+import eu.europa.ted.efx.translation.EfxExpressionVisitor;
 
 /**
  * The EfxTemplateTranslator translates EFX templates. It listens to the rules of a template file
@@ -168,6 +184,9 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   /** The URL of a hyperlink, as a type error names it. */
   private static final Clause HYPERLINK = Clause.of("Hyperlink", parameter("URL", TEXT));
 
+  /** An expression block, as a type error names it. */
+  private static final Clause EXPRESSION_BLOCK = Clause.ofValueAsGiven("Expression block", "expression");
+
   /** A label block, as a type error names it with the one of its parts that is at fault. */
   private static final String LABEL_BLOCK = "Label block";
 
@@ -182,14 +201,15 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   private static final Clause PLURALISER = Clause.of(LABEL_BLOCK, parameter("pluraliser", NUMBER));
   private static final Clause LABEL_KEY = Clause.of(LABEL_BLOCK, parameter("key", TEXT));
 
-  private static final String LABEL_TYPE_NAME = getLexerSymbol(EfxLexer.LabelTypeName);
-  private static final String LABEL_TYPE_WHEN = getLexerSymbol(EfxLexer.LabelTypeWhenTrue).replace("-true", "");
-  private static final String SHORTHAND_CONTEXT_FIELD_LABEL_REFERENCE = getLexerSymbol(EfxLexer.Value);
-  private static final String ASSET_TYPE_INDICATOR = getLexerSymbol(EfxLexer.Indicator);
-  private static final String ASSET_TYPE_BT = getLexerSymbol(EfxLexer.AssetTypeBusinessTerm);
-  private static final String ASSET_TYPE_FIELD = getLexerSymbol(EfxLexer.AssetTypeField);
-  private static final String ASSET_TYPE_NODE = getLexerSymbol(EfxLexer.AssetTypeNode);
-  private static final String ASSET_TYPE_CODE = getLexerSymbol(EfxLexer.Code);
+  private static final String LABEL_TYPE_NAME = "name";
+  private static final String LABEL_TYPE_WHEN = "when";
+  private static final Set<String> SHORTHAND_LABEL_TYPES = Set.of(
+      LABEL_TYPE_NAME, "description", "hint", "text", "template", "when-true", "when-false");
+  private static final String ASSET_TYPE_INDICATOR = "indicator";
+  private static final String ASSET_TYPE_BT = "business-term";
+  private static final String ASSET_TYPE_FIELD = "field";
+  private static final String ASSET_TYPE_NODE = "node";
+  private static final String ASSET_TYPE_CODE = "code";
 
   /**
    * Used to control the indentation style used in a template
@@ -251,6 +271,9 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    */
   private final Map<String, TemplateSectionContext> templateSections = new LinkedHashMap<>();
 
+  private TemplateLineBindings lineBindings;
+  private TemplateReferenceRewriter templateRewriter;
+
   @SuppressWarnings("unused")
   private EfxTemplateTranslatorV2() {
     this(null, null, null, null);
@@ -264,8 +287,8 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   @Override
-  EfxExpressionVisitor visitorOf(final Translation translation) {
-    return new TemplateExpressionVisitor(translation);
+  protected EfxExpressionVisitor visitorOf(final Translation translation) {
+    return new TemplateExpressionVisitor(translation, this);
   }
 
   /**
@@ -284,13 +307,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    */
   @Override
   public String renderTemplate(final Path pathname, TranslatorOptions options) throws IOException {
-    // Default to filesystem-based include resolution relative to the input file
-    if (options.getIncludedFileResolver() == null) {
-      Path baseDir = pathname.toAbsolutePath().getParent();
-      options = TranslatorOptions.withResolver(options, new FileSystemIncludedFileResolver(baseDir));
-    }
-
-    return renderTemplate(CharStreams.fromPath(pathname), options);
+    return this.renderTemplate(CharStreams.fromPath(pathname), fileOptions(pathname, options));
   }
 
   /**
@@ -417,6 +434,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   @Override
   public void enterTemplateFile(TemplateFileContext ctx) {
+    this.lineBindings = new TemplateLineBindings(ctx, this.expressions.references(), this::boundContext);
+    this.templateRewriter = this.expressions.referenceRewriter() == null ? null
+        : new TemplateReferenceRewriter(this.lineBindings, this.expressions.referenceRewriter(),
+            this.translation.symbols());
     // A translation that failed may have left blocks and the state of a template section.
     this.blockStack.clear();
     this.viewTemplate = new ViewTemplate();
@@ -431,9 +452,12 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   @Override
   public void exitTemplateFile(TemplateFileContext ctx) {
+    if (this.templateRewriter != null) {
+      this.templateRewriter.finish();
+    }
     this.closeOpenBlocks();
     this.checkTemplateNamesAreNotGenerated();
-    new NavigationCheck(this.viewTemplate).run();
+    new TemplateNavigationValidator(this.viewTemplate).run();
   }
 
   /**
@@ -492,9 +516,6 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   @Override
   public void enterTemplateSection(TemplateSectionContext ctx) {
     final String name = ctx.templateName.getText();
-    if (!isIdentifierInExpressions(name)) {
-      throw InvalidIdentifierException.identifierIsKeyword(ctx, Template.spellingOf(name).describe());
-    }
     this.closeOpenBlocks();
     this.templateSections.putIfAbsent(name, ctx);
     this.translation.stack().pushStackFrame();
@@ -502,19 +523,6 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     this.undeclaredTemplateSection = ctx;
     this.sectionLevels = 1;
     this.singleLineWithoutContext = true;
-  }
-
-  /**
-   * @param name the name of a template, as its section heading writes it
-   * @return whether an expression reads the name as a name, and not as a keyword, so that an
-   *         invocation can name the template
-   */
-  private static boolean isIdentifierInExpressions(final String name) {
-    final EfxLexer lexer = new EfxLexer(CharStreams.fromString(name));
-    lexer.removeErrorListeners();
-    lexer.pushMode(EfxLexer.EXPRESSION);
-    return lexer.nextToken().getType() == EfxLexer.Identifier
-        && lexer.nextToken().getType() == Token.EOF;
   }
 
   /**
@@ -657,11 +665,20 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * is still the value of the field: it is displayed with the privacy of the field when the field can be withheld.
    */
   @Override
-  public void exitComputedExpressionBlock(ComputedExpressionBlockContext ctx) {
-    FormatOptions options = ctx.formatOptions() != null ? this.translation.stack().pop(FormatOptions.class) : new DefaultFormatOptions(false);
-    Subexpression<?> expression = this.expressions.visit(ctx.expression());
+  public void exitFormattedValueExpressionBlock(FormattedValueExpressionBlockContext ctx) {
+    var options = ctx.formatOptions() == null ? new DefaultFormatOptions(false)
+        : this.translation.stack().pop(FormatOptions.class);
+    var expression = this.expressions.visitSelection(ctx.expression());
+    if (expression.origin() instanceof Origin.FieldOrigin) {
+      this.translation.stack().push(this.createFieldExpressionBlockFragment(ctx, expression, options));
+    } else {
+      this.displayComputed(expression, options, ctx.expression());
+    }
+  }
+
+  private void displayComputed(Subexpression<?> expression, FormatOptions options, ParserRuleContext use) {
     TypedExpression value =
-        this.expressions.valueOf(expression, EXPRESSION_BLOCK, ctx.expression()).at(0, TypedExpression.class);
+        this.expressions.valueOf(expression, EXPRESSION_BLOCK, use).at(0, TypedExpression.class);
     Optional<NumberFormatOptions> durationOptions = options.forCalculatedDurations();
     FormatContentTemplateFragment fragment;
     if (value.is(EfxDataType.DurationScalar.class) && durationOptions.isPresent()) {
@@ -674,20 +691,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       fragment = this.createFormattedExpressionBlockFragment(value,
           EfxTypeTokenLookup.toEformsType(value.getDataType()), options);
     }
-    Optional<FieldPrivacy> privacy = expression.privacy();
-    this.translation.stack().push(privacy.isPresent()
-        ? new WithholdableFieldContentTemplateFragment(fragment, privacy.get())
-        : fragment);
-  }
-
-  /**
-   * Formats the value of a field: ${BT-00-Number}, or with options, ${BT-00-Number|2}.
-   */
-  @Override
-  public void exitFieldExpressionBlock(FieldExpressionBlockContext ctx) {
-    FormatOptions options = ctx.formatOptions() != null ? this.translation.stack().pop(FormatOptions.class) : new DefaultFormatOptions(false);
-    this.lookingUpField(ctx.FieldId(), () -> this.translation.stack().push(
-        this.createFieldExpressionBlockFragment(ctx.FieldId().getText(), options)));
+    this.translation.stack().push(this.withPrivacyOf(expression, fragment));
   }
 
   /**
@@ -698,7 +702,8 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     if (!this.translation.efxContext().isFieldContext()) {
       throw InvalidUsageException.shorthandRequiresFieldContext(ctx, "$value");
     }
-    this.translation.stack().push(this.createFieldExpressionBlockFragment(this.translation.efxContext().symbol(), new DefaultFormatOptions(false)));
+    this.translation.stack().push(
+        this.createFieldExpressionBlockFragment(ctx, this.contextField(ctx), new DefaultFormatOptions(false)));
   }
 
   /**
@@ -727,26 +732,20 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * Creates the fragment of an expression block that displays a field: its value, with the privacy of the field
    * when the field can be withheld from publication, whatever the format options.
    */
-  private ContentTemplateFragment createFieldExpressionBlockFragment(String fieldId, FormatOptions options) {
-    return this.withPrivacyOf(fieldId, this.createFormattedExpressionBlockFragment(fieldId, options));
+  private ContentTemplateFragment createFieldExpressionBlockFragment(ParserRuleContext block,
+      Subexpression<?> reference, FormatOptions options) {
+    var displayed = reference.readFromField(block, Spelling.template("Field block"),
+        (path, field) -> this.createFormattedExpressionBlockFragment(field, path, options));
+    return this.withPrivacyOf(reference, displayed);
   }
 
-  /**
-   * Gives what the template displays for a field read from the current context, its value or the
-   * label of its value, with the privacy of the field when the field can be withheld from
-   * publication.
-   *
-   * @param fieldId the field
-   * @param displayed what the template displays for the field
-   * @return what the template displays, with the privacy of the field if it can be withheld
-   */
-  private ContentTemplateFragment withPrivacyOf(final String fieldId,
-      final ContentTemplateFragment displayed) {
-    if (this.expressions.isWithholdable(fieldId)) {
-      return new WithholdableFieldContentTemplateFragment(displayed,
-          this.expressions.privacyOf(fieldId));
-    }
-    return displayed;
+  private Subexpression<?> contextField(ParserRuleContext block) {
+    return this.expressions.fieldReference(block, this.translation.efxContext().symbol());
+  }
+
+  private ContentTemplateFragment withPrivacyOf(Subexpression<?> reference, ContentTemplateFragment displayed) {
+    var privacy = reference.privacy();
+    return privacy.isPresent() ? new WithholdableFieldContentTemplateFragment(displayed, privacy.get()) : displayed;
   }
 
   /**
@@ -756,14 +755,14 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * expression. No-formatting displays the value of the field as entered: the text of a number, a date, a time
    * or a duration, and the value of a text, which is its text.
    */
-  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(String fieldId, FormatOptions options) {
-    PathExpression field = this.translation.symbols().getRelativePathOfField(fieldId,
-        this.translation.efxContext().symbol());
+  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(Origin.FieldOrigin origin,
+      PathExpression field, FormatOptions options) {
+    String fieldId = origin.fieldId();
     FieldTypes fieldType = FieldTypes.fromString(this.translation.symbols().getTypeOfField(fieldId));
     if (!options.formatsValue()) {
       return new FormatContentTemplateFragment(field.is(EfxDataType.String.class)
-          ? this.expressions.fieldValueOf(fieldId, field)
-          : this.translation.script().composeFieldRawValueReference(field), fieldType);
+          ? origin.valueOf(field)
+          : origin.rawValueOf(field), fieldType);
     }
     Optional<NumberFormatOptions> numberOptions = options.forNumbers();
     switch (fieldType) {
@@ -771,14 +770,13 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       case MEASURE:
       case AMOUNT:
         if (numberOptions.isPresent()) {
-          return this.createFormattedExpressionBlockFragment(field, fieldId, fieldType, numberOptions.get());
+          return this.createFormattedExpressionBlockFragment(field, origin, fieldType, numberOptions.get());
         }
         break;
       default:
         break;
     }
-    return this.createFormattedExpressionBlockFragment(this.expressions.fieldValueOf(fieldId, field), fieldType,
-        options);
+    return this.createFormattedExpressionBlockFragment(origin.valueOf(field), fieldType, options);
   }
 
   /**
@@ -791,30 +789,34 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * only looked up when the unit is displayed.
    *
    * @param field The path of the field.
-   * @param fieldId The field.
+   * @param origin The field selected for display.
    * @param fieldType The type of the field.
    */
-  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(PathExpression field, String fieldId,
+  private FormatContentTemplateFragment createFormattedExpressionBlockFragment(PathExpression field, Origin.FieldOrigin origin,
       FieldTypes fieldType, NumberFormatOptions options) {
     if (field instanceof SequenceExpression) {
       if (!options.hideUnit()) {
         throw InvalidUsageException.unitForList(this.translation.stack().peekParserContext());
       }
-      PathExpression numbers = this.translation.script().composeFieldValueReference(Expression.from(field, NumericSequencePath.class));
+      PathExpression numbers = this.translation.script()
+          .composeFieldValueReference(Expression.from(field, NumericSequencePath.class));
       return new FormatContentTemplateFragment(this.composeFormattedExpression(numbers, options), fieldType);
     }
     NumericExpression number = TypedExpression.from(
-        this.translation.script().composeFieldValueReference(Expression.from(field, NumericPath.class)), NumericExpression.class);
+        this.translation.script()
+            .composeFieldValueReference(Expression.from(field, NumericPath.class)), NumericExpression.class);
     if (options.hideUnit()) {
       return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options), fieldType);
     }
-    String unitFieldId = this.translation.symbols().getAttributeFieldIdOfField(fieldId);
+    String unitFieldId = this.translation.symbols().getAttributeFieldIdOfField(origin.fieldId());
+    if (unitFieldId == null) {
+      throw SdkInconsistencyException.missingUnitField(origin.fieldId());
+    }
     SequenceExpression unitCode =
-        this.composeGetUnitCode(field, this.translation.symbols().getAttributeNameFromAttributeField(unitFieldId));
+        this.composeGetUnitCode(field, this.translation.symbols().getAttributeNameOfAttributeField(unitFieldId));
     return new FormatContentTemplateFragment(this.composeFormattedExpression(number, options), fieldType,
         this.composeUnitSeparator(unitCode),
-        this.composeCodeLabelKey(this.translation.symbols().getRootCodelistOfField(unitFieldId),
-            unitCode),
+        this.composeCodeLabelKey(this.codelistForLabel(unitFieldId), unitCode),
         this.composeRoundedNumber(number, options));
   }
 
@@ -831,7 +833,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     if (options.hideUnit()) {
       return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options), fieldType);
     }
-    String unitCodelistId = this.translation.symbols().getAttributeFieldCodelistIdFromDataType(FieldTypes.DURATION.getName());
+    String unitCodelistId = this.translation.symbols().getAttributeFieldCodelistIdOfDataType(FieldTypes.DURATION.getName());
+    if (unitCodelistId == null) {
+      throw SdkInconsistencyException.missingUnitCodelist(FieldTypes.DURATION.getName());
+    }
     SequenceExpression unitCode = this.composeGetUnitCode(duration);
     return new FormatContentTemplateFragment(this.composeFormattedScalar(number, options), fieldType,
         this.composeUnitSeparator(unitCode), this.composeCodeLabelKey(unitCodelistId, unitCode),
@@ -1107,6 +1112,14 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
         StringSequenceExpression.class);
   }
 
+  private String codelistForLabel(String fieldId) {
+    String codelist = this.translation.symbols().getRootCodelistOfField(fieldId);
+    if (codelist == null) {
+      throw SdkInconsistencyException.missingCodelistForField(fieldId);
+    }
+    return codelist;
+  }
+
   /**
    * Returns the label key of each code: code|name|codelist.code. There is none when there is no code.
    */
@@ -1141,44 +1154,61 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   
   // #region Label Blocks #{...} ----------------------------------------------
 
+  /** Leaves the computed label key, key component or pluraliser on the stack. */
+  @Override
+  public void exitExpressionBlock(final ExpressionBlockContext ctx) {
+    this.translation.stack().push(this.expressions.valueOf(ctx.expression(), EXPRESSION_BLOCK)
+        .at(0, TypedExpression.class));
+  }
+
   /**
    * Pluralises the label that the label id gave, when the label block has a pluraliser. The
    * pluraliser follows the label id, so it is translated after the label is.
    */
   @Override
   public void exitLabelReference(LabelReferenceContext ctx) {
-    if (ctx.pluraliser() != null) {
-      final NumericExpression quantity = this.labelPart(ctx, PLURALISER).numericAt(0);
-      final LabelContentTemplateFragment label =
-          this.translation.stack().pop(LabelContentTemplateFragment.class);
+    NumericExpression quantity = ctx.pluraliser == null ? null : this.labelPart(ctx, PLURALISER).numericAt(0);
+    if (ctx.labelId() instanceof ShorthandIndirectLabelIdContext indirect) {
+      var field = this.expressions.visit(indirect.qualifiedReference());
+      var label = this.indirectLabel(ctx, field, quantity);
+      this.translation.stack().push(this.withPrivacyOf(field, label));
+    } else if (quantity != null) {
+      var label = this.translation.stack().pop(LabelContentTemplateFragment.class);
       this.translation.stack().push(label.pluralisedBy(quantity));
     }
-    if (ctx.labelId() instanceof ShorthandIndirectLabelIdContext) {
-      this.withPrivacyOfIndirectLabel(
-          ((ShorthandIndirectLabelIdContext) ctx.labelId()).FieldId().getText());
+  }
+
+  @Override
+  public void exitLiteralAssetType(LiteralAssetTypeContext ctx) {
+    this.pushLabelPart(ctx.getText());
+  }
+
+  @Override
+  public void exitLabelType(LabelTypeContext ctx) {
+    if (ctx.literalLabelType() != null) {
+      this.pushLabelPart(ctx.getText());
     }
   }
 
-  /**
-   * Gives the label of the value of a field, which is on the stack, the privacy of the field when
-   * the field can be withheld from publication, once the label block is complete.
-   *
-   * @param fieldId the field whose value the label is of
-   */
-  private void withPrivacyOfIndirectLabel(final String fieldId) {
-    this.translation.stack().push(this.withPrivacyOf(fieldId,
-        this.translation.stack().pop(LabelContentTemplateFragment.class)));
-  }
-
-  /**
-   * Leaves the asset type of #{field|name|BT-00-Text} on the stack before the parts that follow it,
-   * as an expression block leaves a computed asset type, so that both are taken off the stack in the
-   * same way.
-   */
+  /** A computed part already left its value on the stack when its expression block closed. */
   @Override
-  public void enterStandardLabelId(StandardLabelIdContext ctx) {
-    this.translation.stack().push(this.translation.script().getStringLiteralFromUnquotedString(
-        ctx.AssetType().getText()));
+  public void exitAssetId(AssetIdContext ctx) {
+    if (ctx.literalAssetId() == null) {
+      return;
+    }
+    // A computed asset type has no compile-time reference semantics.
+    if (ctx.getParent() instanceof StandardLabelIdContext label) {
+      String type = label.literalAssetType().getText();
+      if (ASSET_TYPE_FIELD.equals(type) || ASSET_TYPE_NODE.equals(type) || ASSET_TYPE_INDICATOR.equals(type)) {
+        var target = SymbolicAssetIdParser.parse(ctx.start);
+        if (target.mention() == null) {
+          throw InvalidUsageException.invalidSymbolicAssetId(ctx.start);
+        }
+        this.pushLabelPart(this.resolveLabelAsset(ctx.start, target.mention(), type));
+        return;
+      }
+    }
+    this.pushLabelPart(ctx.getText());
   }
 
   @Override
@@ -1186,48 +1216,69 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     this.standardLabelReference(ctx.getParent());
   }
 
-  /**
-   * Leaves the label type of #{name|BT-00} and #{name|BT-00-Text} on the stack, as an expression
-   * block leaves a computed label type.
-   */
-  @Override
-  public void enterShorthandLabelId(ShorthandLabelIdContext ctx) {
-    this.translation.stack().push(this.translation.script().getStringLiteralFromUnquotedString(
-        ctx.LabelType().getText()));
+  private void pushLabelPart(String value) {
+    this.translation.stack().push(this.translation.script().getStringLiteralFromUnquotedString(value));
+  }
+
+  private String resolveLabelAsset(Token id, MentionContext mention, String type) {
+    var symbol = this.expressions.labelAsset(mention, id);
+    if (ASSET_TYPE_NODE.equals(type)) {
+      if (symbol.kind() != DataElement.Kind.NODE) {
+        throw InvalidUsageException.labelRequiresNode(mention, id.getText());
+      }
+    } else {
+      if (symbol.kind() != DataElement.Kind.FIELD) {
+        throw InvalidUsageException.labelRequiresField(mention, id.getText());
+      }
+      if (ASSET_TYPE_INDICATOR.equals(type)) {
+        String fieldType = this.translation.symbols().getTypeOfField(symbol.id());
+        if (!FieldTypes.INDICATOR.getName().equals(fieldType)) {
+          throw InvalidUsageException.labelRequiresIndicator(mention, id.getText(), fieldType);
+        }
+      }
+    }
+    return symbol.id();
   }
 
   @Override
   public void exitShorthandLabelId(ShorthandLabelIdContext ctx) {
-    if (ctx.BtId() != null) {
-      this.shorthandBtLabelReference(ctx.getParent(), ctx.BtId());
-    } else {
-      this.shorthandFieldLabelReference(ctx.getParent(), ctx.FieldId());
+    String labelType = ctx.literalLabelType().getText();
+    if (!SHORTHAND_LABEL_TYPES.contains(labelType)) {
+      throw InvalidUsageException.unknownShorthandLabelType(ctx.literalLabelType().start);
     }
-  }
-
-  @Override
-  public void exitShorthandIndirectLabelId(ShorthandIndirectLabelIdContext ctx) {
-    this.lookingUpField(ctx.FieldId(),
-        () -> this.shorthandIndirectLabelReference(ctx.getParent(), ctx.FieldId().getText()));
-  }
-
-  /**
-   * Translates a label id that starts with an expression block. Depending on what follows it, the
-   * expression block is the asset type, as in #{${$assetType}|name|BT-00-Text}, the label type, as
-   * in #{${$labelType}|BT-00} and #{${$labelType}|BT-00-Text}, or the whole label id, as in
-   * #{${concat('code|name|currency.', BT-00-Code)}}.
-   */
-  @Override
-  public void exitLabelIdStartingWithExpressionBlock(LabelIdStartingWithExpressionBlockContext ctx) {
-    final ParserRuleContext labelBlock = ctx.getParent();
-    if (ctx.assetId() != null) {
-      this.standardLabelReference(labelBlock);
-    } else if (ctx.BtId() != null) {
-      this.shorthandBtLabelReference(labelBlock, ctx.BtId());
-    } else if (ctx.FieldId() != null) {
-      this.shorthandFieldLabelReference(labelBlock, ctx.FieldId());
+    String type;
+    String id;
+    if (ctx.literalAssetId() == null) {
+      var context = this.translation.efxContext();
+      id = context.symbol();
+      if (id == null) {
+        throw InvalidUsageException.shorthandRequiresContext(ctx);
+      }
+      type = context.isFieldContext() ? ASSET_TYPE_FIELD : ASSET_TYPE_NODE;
     } else {
-      this.computedLabelReference(labelBlock);
+      Token source = ctx.literalAssetId().start;
+      var target = SymbolicAssetIdParser.parse(source);
+      if (target.BtId() != null) {
+        // Business terms are recognised by spelling. The resolver has no term catalogue.
+        type = ASSET_TYPE_BT;
+        id = source.getText();
+      } else {
+        type = ASSET_TYPE_FIELD;
+        id = this.resolveLabelAsset(source, target.mention(), type);
+      }
+    }
+    this.pushLabelPart(type);
+    this.pushLabelPart(labelType);
+    this.pushLabelPart(id);
+    this.standardLabelReference(ctx.getParent());
+  }
+
+  @Override
+  public void exitComputedLabelId(ComputedLabelIdContext ctx) {
+    if (ctx.assetId() == null) {
+      this.computedLabelReference(ctx.getParent());
+    } else {
+      this.standardLabelReference(ctx.getParent());
     }
   }
 
@@ -1321,52 +1372,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
         NumericExpression.empty()));
   }
 
-  /**
-   * Renders the label of #{labelType|BT-00}, whose label type is on the stack.
-   *
-   * @param labelBlock the label block, where an error is reported
-   * @param btId       the business term that the label is of
-   */
-  private void shorthandBtLabelReference(final ParserRuleContext labelBlock, final TerminalNode btId) {
-    StringExpression assetId = this.translation.script().getStringLiteralFromUnquotedString(
-        btId.getText());
-    StringExpression labelType = this.labelPart(labelBlock, LABEL_TYPE).stringAt(0);
-    StringExpression key = this.translation.script().composeStringConcatenation(
-        List.of(this.translation.script().getStringLiteralFromUnquotedString(ASSET_TYPE_BT),
-            this.translation.script().getStringLiteralFromUnquotedString("|"), labelType,
-            this.translation.script().getStringLiteralFromUnquotedString("|"), assetId));
-    this.translation.stack().push(new LabelFromKeyContentTemplateFragment(key,
-        NumericExpression.empty()));
-  }
-
-  /**
-   * Renders the label of #{labelType|BT-00-Text}, whose label type is on the stack. The field is
-   * looked up first, so that a field that does not exist is reported at the field, as in
-   * #{BT-00-Code}.
-   *
-   * @param labelBlock the label block, where an error is reported
-   * @param field      the field that the label is of
-   */
-  private void shorthandFieldLabelReference(final ParserRuleContext labelBlock,
-      final TerminalNode field) {
-    final String fieldId = field.getText();
-    this.lookingUpField(field, () -> this.translation.symbols().getTypeOfField(fieldId));
-    StringExpression labelType = this.labelPart(labelBlock, LABEL_TYPE).stringAt(0);
-    StringExpression key = this.translation.script().composeStringConcatenation(
-        List.of(this.translation.script().getStringLiteralFromUnquotedString(ASSET_TYPE_FIELD),
-            this.translation.script().getStringLiteralFromUnquotedString("|"), labelType,
-            this.translation.script().getStringLiteralFromUnquotedString("|"),
-            this.translation.script().getStringLiteralFromUnquotedString(fieldId)));
-    this.translation.stack().push(new LabelFromKeyContentTemplateFragment(key,
-        NumericExpression.empty()));
-  }
-
-  /**
-   * Renders the label whose whole key is computed, as in
-   * #{${concat('code|name|currency.', BT-00-Code)}}, and on the stack.
-   *
-   * @param labelBlock the label block, where an error is reported
-   */
+  /** A single expression supplies the complete key. */
   private void computedLabelReference(final ParserRuleContext labelBlock) {
     StringExpression expression = this.labelPart(labelBlock, LABEL_KEY).stringAt(0);
     this.translation.stack().push(new LabelFromExpressionContentTemplateFragment(expression,
@@ -1374,33 +1380,22 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   }
 
   /**
-   * Runs a translation that looks up a field written as a single token, as BT-00-Number is in
-   * ${BT-00-Number} and BT-00-Code in #{BT-00-Code}, and places an error in that lookup at the
-   * token. The grammar reads such a field as a token, not as a rule, so the error would otherwise
-   * be placed at the start of the block.
-   */
-  private void lookingUpField(final TerminalNode fieldId, final Runnable translation) {
-    try {
-      translation.run();
-    } catch (final SymbolResolutionException e) {
-      throw e.at(fieldId.getSymbol());
-    }
-  }
-
-  /**
    * Renders the label of the value of a code or indicator field. The label of the unit of an amount,
    * a measure or a duration is pluralised by the number that it is the unit of, unless the label
    * block has a pluraliser (see {@link #exitLabelReference}).
    *
-   * @param labelBlock the label block, where an error is reported
-   * @param fieldId    the field whose value the label is of
    */
-  private void shorthandIndirectLabelReference(final ParserRuleContext labelBlock, final String fieldId) {
-    final Context currentContext = this.translation.efxContext().peek();
-    final NumericExpression quantity = this.composeQuantityOfUnit(fieldId);
+  private LabelContentTemplateFragment indirectLabel(ParserRuleContext block, Subexpression<?> reference,
+      NumericExpression explicitQuantity) {
+    return reference.readFromField(block, Spelling.template("Indirect label"), (path, field) -> {
+      var quantity = explicitQuantity == null ? this.composeQuantityOfUnit(field, path) : explicitQuantity;
+      return this.indirectLabel(block, field.fieldId(), field.valueOf(path), quantity);
+    });
+  }
+
+  private LabelContentTemplateFragment indirectLabel(ParserRuleContext labelBlock, String fieldId,
+      PathExpression valueReference, NumericExpression quantity) {
     final String fieldType = this.translation.symbols().getTypeOfField(fieldId);
-    final PathExpression valueReference = this.expressions.fieldValueOf(fieldId,
-        this.translation.symbols().getRelativePathOfField(fieldId, currentContext.symbol()));
     Variable loopVariable = this.composeAssetIdVariable();
     switch (fieldType) {
       case "indicator": {
@@ -1422,9 +1417,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
                         this.translation.script().getStringLiteralFromUnquotedString(fieldId))),
                 StringSequenceExpression.class),
             StringSequenceExpression.class);
-        this.translation.stack().push(new LabelFromExpressionContentTemplateFragment(keys,
-            quantity));
-        break;
+        return new LabelFromExpressionContentTemplateFragment(keys, quantity);
       }
       case "code":
       case "internal-code": {
@@ -1438,18 +1431,17 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
                     this.translation.script().getStringLiteralFromUnquotedString("|"),
                     this.translation.script().getStringLiteralFromUnquotedString(LABEL_TYPE_NAME),
                     this.translation.script().getStringLiteralFromUnquotedString("|"),
-                    this.translation.script().getStringLiteralFromUnquotedString(
-                        this.translation.symbols().getRootCodelistOfField(fieldId)),
+                    this.translation.script().getStringLiteralFromUnquotedString(this.codelistForLabel(fieldId)),
                     this.translation.script().getStringLiteralFromUnquotedString("."),
                     Expression.from(loopVariable.referenceExpression, StringExpression.class))),
                 StringSequenceExpression.class),
             StringSequenceExpression.class);
-        this.translation.stack().push(new LabelFromExpressionContentTemplateFragment(keys,
-            quantity));
-        break;
+        return new LabelFromExpressionContentTemplateFragment(keys, quantity);
       }
       default:
-        throw InvalidUsageException.shorthandRequiresCodeOrIndicator(labelBlock, fieldId, fieldType);
+        String label = labelBlock.start.getInputStream().getText(
+            Interval.of(labelBlock.start.getStartIndex(), labelBlock.stop.getStopIndex()));
+        throw InvalidUsageException.indirectLabelRequiresCodeOrIndicator(labelBlock, label, fieldId, fieldType);
     }
   }
 
@@ -1458,7 +1450,8 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * duration that holds it as its attribute, on the same element. It is empty if the given field is not
    * such a unit, or if that number repeats, because a label is pluralised by a single quantity.
    */
-  private NumericExpression composeQuantityOfUnit(final String unitFieldId) {
+  private NumericExpression composeQuantityOfUnit(Origin.FieldOrigin origin, final PathExpression unit) {
+    final String unitFieldId = origin.fieldId();
     final String fieldId = this.translation.symbols().getFieldIdOfAttributeField(unitFieldId);
     if (fieldId == null) {
       return NumericExpression.empty();
@@ -1471,50 +1464,15 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       default:
         return NumericExpression.empty();
     }
-    final PathExpression field = this.translation.symbols().getRelativePathOfField(fieldId, this.translation.efxContext().symbol());
+    if (unit instanceof SequenceExpression) {
+      return NumericExpression.empty();
+    }
+    final PathExpression field = origin.fieldOfAttribute(fieldId, unit);
     if (field instanceof SequenceExpression) {
       return NumericExpression.empty();
     }
     return TypedExpression.from(
         this.translation.script().composeFieldValueReference(Expression.from(field, NumericPath.class)), NumericExpression.class);
-  }
-
-  /**
-   * Handles the #{labelType} shorthand syntax which renders the label of the Field or Node declared
-   * as the context.
-   * 
-   * If the labelType is 'value', then the label depends on the field's value and is rendered
-   * according to the field's type. The assetType is inferred from the Field or Node declared as
-   * context.
-   */
-  @Override
-  public void exitShorthandLabelIdFromContext(ShorthandLabelIdFromContextContext ctx) {
-    final String labelType = ctx.LabelType().getText();
-    if (this.translation.efxContext().isFieldContext()) {
-      if (labelType.equals(SHORTHAND_CONTEXT_FIELD_LABEL_REFERENCE)) {
-        this.shorthandIndirectLabelReference(ctx.getParent(), this.translation.efxContext().symbol());
-      } else {
-        StringExpression key = this.translation.script().composeStringConcatenation(
-            List.of(this.translation.script().getStringLiteralFromUnquotedString(ASSET_TYPE_FIELD),
-                this.translation.script().getStringLiteralFromUnquotedString("|"),
-                this.translation.script().getStringLiteralFromUnquotedString(labelType),
-                this.translation.script().getStringLiteralFromUnquotedString("|"),
-                this.translation.script().getStringLiteralFromUnquotedString(
-                    this.translation.efxContext().symbol())));
-        this.translation.stack().push(new LabelFromKeyContentTemplateFragment(key,
-            NumericExpression.empty()));
-      }
-    } else if (this.translation.efxContext().isNodeContext()) {
-      StringExpression key = this.translation.script().composeStringConcatenation(
-          List.of(this.translation.script().getStringLiteralFromUnquotedString(ASSET_TYPE_NODE),
-              this.translation.script().getStringLiteralFromUnquotedString("|"),
-              this.translation.script().getStringLiteralFromUnquotedString(labelType),
-              this.translation.script().getStringLiteralFromUnquotedString("|"),
-              this.translation.script().getStringLiteralFromUnquotedString(
-                  this.translation.efxContext().symbol())));
-      this.translation.stack().push(new LabelFromKeyContentTemplateFragment(key,
-          NumericExpression.empty()));
-    }
   }
 
   /**
@@ -1525,11 +1483,11 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   @Override
   public void exitShorthandIndirectLabelReferenceFromContextField(
       ShorthandIndirectLabelReferenceFromContextFieldContext ctx) {
-    if (!this.translation.efxContext().isFieldContext()) {
+    if (!Boolean.TRUE.equals(this.translation.efxContext().isFieldContext())) {
       throw InvalidUsageException.shorthandRequiresFieldContext(ctx, "#value");
     }
-    this.shorthandIndirectLabelReference(ctx, this.translation.efxContext().symbol());
-    this.withPrivacyOfIndirectLabel(this.translation.efxContext().symbol());
+    var field = this.contextField(ctx);
+    this.translation.stack().push(this.withPrivacyOf(field, this.indirectLabel(ctx, field, null)));
   }
 
   /**
@@ -1548,22 +1506,6 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
         labelBlock);
   }
 
-  @Override
-  public void exitLabelType(LabelTypeContext ctx) {
-    if (ctx.expressionBlock() == null) {
-      this.translation.stack().push(this.translation.script().getStringLiteralFromUnquotedString(
-          ctx.getText()));
-    }
-  }
-
-  @Override
-  public void exitAssetId(AssetIdContext ctx) {
-    if (ctx.expressionBlock() == null) {
-      this.translation.stack().push(this.translation.script().getStringLiteralFromUnquotedString(
-          ctx.getText()));
-    }
-  }
- 
   // #region New in EFX-2 -----------------------------------------------------
 
   @Override
@@ -1584,9 +1526,12 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    */
   @Override
   public void exitDictionaryIndexClause(DictionaryIndexClauseContext ctx) {
-    final Context index = this.expressions.contextOf(ctx.fieldContext());
-    this.translation.stack().push(index.relativePath());
-    this.translation.efxContext().pushFieldContext(index.symbol());
+    var reference = this.expressions.matchPattern(ctx.qualifiedReference());
+    var match = reference.readFromField(ctx, Spelling.clause("INDEX"), (path, field) -> {
+      field.pushElementContext(path);
+      return path;
+    });
+    this.translation.stack().push(match);
   }
 
   /**
@@ -1604,25 +1549,6 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
 
   // #endregion Label Blocks #{...} -------------------------------------------
   
-  // #region Expression Blocks ${...} -----------------------------------------
-
-  /***
-   * Handles the $value shorthand syntax which renders the value of the field declared as context in
-   * the current line of the template.
-   */
-  @Override
-  public void exitShorthandFieldValueReferenceFromContextField(
-      ShorthandFieldValueReferenceFromContextFieldContext ctx) {
-    if (!this.translation.efxContext().isFieldContext()) {
-      throw InvalidUsageException.shorthandRequiresFieldContext(ctx, "$value");
-    }
-    this.translation.stack().push(this.translation.script().composeFieldValueReference(
-        this.translation.symbols().getRelativePathOfField(this.translation.efxContext().symbol(),
-            this.translation.efxContext().symbol())));
-  }
-
-  // #endregion Expression Blocks ${...} --------------------------------------
-  
   // #region Context Declaration Blocks {...} ---------------------------------
 
   // #region New in EFX-2 -----------------------------------------------------
@@ -1633,10 +1559,16 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
     Variable contextVariable = null;
     if (ctx.contextVariableInitializer() != null) {
       contextVariable =
-          this.getContextVariable(ctx.contextVariableInitializer(), declared.relativePath());
+          this.getContextVariable(ctx.contextVariableInitializer(), declared);
       this.translation.stack().peek(Variables.class).add(contextVariable);
     }
+    this.lineBindings.declare(declared, this.expressions.declarationOf(declared), ctx, this.contextAbove(), contextVariable);
     this.declareContext(declared, contextVariable);
+  }
+
+  private Context boundContext(VariableReferenceContext variable) {
+    return this.translation.stack().getVariable(variable.variableName.getText())
+        .map(this.translation.efxContext()::getContextFromVariable).orElse(null);
   }
 
   /**
@@ -1688,10 +1620,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    * @throws InvalidUsageException if a field cannot be withheld
    */
   @Override
-  public void exitWithholdableFields(WithholdableFieldsContext ctx) {
+  public void exitMaskedFields(MaskedFieldsContext ctx) {
     final List<FieldPrivacy> privacies = new ArrayList<>();
-    for (final WithholdableFieldContext field : ctx.withholdableField()) {
-      privacies.add(this.expressions.privacyOf(field));
+    for (var field : ctx.qualifiedReference()) {
+      privacies.add(this.expressions.selectedPrivacy(field));
     }
     final DisplayContentTemplate alternative = new DisplayContentTemplate();
     alternative.prepend(new NonDisclosureInformationContentTemplateFragment(privacies));
@@ -1763,6 +1695,10 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
         this.translation.script().composeVariableDeclaration(variableName, expression.getClass()),
         expression,
         this.translation.script().composeVariableReference(variableName, expression.getClass()));
+    if (ctx.typeDeclaration().Star() == null && EfxExpressionVisitor.typeOf(ctx.typeDeclaration()) == StringExpression.class) {
+      var contexts = this.translation.efxContext();
+      this.lineBindings.rememberText(variable, contexts.empty() ? null : contexts.peek(), ctx.expression());
+    }
     this.exitVariableInitializer(ctx, variable);
   }
 
@@ -2097,6 +2033,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
       this.blockStack.pushSibling(outlineNumber, marker, lineContext, variables,
           contentTemplates);
     }
+    this.lineBindings.block(lineContext, this.blockStack.peek());
   }
 
   /**
@@ -2128,7 +2065,7 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   private Context translatedContextOf(final ContextDeclarationContext declaration) {
     return declaration.contextVariableInitializer() != null
         ? this.expressions.contextAssignedBy(declaration.contextVariableInitializer())
-        : this.expressions.contextOf(declaration.getRuleContext(ParserRuleContext.class, 0));
+        : this.expressions.contextOf(declaration.qualifiedReference());
   }
 
   private Context relativizeContext(Context childContext, Context parentContext) {
@@ -2155,10 +2092,6 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
   // #endregion Template lines  -----------------------------------------------
   
   // #region Helpers ----------------------------------------------------------
-
-  private static String getLexerSymbol(int tokenType) {
-    return EfxLexer.VOCABULARY.getLiteralName(tokenType).replaceAll("^'|'$", "");
-  }
 
   /**
    * @return the marker of its outline number that the line starts with: a number, '?', '#' or '#'
@@ -2250,8 +2183,62 @@ public class EfxTemplateTranslatorV2 extends TranslatorListener
    */
   private static final class TemplateExpressionVisitor extends EfxExpressionVisitor {
 
+    private final EfxTemplateTranslatorV2 template;
+
     TemplateExpressionVisitor(final Translation translation) {
+      this(translation, null);
+    }
+
+    TemplateExpressionVisitor(final Translation translation, EfxTemplateTranslatorV2 template) {
       super(translation);
+      this.template = template;
+    }
+
+    @Override
+    protected PathExpression captureOwner(Binding source, OwnerSelection selection, ReferenceInEntityNotationContext use) {
+      var owner = this.template == null ? null : this.template.lineBindings.capture(source.declaration(), this.template::contextVariable);
+      if (owner == null) {
+        return super.captureOwner(source, selection, use);
+      }
+      return (PathExpression) owner.binding().referenceExpression;
+    }
+
+    @Override
+    protected void rewriteCapturedOwner(Binding source, ReferenceInEntityNotationContext use,
+        Context target, List<Binding> continuations) {
+      var owner = this.template == null ? null : this.template.lineBindings.declaredAt(source.declaration());
+      // A predicate can capture its caller locally before the template line has a binding.
+      // Only a capture supplied by the line can be written as a template variable.
+      if (owner != null && owner.binding() != null && this.template.templateRewriter != null) {
+        this.template.templateRewriter.writeCapturedOwner(use, owner, target, continuations);
+      } else {
+        super.rewriteCapturedOwner(source, use, target, continuations);
+      }
+    }
+
+    @Override
+    protected void rewriteFromEnclosing(ParserRuleContext use, List<DataElement> target) {
+      var contexts = this.translation().efxContext();
+      if (this.template != null && this.template.templateRewriter != null && !contexts.empty() && contexts.peek() != null) {
+        var current = contexts.peek();
+        this.template.templateRewriter.rewriteFromEnclosing(use, current, this.declarationOf(current), this.template.contextAbove(), target);
+      }
+    }
+
+    @Override
+    protected boolean sameKeyOccurrence(ExpressionContext use, Context candidate, VariableReferenceContext key) {
+      return this.template != null && this.translation().stack().getVariable(key.variableName.getText())
+          .map(this.template.lineBindings::keyOwner)
+          .filter(owner -> this.template.lineBindings.sameKeyOccurrence(use, candidate, this.declarationOf(candidate),
+              this.template.contextAbove(), owner)).isPresent();
+    }
+
+    @Override
+    protected boolean rewriteOwnerVariable(ParserRuleContext use) {
+      var contexts = this.translation().efxContext();
+      return this.template != null && this.template.templateRewriter != null && !contexts.empty()
+          && this.template.templateRewriter.rewriteOwnerVariable(use, contexts.peek(), this.declarationOf(contexts.peek()),
+              this.template.contextAbove(), this.template::boundContext);
     }
 
     @Override

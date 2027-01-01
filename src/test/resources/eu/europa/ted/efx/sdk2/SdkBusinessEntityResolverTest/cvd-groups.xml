@@ -1,0 +1,75 @@
+<ContractAwardNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2"
+    xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+    xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+    xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1"
+    xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1"
+    xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1">
+  <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+    <efac:NoticeResult>
+      <efac:LotResult>
+        <cbc:ID schemeName="result">RES-0001</cbc:ID>
+        <efac:StrategicProcurement>
+          <efac:StrategicProcurementInformation>
+            <efbc:ProcurementCategoryCode listName="cvd-contract-type">oth-serv-contr</efbc:ProcurementCategoryCode>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">n2-n3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>41</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+          </efac:StrategicProcurementInformation>
+          <efac:StrategicProcurementInformation>
+            <efbc:ProcurementCategoryCode listName="cvd-contract-type">veh-acq</efbc:ProcurementCategoryCode>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">n2-n3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>72</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">m3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>93</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+          </efac:StrategicProcurementInformation>
+        </efac:StrategicProcurement>
+      </efac:LotResult>
+      <efac:LotResult>
+        <cbc:ID schemeName="result">RES-0002</cbc:ID>
+        <efac:StrategicProcurement>
+          <efac:StrategicProcurementInformation>
+            <efbc:ProcurementCategoryCode listName="cvd-contract-type">oth-serv-contr</efbc:ProcurementCategoryCode>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">n2-n3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>41</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">n2-n3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>72</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+          </efac:StrategicProcurementInformation>
+          <efac:StrategicProcurementInformation>
+            <efbc:ProcurementCategoryCode listName="cvd-contract-type">veh-acq</efbc:ProcurementCategoryCode>
+            <efac:ProcurementDetails>
+              <efbc:AssetCategoryCode listName="vehicle-category">m3</efbc:AssetCategoryCode>
+              <efac:StrategicProcurementStatistics>
+                <efbc:StatisticsCode listName="vehicles">vehicles</efbc:StatisticsCode>
+                <efbc:StatisticsNumeric>93</efbc:StatisticsNumeric>
+              </efac:StrategicProcurementStatistics>
+            </efac:ProcurementDetails>
+          </efac:StrategicProcurementInformation>
+        </efac:StrategicProcurement>
+      </efac:LotResult>
+    </efac:NoticeResult>
+  </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+</ContractAwardNotice>

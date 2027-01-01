@@ -72,6 +72,12 @@ public final class Diagnosis {
     this.suggestions = List.copyOf(suggestions);
   }
 
+  /** Add a suggestion that depends on how the author wrote the expression. */
+  public Diagnosis withSuggestion(final String suggestion) {
+    return new Diagnosis(this.construct, this.role, this.arguments, this.requirements,
+        Stream.concat(this.suggestions.stream(), Stream.of(suggestion)).toList());
+  }
+
   /**
    * @return the two sentences: what the construct was given, and what the argument at fault must
    *         be; then what to write instead, if the mistake suggests it

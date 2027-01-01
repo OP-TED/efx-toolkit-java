@@ -18,14 +18,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Maps each line of the combined text of a file back to the file and the line it was written on.
+ * Maps positions in the combined EFX text back to the files the author wrote.
  *
- * <p>The combined text of a file is its text with each {@code #include} directive replaced by the
- * combined text of the file it names. The line map of a file holds an {@link Insert} for each of
- * its directives, and each insert holds the line map of the file it inserted. An inserted text
- * starts on a line of its own and ends with a line end, so each line keeps its columns, but the
- * rest of the line the directive ends on: in the combined text it starts the line after the
- * inserted text. The line map of a text that includes no file maps each line to itself.</p>
+ * Each {@code #include} directive is replaced by the contents of the file it names.
+ * Each inserted file has its own line map, so a position inside a nested include
+ * maps to the innermost file. Without includes, positions stay unchanged.
  */
 public final class LineMap {
 
@@ -49,8 +46,8 @@ public final class LineMap {
   }
 
   /**
-   * Writes a position in the combined text as the position where it was written, as an error
-   * message starts with it.
+   * Formats the original source position for an error message.
+   * Use {@link #originalPositionOf(int, int)} to read the file, line and column separately.
    *
    * @param line the line of the combined text, counted from 1
    * @param column the column, counted from 0
@@ -58,17 +55,37 @@ public final class LineMap {
    *         file
    */
   public String positionOf(final int line, final int column) {
-    return this.positionOf(line, column, null);
+    var position = this.originalPositionOf(line, column);
+    return write(position.line(), position.column(), position.file());
+  }
+
+  /**
+   * A position in the original EFX source.
+   *
+   * @param file the included file name, or {@code null} for the main file
+   * @param line the line number, starting at 1
+   * @param column the number of Unicode code points before this position on the line
+   */
+  public record SourcePosition(String file, int line, int column) {}
+
+  /**
+   * Finds where a position in the combined text came from before expanding includes.
+   *
+   * @param line the line in the combined text, starting at 1
+   * @param column the column in Unicode code points, starting at 0
+   * @return the file, line and column in the original source
+   */
+  public SourcePosition originalPositionOf(final int line, final int column) {
+    return this.originalPositionOf(line, column, null);
   }
 
   /**
    * @param line the line of the combined text, counted from 1
    * @param column the column, counted from 0
-   * @param file the file this line map is of, as its {@code #include} directive names it; null for
-   *        the file the translation reads
-   * @return the position as {@link #positionOf(int, int)} writes it
+   * @param file the included file name, or {@code null} for the main file
+   * @return the original source file and coordinates
    */
-  private String positionOf(final int line, final int column, final String file) {
+  private SourcePosition originalPositionOf(final int line, final int column, final String file) {
     Insert last = null;
     for (final Insert insert : this.inserts) {
       if (line < insert.line) {
@@ -77,22 +94,20 @@ public final class LineMap {
       last = insert;
     }
     if (last == null) {
-      return write(line, column, file);
+      return new SourcePosition(file, line, column);
     }
     if (line < last.line + last.lineCount) {
-      return last.lineMap.positionOf(line - last.line + 1, column, last.file);
+      return last.lineMap.originalPositionOf(line - last.line + 1, column, last.file);
     }
     // 0 on the rest of the line the directive ends on, which starts at its end
     final int linesAfter = line - (last.line + last.lineCount);
-    return write(last.endLine + linesAfter, linesAfter == 0 ? last.endColumn + column : column,
-        file);
+    return new SourcePosition(file, last.endLine + linesAfter, linesAfter == 0 ? last.endColumn + column : column);
   }
 
   /**
    * @param line the line of the file, counted from 1
    * @param column the column, counted from 0
-   * @param file the file, as its {@code #include} directive names it; null for the file the
-   *        translation reads
+   * @param file the included file name, or {@code null} for the main file
    * @return the position as {@link #positionOf(int, int)} writes it, in ASCII digits whatever the
    *         default locale
    */

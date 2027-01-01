@@ -5,11 +5,9 @@ import java.io.IOException;
 /**
  * Resolves {@code #include} directive paths to their text content.
  *
- * <p>
  * Implementations determine how include paths are mapped to file contents. For example, a
  * file-system resolver may resolve paths relative to a base directory, while a database-backed
  * resolver may look up the content by name.
- * </p>
  */
 @FunctionalInterface
 public interface IncludedFileResolver {

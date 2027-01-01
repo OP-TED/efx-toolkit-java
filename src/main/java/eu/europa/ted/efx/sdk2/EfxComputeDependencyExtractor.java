@@ -1,34 +1,53 @@
 package eu.europa.ted.efx.sdk2;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Optional;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.antlr.v4.runtime.tree.ErrorNode;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeProperty;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.antlr.v4.runtime.tree.TerminalNode;
+
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
+import eu.europa.ted.efx.exceptions.InvalidUsageException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.ThrowingErrorListener;
+import eu.europa.ted.efx.exceptions.TranslatorConfigurationException;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement;
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement.Kind;
+import eu.europa.ted.efx.model.Context;
 import eu.europa.ted.efx.model.PrivacySetting;
 import eu.europa.ted.efx.model.dependencies.DependencySet;
+import eu.europa.ted.efx.parser.EfxErrorReportingLexer;
+import eu.europa.ted.efx.parser.EfxErrorStrategy;
+import eu.europa.ted.efx.references.BusinessEntityResolver;
+import eu.europa.ted.efx.references.EfxReferenceResolver;
 import eu.europa.ted.efx.sdk2.EfxParser.*;
 
 /**
  * Extracts field and node identifiers referenced in an EFX single expression.
  *
  * This listener walks the parse tree and collects every field and node identifier it encounters
- * into a stack of {@link DependencySet} frames. Some properties and attribute steps of a field read
- * other fields that the expression does not name: these fields are collected too, from the symbols
- * of the SDK.
+ * into a stack of {@link DependencySet} frames. A change to the number of occurrences of
+ * any repeatable ancestor can affect a selection, even when the expression omits that node.
  *
  * Subclasses push and pop frames at the appropriate boundaries to group dependencies by scope.
  */
@@ -38,41 +57,90 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
 
   protected final BaseErrorListener errorListener;
   protected final Deque<DependencySet> stack = new ArrayDeque<>();
-
-  /**
-   * Gives the fields that the properties and attribute steps of a field read without naming them:
-   * the field that {@code :dateTime} pairs a date or time field with, the fields linked to the
-   * privacy settings of a field, the fields of its withholding condition, and the field of an
-   * attribute.
-   */
-  private final SymbolResolver symbolResolver;
-
-  /**
-   * The fields whose withholding conditions are being read. A withholding condition must not use a
-   * privacy property, which reads a withholding condition in turn; if the SDK does so, as in a
-   * condition of a field that uses a property of the field itself, or two conditions that use
-   * properties of each other's fields, a condition is not read again while it is being read.
-   */
+  protected final SymbolResolver symbols;
+  protected EfxReferenceResolver references;
+  // Associate a bound attribute with this use of its subject. Other uses may read the field itself.
+  private ParseTreeProperty<String> attributes;
+  private final Set<String> unresolvedIds = new LinkedHashSet<>();
   private final Set<String> withholdingConditionsBeingRead = new HashSet<>();
+  private final Map<String, List<String>> repeatableContainers = new HashMap<>();
 
   /**
-   * @param symbolResolver the symbols of the SDK, which give the fields that the properties and
-   *        attribute steps of a field read without naming them; every other identifier is collected
-   *        as written. It may be {@code null}, and then only the identifiers written are collected.
+   * @param symbolResolver identifies each field or node and supplies implicit dependencies
    * @param errorListener the listener told of syntax errors, or {@code null}
    */
   public EfxComputeDependencyExtractor(final SymbolResolver symbolResolver,
       final BaseErrorListener errorListener) {
-    this.symbolResolver = symbolResolver;
     this.errorListener = errorListener;
+    this.symbols = Objects.requireNonNull(symbolResolver, "Dependency extraction requires a symbol resolver.");
+  }
+
+  protected void startExtraction() {
+    this.references = new EfxReferenceResolver(this.symbols);
+    this.attributes = new ParseTreeProperty<>();
+    this.unresolvedIds.clear();
+    this.repeatableContainers.clear();
+    this.stack.clear();
+    this.stack.push(new DependencySet());
   }
 
   @Override
   public Set<String> extractDependencies(final String expression) {
-    this.stack.clear();
-    this.stack.push(new DependencySet());
+    this.startExtraction();
+
     new ParseTreeWalker().walk(this, parseSingleExpression(expression, this.errorListener));
-    return this.stack.pop().allIds();
+    var dependencies = this.stack.pop();
+    this.completeDependencies(dependencies);
+    var ids = dependencies.allIds();
+    if (this.unresolvedIds.isEmpty()) {
+      return ids;
+    }
+    var result = new LinkedHashSet<>(ids);
+    result.addAll(this.unresolvedIds);
+    return Collections.unmodifiableSet(result);
+  }
+
+  /** Structural changes come from repeatable groups. Start at the node itself for
+   * a node read, or its containing node for a field read, and walk the same path. */
+  final void completeDependencies(DependencySet dependencies) {
+    dependencies.removeNode(this.symbols.getRootNodeId());
+    var starts = new LinkedHashSet<>(dependencies.getNodeIds());
+    for (var field : dependencies.getFieldIds()) {
+      starts.add(this.symbols.getParentNodeOfField(field));
+    }
+    for (var node : starts) {
+      if (node == null) {
+        continue;
+      }
+      var groups = this.repeatableContainers.computeIfAbsent(node, this::findRepeatableContainers);
+      if (!groups.contains(node)) {
+        dependencies.removeNode(node);
+      }
+      groups.forEach(dependencies::addNode);
+    }
+  }
+
+  private List<String> findRepeatableContainers(String first) {
+    var chain = new LinkedHashSet<String>();
+    for (var node = first; node != null; node = this.symbols.getParentNodeOfNode(node)) {
+      if (!chain.add(node)) {
+        throw TranslatorConfigurationException.invalidEntityDeclaration(node, "Cyclic parent declaration.");
+      }
+    }
+    if (!chain.getLast().equals(this.symbols.getRootNodeId())) {
+      throw TranslatorConfigurationException.invalidEntityDeclaration(chain.getLast(), "Missing parent node.");
+    }
+    // Test each node relative to its immediate parent. From the root even a single
+    // occurrence inside a repeatable group can look repeatable.
+    var result = new ArrayList<String>();
+    var child = chain.removeFirst();
+    for (var parent : chain) {
+      if (this.symbols.isNodeRepeatableFromContext(child, parent)) {
+        result.add(child);
+      }
+      child = parent;
+    }
+    return List.copyOf(result);
   }
 
   /**
@@ -100,109 +168,238 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
   // #region Listener methods --------------------------------------------------
 
   @Override
-  public void enterSingleExpression(final SingleExpressionContext ctx) {
-    final TerminalNode fieldId = ctx.FieldId();
-    if (fieldId != null) {
-      this.stack.peek().addField(fieldId.getText());
-      return;
-    }
-
-    final TerminalNode nodeId = ctx.NodeId();
-    if (nodeId != null) {
-      this.stack.peek().addNode(nodeId.getText());
+  public void enterReferenceInEntityNotation(final ReferenceInEntityNotationContext ctx) {
+    try {
+      this.collectEntityReference(ctx);
+    } catch (SymbolResolutionException ex) {
+      switch (ex.getErrorCode()) {
+        case UNKNOWN_SYMBOL, INVALID_STRUCTURAL_PARENT, UNRESOLVED_BUSINESS_ENTITY_PATH ->
+            this.unresolvedReference(ctx.start, ex);
+        default -> throw ex.at(ctx);
+      }
     }
   }
 
   @Override
-  public void enterSimpleFieldReference(final SimpleFieldReferenceContext ctx) {
-    this.stack.peek().addField(ctx.FieldId().getText());
+  public void enterNavigation(final NavigationContext ctx) {
+    // The terminals also supply the explicit dependencies of an unfinished navigation.
+    if (ctx.target != null && ctx.target.getTokenIndex() >= 0) {
+      this.collectImplicit(ctx.start, () -> this.collectReferences(this.references.navigation(ctx)));
+    }
   }
 
-  /**
-   * A field mention is followed by {@code :isWithholdable} or {@code :privacyCode}, which come from
-   * the SDK: nothing is read from the notice, not even the field that a linked field property after
-   * the field names. The field written is still collected.
-   */
-  @Override
-  public void enterFieldMention(final FieldMentionContext ctx) {
-    this.stack.peek().addField(ctx.FieldId().getText());
+  private void collectEntityReference(ReferenceInEntityNotationContext ctx) {
+    // Collect the same fields and nodes as the equivalent field notation.
+    // An anchor contributes a node only when the selection selects that node.
+    var selection = this.references.initial(ctx);
+    this.collectImplicitTypeFilter(EfxReferenceResolver.implicitTypeFilter(
+        EfxReferenceResolver.firstEntityReference(ctx), this.references.resolver()));
+    for (var entityReference : EfxReferenceResolver.qualifiedEntityReferences(ctx)) {
+      this.collect(selection);
+      var selected = this.references.afterQualifiers(selection, entityReference.qualifier());
+      var members = EfxReferenceResolver.followingMembers(entityReference);
+      selection = EfxReferenceResolver.continueFrom(selected, members, this.references.resolver());
+    }
+    var attribute = this.attributes.removeFrom(ctx);
+    this.collect(attribute == null ? selection : selection.withField(attribute, null));
   }
 
-  /**
-   * A linked field property, as in {@code BT-161-NoticeResult:publicationDate}, reads the field
-   * linked to the privacy settings of the field written, which it does not name.
-   */
   @Override
   public void enterLinkedFieldReference(final LinkedFieldReferenceContext ctx) {
-    this.addLinkedField(ctx.simpleFieldReference().fieldId.getText(), ctx.linkedFieldProperty());
-  }
-
-  /**
-   * {@code :wasWithheld} reads the field that lists the privacy codes that the notice withholds,
-   * and the fields of the withholding condition of the field.
-   */
-  @Override
-  public void enterFieldWasWithheldProperty(final FieldWasWithheldPropertyContext ctx) {
-    this.addPrivacyFields(ctx.withholdableField(), false);
-  }
-
-  /**
-   * {@code :isWithheld} reads what {@code :wasWithheld} reads, and the date from which the field
-   * can be published.
-   */
-  @Override
-  public void enterFieldIsWithheldProperty(final FieldIsWithheldPropertyContext ctx) {
-    this.addPrivacyFields(ctx.withholdableField(), true);
-  }
-
-  /**
-   * {@code :isDisclosed} reads what {@code :wasWithheld} reads, the date from which the field can be
-   * published, and the field itself, written in the expression.
-   */
-  @Override
-  public void enterFieldIsDisclosedProperty(final FieldIsDisclosedPropertyContext ctx) {
-    this.addPrivacyFields(ctx.withholdableField(), true);
-  }
-
-  /**
-   * {@code :isMasked} reads what {@code :wasWithheld} reads, and the field itself, written in the
-   * expression.
-   */
-  @Override
-  public void enterFieldIsMaskedProperty(final FieldIsMaskedPropertyContext ctx) {
-    this.addPrivacyFields(ctx.withholdableField(), false);
-  }
-
-  /**
-   * An attribute step, as in {@code BT-27-Procedure/@currencyID}, reads the field of the attribute,
-   * which it does not name, when the attribute is the one that the data type of the field defines.
-   */
-  @Override
-  public void enterAttributeExpression(final AttributeExpressionContext ctx) {
-    if (ctx.attributeName == null) {
-      return; // A syntax error, which the error listener reports.
+    if (ctx.linkedFieldProperty() == null || ctx.attribute() != null && ctx.attribute().name == null) {
+      return;
     }
-    this.firstFieldReadIn(ctx.expression())
-        .ifPresent(fieldId -> this.addAttributeField(fieldId, ctx.attributeName.getText()));
+    this.collectImplicit(ctx.start, () -> {
+      var source = this.references.fieldBeforeLink(ctx);
+      if (ctx.attribute() != null) {
+        this.collectAttribute(source, ctx.baseReference(), ctx.beforeAttribute);
+      }
+      this.addPrivacySettingField(source.symbol(), EfxReferenceResolver.linkedSetting(ctx.linkedFieldProperty()));
+    });
   }
 
-  /**
-   * A selector of an attribute, as in {@code SELECT BT-27-Procedure/@currencyID}, selects the field
-   * of the attribute, which it does not name, when the attribute is the one that the data type of
-   * the field defines.
-   */
+  /** The metadata depends on the named field. No notice values or join keys are read. */
   @Override
-  public void enterAttributeReference(final AttributeReferenceContext ctx) {
-    if (ctx.attributeName == null) {
-      return; // A syntax error, which the error listener reports.
+  public void enterStaticFieldPropertyExpression(StaticFieldPropertyExpressionContext ctx) {
+    var mention = ctx.mention();
+    if (mention == null || mention.mentionInFieldNotation() == null && mention.mentionInEntityNotation() == null) {
+      return;
     }
-    this.firstFieldReadIn(ctx.fieldContext())
-        .ifPresent(fieldId -> this.addAttributeField(fieldId, ctx.attributeName.getText()));
+    var ids = mention.mentionInFieldNotation();
+    if (ids != null) {
+      this.collectId(ids.id, () -> this.references.beforeLink(mention));
+      return;
+    }
+    this.collectImplicit(ctx.start, () -> {
+      var target = this.references.beforeLink(mention);
+      if (target.kind() == Kind.FIELD) {
+        this.stack.peek().addField(target.id());
+      }
+    });
   }
 
   @Override
-  public void enterSimpleNodeReference(final SimpleNodeReferenceContext ctx) {
-    this.stack.peek().addNode(ctx.NodeId().getText());
+  public void enterAttributeReference(AttributeReferenceContext ctx) {
+    if (ctx.attribute() == null || ctx.attribute().name == null) {
+      return;
+    }
+    this.collectImplicit(ctx.start, () -> {
+      var attribute = this.references.attributeField(ctx);
+      if (attribute != null) {
+        this.collectAttribute(attribute, ctx.baseReference(), ctx.qualifier());
+      } else if (ctx.baseReference() == null && ctx.linkedFieldReference() == null) {
+        // An unbound @name depends on its owner. An implicit owner has no reference to visit.
+        var owner = this.references.findEnclosing(ctx, null);
+        if (owner != null) {
+          this.collect(owner.selection());
+        }
+      }
+    });
+  }
+
+  private void collectAttribute(Context attribute, BaseReferenceContext subject, List<QualifierContext> qualifiers) {
+    // Each predicate contributes its own reads, including any use of the field's value.
+    // Other qualifiers can depend on the field occurrences themselves, as in [at 1].
+    boolean predicatesOnly = qualifiers.stream().allMatch(q -> q.filter() instanceof PredicateFilterContext);
+    var direct = predicatesOnly ? directField(subject) : null;
+    if (direct == null) {
+      this.collect(attribute);
+    } else {
+      this.attributes.put(direct, attribute.symbol());
+    }
+  }
+
+  /** The field reference to replace with its bound attribute for this occurrence only. */
+  private static ParseTree directField(BaseReferenceContext subject) {
+    if (subject == null) {
+      return null;
+    }
+    var ids = subject.referenceInFieldNotation();
+    if (ids == null) {
+      return subject.referenceInEntityNotation();
+    }
+    return ids.navigation() == null ? ids.DataElementId() : ids.navigation().DataElementId();
+  }
+
+  @Override
+  public void enterQualifier(QualifierContext ctx) {
+    if (ctx.keyLookup() != null) {
+      this.collectImplicit(ctx.start, () ->
+          this.collectIdentity(this.references.subjectOf(ctx), ctx.keyLookup().key));
+    } else if (ctx.filter() instanceof TypeFilterContext type) {
+      this.collectImplicit(ctx.start, () -> this.collectTypeFilterFields(
+          EfxReferenceResolver.resolveTypeFilter(this.references.subjectOf(ctx), type, this.references.resolver())));
+    }
+  }
+
+  // A name such as BuyerOrganisation implies both the organisation node and a type filter.
+  final void collectImplicitTypeFilter(BusinessEntityResolver.EntityTypeSelection typeFilter) {
+    if (typeFilter != null) {
+      this.stack.peek().addNode(typeFilter.node().id());
+      this.collectTypeFilterFields(typeFilter);
+    }
+  }
+
+  // Both forms compare the selected node's identifier with the references that establish its type.
+  private void collectTypeFilterFields(BusinessEntityResolver.EntityTypeSelection typeFilter) {
+    for (var identity : typeFilter.identities()) {
+      var field = this.symbols.getDataElementOfEntityProperty(identity.asString());
+      this.stack.peek().addField(field.id());
+      this.stack.peek().addField(this.references.resolver().instanceKey(identity));
+    }
+  }
+
+  private void collectIdentity(Context collection, ExpressionContext key) {
+    this.stack.peek().addField(EfxReferenceResolver.keyField(collection, key, this.references.resolver()));
+    if (collection.isNodeContext()) {
+      this.stack.peek().addNode(collection.symbol());
+    }
+  }
+
+  final void collect(Context selection) {
+    this.collectReferences(selection);
+    if (selection.isNodeContext()) {
+      this.stack.peek().addNode(selection.symbol());
+    } else {
+      this.stack.peek().addField(selection.symbol());
+    }
+  }
+
+  protected void collectReferences(Context selection) {
+    var dependencies = this.stack.peek();
+    var fields = selection.fieldNotation();
+    for (int i = 0; i + 1 < fields.size(); i++) {
+      var from = fields.get(i);
+      if (from.kind() == Kind.NODE) {
+        dependencies.addNode(from.id());
+      } else {
+        var resolver = this.references.resolver();
+        dependencies.addField(from.id());
+        this.collectTarget(resolver.referenceFrom(selection, i));
+      }
+    }
+  }
+
+  private void collectTarget(BusinessEntityResolver.ReferenceTarget target) {
+    this.stack.peek().addNode(target.node().id());
+    if (target.identifierField() != null) {
+      this.stack.peek().addField(target.identifierField());
+    }
+  }
+
+  @Override
+  public void visitTerminal(TerminalNode node) {
+    // Mentions are handled by their use. FOR names the target of a rule.
+    Token id = node.getSymbol();
+    if (id.getType() != EfxLexer.DataElementId || node.getParent() instanceof MentionInFieldNotationContext) {
+      return;
+    }
+    var attribute = this.attributes.removeFrom(node);
+    if (attribute != null) {
+      this.stack.peek().addField(attribute);
+    } else {
+      this.collectId(id, () -> this.references.identifier(id));
+    }
+  }
+
+  /** Keep IDs already written while the author is typing a reference. */
+  @Override
+  public void visitErrorNode(ErrorNode node) {
+    Token id = node.getSymbol();
+    if (!this.stack.isEmpty() && id.getType() == EfxLexer.DataElementId) {
+      this.collectId(id, () -> this.references.identifier(id));
+    }
+  }
+
+  private void collectId(Token id, Supplier<DataElement> lookup) {
+    if (id == null || id.getTokenIndex() < 0) {
+      return;
+    }
+    try {
+      var element = lookup.get();
+      if (element.kind() == Kind.FIELD) {
+        this.stack.peek().addField(element.id());
+      } else {
+        this.stack.peek().addNode(element.id());
+      }
+    } catch (SymbolResolutionException ex) {
+      if (ex.getErrorCode() != SymbolResolutionException.ErrorCode.UNKNOWN_SYMBOL) {
+        throw ex;
+      }
+      this.unknownId(id, ex);
+    }
+  }
+
+  /** An editor can still use the other references in an unfinished expression.
+   * Validation overrides this policy because a partial graph can miss a trigger. */
+  void unresolvedReference(Token start, SymbolResolutionException error) {
+    // Continue walking the expression. Explicit IDs are collected separately.
+  }
+
+  /** The flat expression result can retain an unknown ID without guessing its kind. */
+  protected void unknownId(Token id, SymbolResolutionException error) {
+    this.unresolvedReference(id, error);
+    this.unresolvedIds.add(EfxReferenceResolver.dataElementId(id));
   }
 
   @Override
@@ -212,89 +409,58 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
     }
   }
 
-  /**
-   * {@code :dateTime} reads the date field and the time field of a pair, but names only one of
-   * them: the field that the sub-expression before it reads, its first field or the field that a
-   * linked field property after it names, as in {@code BT-05(b)-notice:dateTime} or
-   * {@code BT-131(t)-Lot[...]:dateTime}. The other is collected too. A field that the SDK does not
-   * know is left to the translation, which reports it.
-   */
   @Override
-  public void enterDateTimeExpression(final DateTimeExpressionContext ctx) {
-    if (this.symbolResolver == null) {
+  public void enterInstanceFieldPropertyExpression(final InstanceFieldPropertyExpressionContext ctx) {
+    var property = ctx.instanceFieldProperty();
+    if (property == null || property.name == null) {
       return;
     }
-    this.firstFieldReadIn(ctx.expression()).ifPresent(fieldId -> {
-      try {
-        final String dateFieldId = this.symbolResolver.getDateFieldIdOfTimeField(fieldId);
-        if (dateFieldId != null) {
-          this.stack.peek().addField(dateFieldId);
+    var field = ctx.qualifiedReference();
+    switch (property.name.getType()) {
+      case EfxLexer.DateTimeProperty -> this.addPairedField(field);
+      case EfxLexer.WasWithheld, EfxLexer.IsMasked -> this.addPrivacyFields(field, false);
+      // The disclosure decision also reads the date from which publication is allowed.
+      case EfxLexer.IsWithheld, EfxLexer.IsDisclosed -> this.addPrivacyFields(field, true);
+    }
+  }
+
+  /** Properties and selectors can introduce dependencies beyond the IDs in the source. */
+  private void collectImplicit(Token start, Runnable read) {
+    try {
+      read.run();
+    } catch (SymbolResolutionException ex) {
+      this.unresolvedReference(start, ex);
+    } catch (InvalidUsageException invalidOperand) {
+      // The translator checks how the operand is used.
+    }
+  }
+
+  private void addPairedField(final QualifiedReferenceContext field) {
+    this.collectImplicit(field.start, () -> {
+      var selected = this.references.endpoint(field);
+      if (selected.isFieldContext()) {
+        String date = this.symbols.getDateFieldIdOfTimeField(selected.symbol());
+        String time = this.symbols.getTimeFieldIdOfDateField(selected.symbol());
+        if (date != null) {
+          this.stack.peek().addField(date);
         }
-        final String timeFieldId = this.symbolResolver.getTimeFieldIdOfDateField(fieldId);
-        if (timeFieldId != null) {
-          this.stack.peek().addField(timeFieldId);
+        if (time != null) {
+          this.stack.peek().addField(time);
         }
-      } catch (SymbolResolutionException unknownField) {
-        // Not a field of the SDK: the translation of the expression reports it.
       }
     });
   }
 
-  /**
-   * Collects the field that a linked field property reads: the field linked to the privacy settings
-   * of the field written. A field that the SDK does not know, or that has no such link, is left to
-   * the translation, which reports it.
-   *
-   * @param fieldId the field written
-   * @param property the linked field property after it, or {@code null}
-   */
-  private void addLinkedField(final String fieldId, final LinkedFieldPropertyContext property) {
-    final PrivacySetting setting = property == null ? null : privacySettingOf(property);
-    if (setting == null || this.symbolResolver == null) {
-      return;
-    }
-    this.addPrivacySettingField(fieldId, setting);
-  }
-
-  /**
-   * @param property a linked field property
-   * @return the privacy setting that names the field it reads, or {@code null} for a property this
-   *         extractor does not know, which the translation rejects
-   */
-  private static PrivacySetting privacySettingOf(final LinkedFieldPropertyContext property) {
-    if (property.PublicationDate() != null) {
-      return PrivacySetting.PUBLICATION_DATE_FIELD;
-    }
-    if (property.JustificationCode() != null) {
-      return PrivacySetting.JUSTIFICATION_CODE_FIELD;
-    }
-    if (property.JustificationDescription() != null) {
-      return PrivacySetting.JUSTIFICATION_DESCRIPTION_FIELD;
-    }
-    return null;
-  }
-
-  /**
-   * Collects the fields that a privacy property reads besides the field written: the field that
-   * lists the privacy codes that the notice withholds, the date from which the field can be
-   * published if the property depends on it, and the fields of the withholding condition of the
-   * field. A field that the SDK does not know is left to the translation, which reports it.
-   *
-   * @param field the field written before the property
-   * @param readsPublicationDate whether the property depends on the date from which the field can
-   *        be published
-   */
-  private void addPrivacyFields(final WithholdableFieldContext field,
+  private void addPrivacyFields(final QualifiedReferenceContext field,
       final boolean readsPublicationDate) {
-    if (this.symbolResolver == null) {
-      return;
-    }
-    final String fieldId = field.simpleFieldReference().fieldId.getText();
-    this.addPrivacySettingField(fieldId, PrivacySetting.PRIVACY_CODE_FIELD);
-    if (readsPublicationDate) {
-      this.addPrivacySettingField(fieldId, PrivacySetting.PUBLICATION_DATE_FIELD);
-    }
-    this.addWithholdingConditionFields(fieldId);
+    this.collectImplicit(field.start, () -> {
+      final String fieldId = this.references.endpoint(field).symbol();
+      this.addPrivacySettingField(fieldId, PrivacySetting.PRIVACY_CODE_FIELD);
+      if (readsPublicationDate) {
+        this.addPrivacySettingField(fieldId, PrivacySetting.PUBLICATION_DATE_FIELD);
+      }
+      this.addWithholdingConditionFields(fieldId);
+    });
   }
 
   /**
@@ -302,13 +468,9 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
    * @param setting the field linked to its privacy settings that is read
    */
   private void addPrivacySettingField(final String fieldId, final PrivacySetting setting) {
-    try {
-      final String linkedFieldId = this.symbolResolver.getPrivacySettingOfField(fieldId, setting);
-      if (linkedFieldId != null) {
-        this.stack.peek().addField(linkedFieldId);
-      }
-    } catch (SymbolResolutionException unknownField) {
-      // Not a field of the SDK: the translation of the expression reports it.
+    final String linkedFieldId = this.symbols.getPrivacySettingOfField(fieldId, setting);
+    if (linkedFieldId != null) {
+      this.stack.peek().addField(linkedFieldId);
     }
   }
 
@@ -316,8 +478,7 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
    * Collects the fields, nodes and codelists of the withholding condition of a field, which the
    * privacy properties of the field evaluate. The condition is an expression of the SDK: it is
    * parsed as the translator parses it, so that a syntax error in it is not reported as one of the
-   * expression being read. A condition that cannot be read is left to the translation, which
-   * reports it.
+   * expression being read. Symbol errors follow the same policy as in the outer expression.
    *
    * @param fieldId a field that can be withheld
    */
@@ -326,7 +487,7 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
       return;
     }
     try {
-      final String condition = this.symbolResolver.getWithholdingConditionOfField(fieldId);
+      final String condition = this.symbols.getWithholdingConditionOfField(fieldId);
       if (condition != null) {
         final DependencySet conditionFrame = new DependencySet();
         this.stack.push(conditionFrame);
@@ -338,103 +499,14 @@ public class EfxComputeDependencyExtractor extends EfxBaseListener
         }
         this.stack.peek().addAll(conditionFrame);
       }
+    } catch (SymbolResolutionException unresolved) {
+      // The condition has its own source coordinates. Locate its use in the outer rule separately.
+      throw SymbolResolutionException.inWithholdingCondition(fieldId, unresolved);
     } catch (ParseCancellationException unreadable) {
-      // An unknown field (SymbolResolutionException) or a syntax error thrown by the
-      // ThrowingErrorListener: both are ParseCancellationExceptions, and the translation of the
-      // expression reports either.
+      // The translator reports syntax errors in the SDK condition.
     } finally {
       this.withholdingConditionsBeingRead.remove(fieldId);
     }
-  }
-
-  /**
-   * Collects the field of an attribute of a field, when the attribute is the one that the data type
-   * of the field defines to complete its value, such as the currency of an amount. Any other
-   * attribute has no field of its own in a correctly encoded SDK.
-   *
-   * @param fieldId the field
-   * @param attributeName the name of the attribute
-   */
-  private void addAttributeField(final String fieldId, final String attributeName) {
-    if (this.symbolResolver == null) {
-      return;
-    }
-    try {
-      final String attributeFieldId = this.symbolResolver.getAttributeFieldIdOfField(fieldId);
-      if (attributeName.equals(
-          this.symbolResolver.getAttributeNameFromAttributeField(attributeFieldId))) {
-        this.stack.peek().addField(attributeFieldId);
-      }
-    } catch (SymbolResolutionException noAttributeField) {
-      // The field is not known, or has no field for its attribute: it is the only one read.
-    }
-  }
-
-  /**
-   * Gives the field that the first field reference in a sub-expression reads: the field written,
-   * or the field that a linked field property after it names, as in
-   * {@code BT-00-Text:justificationCode}, which reads the justification code field.
-   *
-   * @param tree a sub-expression
-   * @return the field read, or nothing if the sub-expression has no field reference, or if the
-   *         field is unknown, has no such linked field or is followed by a linked field property
-   *         that the translation rejects
-   */
-  private Optional<String> firstFieldReadIn(final ParseTree tree) {
-    final Optional<String> fieldId = firstFieldIdOf(tree);
-    final LinkedFieldReferenceContext reference = firstLinkedFieldReferenceIn(tree);
-    if (fieldId.isEmpty() || reference == null || reference.linkedFieldProperty() == null
-        || this.symbolResolver == null
-        || !fieldId.get().equals(reference.simpleFieldReference().fieldId.getText())) {
-      return fieldId;
-    }
-    final PrivacySetting setting = privacySettingOf(reference.linkedFieldProperty());
-    if (setting == null) {
-      return Optional.empty();
-    }
-    try {
-      return Optional.ofNullable(this.symbolResolver.getPrivacySettingOfField(fieldId.get(),
-          setting));
-    } catch (SymbolResolutionException unknownField) {
-      return Optional.empty();
-    }
-  }
-
-  /**
-   * @param tree a sub-expression
-   * @return the first reference to a field in it, or {@code null}
-   */
-  private static LinkedFieldReferenceContext firstLinkedFieldReferenceIn(final ParseTree tree) {
-    if (tree instanceof LinkedFieldReferenceContext) {
-      return (LinkedFieldReferenceContext) tree;
-    }
-    for (int i = 0; i < tree.getChildCount(); i++) {
-      final LinkedFieldReferenceContext reference = firstLinkedFieldReferenceIn(tree.getChild(i));
-      if (reference != null) {
-        return reference;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * @param tree a sub-expression
-   * @return the first field identifier written in it, if any
-   */
-  private static Optional<String> firstFieldIdOf(final ParseTree tree) {
-    if (tree instanceof TerminalNode) {
-      final TerminalNode terminal = (TerminalNode) tree;
-      return terminal.getSymbol().getType() == EfxParser.FieldId
-          ? Optional.of(terminal.getText())
-          : Optional.empty();
-    }
-    for (int i = 0; i < tree.getChildCount(); i++) {
-      final Optional<String> fieldId = firstFieldIdOf(tree.getChild(i));
-      if (fieldId.isPresent()) {
-        return fieldId;
-      }
-    }
-    return Optional.empty();
   }
 
   // #endregion Listener methods

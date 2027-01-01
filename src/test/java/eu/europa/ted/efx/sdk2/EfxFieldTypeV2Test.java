@@ -136,7 +136,7 @@ class EfxFieldTypeV2Test {
   @Test
   void testComputedValue_TheFieldTypeNamedLikeItsEfxType() throws Exception {
     assertEquals(FieldTypes.TEXT, block("'a'"));
-    assertEquals(FieldTypes.TEXT, block("(BT-00-Text-Multilingual)"));
+    assertEquals(FieldTypes.TEXT_MULTILINGUAL, block("(BT-00-Text-Multilingual)"));
     assertEquals(FieldTypes.NUMBER, block("1 + 1"));
     assertEquals(FieldTypes.INDICATOR, block("BT-00-Indicator and BT-00-Indicator"));
     assertEquals(FieldTypes.DATE, block("(BT-00-StartDate)"));
@@ -164,8 +164,8 @@ class EfxFieldTypeV2Test {
 
   /** A field inside a computed expression gives its value, whose field type is its EFX type's. */
   @Test
-  void testFieldInAComputedValue() throws Exception {
-    assertEquals(FieldTypes.TEXT, block("(BT-00-Url)"));
+  void testGroupingKeepsFieldTypeAndCalculationUsesResultType() throws Exception {
+    assertEquals(FieldTypes.URL, block("(BT-00-Url)"));
     assertEquals(FieldTypes.TEXT, block("if BT-00-Indicator then BT-00-Url else BT-00-Url"));
   }
 

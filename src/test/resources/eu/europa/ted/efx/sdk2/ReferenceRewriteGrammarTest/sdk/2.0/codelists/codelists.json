@@ -1,0 +1,9 @@
+{
+  "codelists": [
+    {
+      "id": "tags",
+      "version": "1",
+      "filename": "tags.gc"
+    }
+  ]
+}

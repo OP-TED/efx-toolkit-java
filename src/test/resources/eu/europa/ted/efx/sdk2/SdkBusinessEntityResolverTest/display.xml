@@ -1,0 +1,23 @@
+<ContractAwardNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2"
+    xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+    xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+    xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+    xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1"
+    xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1"
+    xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1">
+  <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+    <efac:NoticeResult>
+      <efac:LotTender><efbc:TenderVariantIndicator>true</efbc:TenderVariantIndicator><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID="EUR">-1</cbc:PayableAmount></cac:LegalMonetaryTotal></efac:LotTender>
+      <efac:LotTender><efbc:TenderVariantIndicator>false</efbc:TenderVariantIndicator><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID="GBP">0042.50</cbc:PayableAmount></cac:LegalMonetaryTotal></efac:LotTender>
+    </efac:NoticeResult>
+    <efac:NoticeInformationNondisclosure><efac:NondisclosureReference>
+      <efbc:NondisclosureID>ten-valu</efbc:NondisclosureID>
+    </efac:NondisclosureReference>
+    <efac:NondisclosureJustification>
+      <efbc:NondisclosureJustificationCode>sen-info</efbc:NondisclosureJustificationCode>
+      <efbc:NondisclosureJustificationDescription languageID="ENG">Commercial terms</efbc:NondisclosureJustificationDescription>
+    </efac:NondisclosureJustification>
+    <efbc:InformationDisclosureDate>2099-12-01</efbc:InformationDisclosureDate>
+    </efac:NoticeInformationNondisclosure>
+  </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+</ContractAwardNotice>

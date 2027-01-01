@@ -372,10 +372,15 @@ public class CallStack {
    *         with a message indicating the undeclared identifier
    */
   public Function getFunction(String functionName) {
+    return this.getFunction(functionName, this.peekParserContext());
+  }
+
+  /** Report an unknown function at its call even when translating the enclosing declaration. */
+  public Function getFunction(String functionName, ParserRuleContext invocation) {
     return Optional.ofNullable(this.globalIdentifierRegistry.get(functionName))
         .filter(Function.class::isInstance)
         .map(Function.class::cast)
-        .orElseThrow(() -> InvalidIdentifierException.undeclaredIdentifier(this.peekParserContext(),
+        .orElseThrow(() -> InvalidIdentifierException.undeclaredIdentifier(invocation,
             Function.spellingOf(functionName).describe()));
   }
 

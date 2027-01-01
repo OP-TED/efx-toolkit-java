@@ -31,6 +31,7 @@ import org.slf4j.LoggerFactory;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.exceptions.InvalidIndentationException;
 import eu.europa.ted.efx.interfaces.EfxTemplateTranslator;
 import eu.europa.ted.efx.interfaces.MarkupGenerator;
@@ -396,11 +397,8 @@ public class EfxTemplateTranslatorV1 extends EfxExpressionTranslatorV1
     final Context currentContext = this.efxContext.peek();
     final String fieldType = this.symbols.getTypeOfField(fieldId);
     final PathExpression valueReference = this.symbols.isAttributeField(fieldId)
-        ? this.script.composeFieldAttributeReference(
-            this.script.contextualizePath(this.symbols.getAbsolutePathOfFieldWithoutTheAttribute(fieldId), currentContext.absolutePath()),
-            this.symbols.getAttributeNameFromAttributeField(fieldId), StringPath.class)
-        : this.composeFieldValueReference(
-        this.symbols.getRelativePathOfField(fieldId, currentContext.symbol()));
+        ? PathExpression.from(this.attributeFieldValue(fieldId), StringPath.class)
+        : this.composeFieldValueReference(this.symbols.getRelativePathOfField(fieldId, currentContext.symbol()));
     Variable loopVariable = new Variable("item",
         this.script.composeVariableDeclaration("item", StringExpression.class), StringExpression.empty(),
         this.script.composeVariableReference("item", StringExpression.class));
@@ -426,6 +424,10 @@ public class EfxTemplateTranslatorV1 extends EfxExpressionTranslatorV1
       }
       case "code":
       case "internal-code": {
+        String codelist = this.symbols.getRootCodelistOfField(fieldId);
+        if (codelist == null) {
+          throw SdkInconsistencyException.missingCodelistForField(fieldId);
+        }
         StringSequenceExpression keys = this.script.composeDistinctValuesFunction(
             this.script.composeForExpression(
                 this.script.composeIteratorList(
@@ -436,8 +438,7 @@ public class EfxTemplateTranslatorV1 extends EfxExpressionTranslatorV1
                     this.script.getStringLiteralFromUnquotedString("|"),
                     this.script.getStringLiteralFromUnquotedString(LABEL_TYPE_NAME),
                     this.script.getStringLiteralFromUnquotedString("|"),
-                    this.script.getStringLiteralFromUnquotedString(
-                        this.symbols.getRootCodelistOfField(fieldId)),
+                    this.script.getStringLiteralFromUnquotedString(codelist),
                     this.script.getStringLiteralFromUnquotedString("."),
                     Expression.from(loopVariable.referenceExpression, StringExpression.class))),
                 StringSequenceExpression.class),

@@ -14,6 +14,7 @@
 package eu.europa.ted.efx.sdk2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
@@ -345,33 +346,35 @@ class EfxMaskedFieldsV2Test {
     assertTrue(exception.getMessage().contains(ALWAYS_PUBLISHED), exception.getMessage());
   }
 
-  /**
-   * After MASKED, a field is read from the context of the line: from the root, it would be asked
-   * about occurrences that the line does not display. A field linked to the privacy settings of
-   * another, such as its publication date, cannot be withheld.
-   */
+  /** A notice-wide entity path also has an absolute spelling in field notation. */
   @Test
-  void testAnAbsoluteOrALinkedField_IsASyntaxError() {
-    final String prefix = "WITH ND-Root UNLESS MASKED ";
-    assertSyntaxErrorAt(prefix.length(), prefix + "/" + NUMBER + " DISPLAY a: b;");
-    assertSyntaxErrorAt((prefix + NUMBER).length(),
-        prefix + NUMBER + ":publicationDate DISPLAY a: b;");
+  void testAnAbsoluteField_SelectsFromTheRoot() throws Exception {
+    var markup = translate("WITH ND-Root UNLESS MASKED /" + NUMBER + " DISPLAY a: b;");
+    assertEquals(privacyDisplayed("ND-Root", "/" + NUMBER).isMasked().getScript(),
+        maskedAlternative(markup).getCondition().getScript());
   }
 
-  /** A field named after MASKED takes one predicate or one index, not several. */
   @Test
-  void testSeveralBrackets_AreASyntaxError() {
-    final String prefix = "WITH ND-Root UNLESS MASKED " + NUMBER + "[" + INDICATOR + " == TRUE]";
-    assertSyntaxErrorAt(prefix.length(), prefix + "[at 1] DISPLAY a: b;");
+  void testALinkedFieldMustBeWithholdable() {
+    var error = assertThrows(InvalidUsageException.class, () ->
+        translate("WITH ND-Root UNLESS MASKED " + NUMBER + ":publicationDate DISPLAY a: b;"));
+    assertEquals(InvalidUsageException.ErrorCode.FIELD_NOT_WITHHOLDABLE, error.getErrorCode());
   }
 
-  /** A syntax error, not an error of the translation, at the given position of the line. */
-  private static void assertSyntaxErrorAt(final int position, final String line) {
-    final ParseCancellationException exception =
-        assertThrows(ParseCancellationException.class, () -> translate(line));
-    assertEquals(ParseCancellationException.class, exception.getClass());
-    assertTrue(exception.getMessage().startsWith("line 1:" + position + " Syntax error: "),
-        exception.getMessage());
+  @Test
+  void testMasked_QualifiersApplyInTheOrderWritten() throws Exception {
+    final String filter = "[" + INDICATOR + " == TRUE]";
+    final String firstMatching = NUMBER + filter + "[at 1]";
+    final String firstIfMatching = NUMBER + "[at 1]" + filter;
+    final var when = translate("WITH ND-Root WHEN MASKED " + firstMatching
+        + " DISPLAY a OTHERWISE DISPLAY b;");
+    final var unless = translate("WITH ND-Root UNLESS MASKED " + firstIfMatching
+        + " DISPLAY a: b;");
+    final String whenCondition = maskedAlternative(when).getCondition().getScript();
+    final String unlessCondition = maskedAlternative(unless).getCondition().getScript();
+    assertEquals(privacyDisplayed("ND-Root", firstMatching).isMasked().getScript(), whenCondition);
+    assertEquals(privacyDisplayed("ND-Root", firstIfMatching).isMasked().getScript(), unlessCondition);
+    assertNotEquals(whenCondition, unlessCondition);
   }
 
   /** WHEN MASKED F[predicate] chooses its alternative when F[predicate]:isMasked is true. */
@@ -419,7 +422,7 @@ class EfxMaskedFieldsV2Test {
   void testASyntaxError_NamesTheClause() {
     ParseCancellationException exception = assertThrows(ParseCancellationException.class,
         () -> translate("WITH " + NUMBER + " UNLESS MASKED DISPLAY a: b;"));
-    assertEquals("line 1:51 Syntax error: unexpected 'DISPLAY' in field reference; expected a field identifier.", exception.getMessage());
+    assertEquals("line 1:51 Syntax error: unexpected 'DISPLAY' in list of fields; expected a field reference.", exception.getMessage());
     exception = assertThrows(ParseCancellationException.class,
         () -> translate("WITH " + NUMBER + " UNLESS MASKED " + NUMBER + " DISPLAY a;"));
     assertEquals("line 1:92 Syntax error: unexpected ';' in unless masked clause; expected ':'.", exception.getMessage());

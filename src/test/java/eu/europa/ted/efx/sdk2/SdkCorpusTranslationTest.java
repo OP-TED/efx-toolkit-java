@@ -13,6 +13,8 @@
  */
 package eu.europa.ted.efx.sdk2;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,7 +35,9 @@ import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.EfxTranslatorOptions;
 import eu.europa.ted.efx.interfaces.TranslatorDependencyFactory;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
+import eu.europa.ted.efx.includes.FileSystemIncludedFileResolver;
 import eu.europa.ted.efx.model.DecimalFormat;
+import eu.europa.ted.efx.model.references.Notation;
 
 /**
  * Translates the EFX corpus of the eForms SDK, its view templates and its validation rules, and
@@ -89,9 +93,24 @@ class SdkCorpusTranslationTest {
 
   private static void translateViewTemplate(final Path template)
       throws IOException, InstantiationException {
-    final String output = EfxTranslator.translateTemplate(dependencies, SDK_VERSION, template, OPTIONS);
+    var options = TranslatorOptions.withResolver(OPTIONS, new FileSystemIncludedFileResolver(template.getParent()));
+    final String output = EfxTranslator.translateTemplate(dependencies, SDK_VERSION, template, options);
+    String entity = EfxTranslator.rewriteTemplate(dependencies, SDK_VERSION, template, Notation.ENTITY, options);
+    assertTrue(!entity.contains("_self_") && !entity.contains("_lookup_"), "Internal SDK member in EFX");
+    String fields = EfxTranslator.rewriteTemplate(dependencies, SDK_VERSION, entity, Notation.FIELD, options);
+    String again = EfxTranslator.rewriteTemplate(dependencies, SDK_VERSION, fields, Notation.ENTITY, options);
+    assertSameText(entity, again, "Entity notation");
+    assertSameText(fields, EfxTranslator.rewriteTemplate(dependencies, SDK_VERSION, again,
+        Notation.FIELD, options), "Field notation");
+    assertSameText(output, EfxTranslator.translateTemplate(dependencies, SDK_VERSION, entity, options), "Entity output");
+    assertSameText(output, EfxTranslator.translateTemplate(dependencies, SDK_VERSION, fields, options), "Field output");
     writeOutput(OUTPUT_DIRECTORY.resolve("view-templates").resolve(template.getFileName() + ".txt"),
         output);
+  }
+
+  private static void assertSameText(String expected, String actual, String description) {
+    assertTrue(expected.equals(actual), () -> description + " differs at UTF-8 byte "
+        + java.util.Arrays.mismatch(expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8)));
   }
 
   private static void deleteOutputsOfPreviousRun() throws IOException {

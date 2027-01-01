@@ -29,8 +29,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
-import eu.europa.ted.efx.exceptions.EfxCompilationException;
 import eu.europa.ted.efx.exceptions.InvalidUsageException;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.EfxTranslatorOptions;
 import eu.europa.ted.efx.EfxTestsBase;
@@ -43,7 +43,6 @@ import eu.europa.ted.efx.exceptions.InvalidIndentationException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.TypeMismatchException;
 import eu.europa.ted.efx.interfaces.IncludedFileResolver;
-import eu.europa.ted.efx.mock.DependencyFactoryMock;
 import eu.europa.ted.efx.model.DecimalFormat;
 
 class EfxTemplateTranslatorV2Test extends EfxTestsBase {
@@ -407,33 +406,20 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         "DISPLAY y;")));
   }
 
-  @Test
-  void testTemplateSection_KeywordAsName_Throws() {
-    InvalidIdentifierException exception = assertThrows(InvalidIdentifierException.class,
-        () -> translateTemplate(lines(
-            "--- TEMPLATE date ---",
-            "DISPLAY x;",
-            "--- MAIN ---",
-            "DISPLAY y;")));
-    assertEquals(InvalidIdentifierException.ErrorCode.IDENTIFIER_IS_KEYWORD,
-        exception.getErrorCode());
-    assertEquals("line 1:0 Template 'date' cannot be declared: its name is a keyword of EFX"
-        + " expressions, so it could not be invoked.", exception.getMessage());
-  }
-
-  @Test
-  void testTemplateSection_NameStartingWithAKeyword_CanBeInvoked() {
+  @ParameterizedTest
+  @ValueSource(strings = {"Item-Row", "date", "date-value", "INVOKE", "BT-01-Test"})
+  void testTemplateSection_IdentifiersCanBeDeclaredAndInvoked(String name) {
     assertEquals(
         translateTemplate(lines(
             "--- TEMPLATE a ---",
             "DISPLAY x;",
             "--- MAIN ---",
-            "INVOKE a();")).replace("a(", "date-value("),
+            "INVOKE a();")).replace("a(", name + "("),
         translateTemplate(lines(
-            "--- TEMPLATE date-value ---",
+            "--- TEMPLATE " + name + " ---",
             "DISPLAY x;",
             "--- MAIN ---",
-            "INVOKE date-value();")));
+            "INVOKE " + name + "();")));
   }
 
   @Test
@@ -1147,7 +1133,16 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-            "DISPLAY ${$dic['key']};")));
+            "DISPLAY ${$dic[of 'key']};")));
+  }
+
+  @Test
+  void testDictionaryLookup_WithAVariableKeyAndAPosition() {
+    var template = this.lines(
+        "LET $entries INDEX BT-00-Text BY BT-00-Text;",
+        "WITH ND-Root, text:$key = 'x' DISPLAY ${$entries[of $key][at 1]};");
+    var result = this.translateTemplate(template);
+    assertTrue(result.contains("key('entries', $key)"), result);
   }
 
   @Test
@@ -1172,7 +1167,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "LET $d INDEX BT-00-Text BY BT-00-Text;",
-            "WITH ND-Root DISPLAY ${BT-00-Repeatable-Text[at count($d['x'])]};")));
+            "WITH ND-Root DISPLAY ${BT-00-Repeatable-Text[at count($d[of 'x'])]};")));
   }
 
   @Test
@@ -1188,7 +1183,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "for-each(/*).call(body01())"),
         translateTemplate(lines(
             "LET $d INDEX BT-00-Text BY BT-00-Text;",
-            "WITH ND-Root DISPLAY ${for context:$c in ND-Root return [1, 2][at count($c::BT-00-Repeatable-Text[count($d['x']) == 1])]};")));
+            "WITH ND-Root DISPLAY ${for context:$c in ND-Root return [1, 2][at count($c::BT-00-Repeatable-Text[count($d[of 'x']) == 1])]};")));
   }
 
   // #endregion Globals --------------------------------------------------------
@@ -3633,7 +3628,9 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testLabelBlock_ShorthandBtLabelReferenceMissingLabelType() {
-    assertSyntaxError(() -> translateTemplate("WITH BT-00-Text DISPLAY #{BT-01};"));
+    var error = assertThrows(InvalidUsageException.class,
+        () -> translateTemplate("WITH BT-00-Text DISPLAY #{BT-01};"));
+    assertEquals(InvalidUsageException.ErrorCode.UNKNOWN_SHORTHAND_LABEL_TYPE, error.getErrorCode());
   }
 
   @Test
@@ -3644,7 +3641,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../IndicatorField/(normalize-space(text()) = ('true', '1')) return concat('indicator', '|', 'when', '-', $__item, '|', 'BT-00-Indicator'))) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Indicator};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Indicator}};"));
   }
 
   @Test
@@ -3655,7 +3652,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../CodeField/normalize-space(text()) return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Code};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Code}};"));
   }
 
   @Test
@@ -3666,7 +3663,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../InternalCodeField/normalize-space(text()) return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Internal-Code};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Internal-Code}};"));
   }
 
   @Test
@@ -3677,46 +3674,54 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../CodeField/@attribute return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-CodeAttribute};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-CodeAttribute}};"));
   }
 
   @Test
   void testLabelBlock_ShorthandIndirectLabelReferenceForCodeAttributeWithSameAttributeInContext() {
     assertEquals(
-        lines(
+        this.lines(
             "TEMPLATES:",
-            "let body01() -> { label(distinct-values(for $__item in ../@attribute return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
+            "let body01() -> { label(distinct-values(for $__item in . return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/CodeField/@attribute).call(body01())"),
-        translateTemplate("WITH BT-00-CodeAttribute DISPLAY #{BT-00-CodeAttribute};"));
+        this.translateTemplate("WITH BT-00-CodeAttribute DISPLAY #{{BT-00-CodeAttribute}};"));
   }
 
   @Test
   void testShorthandIndirectLabelReferenceForCodeAttribute_WithSameElementInContext() {
     assertEquals(
-        lines(
+        this.lines(
             "TEMPLATES:",
-            "let body01() -> { label(distinct-values(for $__item in ./@attribute return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
+            "let body01() -> { label(distinct-values(for $__item in @attribute return concat('code', '|', 'name', '|', 'main-activity', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/CodeField).call(body01())"),
-        translateTemplate("WITH BT-00-Code DISPLAY #{BT-00-CodeAttribute};"));
+        this.translateTemplate("WITH BT-00-Code DISPLAY #{{BT-00-CodeAttribute}};"));
+  }
+
+  @Test
+  void anIndirectLabelErrorQuotesTheOriginalReference() {
+    String label = "#{{BT-00-Text-In-Repeatable-Node[at 1]}}";
+    var ex = assertThrows(InvalidUsageException.class,
+        () -> translateTemplate("WITH ND-Root DISPLAY " + label + ";"));
+    assertTrue(ex.getMessage().contains(label), ex.getMessage());
   }
 
   @Test
   void testShorthandIndirectLabelReferenceForText() {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Text};"));
+        () -> translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Text}};"));
     assertEquals(InvalidUsageException.ErrorCode.SHORTHAND_REQUIRES_CODE_OR_INDICATOR,
         exception.getErrorCode());
     assertEquals(
-        "line 1:24 '#{BT-00-Text}' needs a field of type 'code' or 'indicator', but 'BT-00-Text' is of type 'text'.",
+        "line 1:24 '#{{BT-00-Text}}' needs a field of type 'code' or 'indicator', but 'BT-00-Text' is of type 'text'.",
         exception.getMessage());
   }
 
   @Test
   void testShorthandIndirectLabelReferenceForAttribute() {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
-        () -> translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Attribute};"));
+        () -> translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Attribute}};"));
     assertEquals(InvalidUsageException.ErrorCode.SHORTHAND_REQUIRES_CODE_OR_INDICATOR,
         exception.getErrorCode());
   }
@@ -3729,7 +3734,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../DurationField/@unitCode return concat('code', '|', 'name', '|', 'timeperiod', '.', $__item)), ../DurationField/number()) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Duration-Unit};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Duration-Unit}};"));
   }
 
   @Test
@@ -3740,7 +3745,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../AmountField/@currencyID return concat('code', '|', 'name', '|', 'currency', '.', $__item)), ../AmountField/number()) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Amount-Currency};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Amount-Currency}};"));
   }
 
   @Test
@@ -3751,7 +3756,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../MeasureField/@unitCode return concat('code', '|', 'name', '|', 'measurement-unit', '.', $__item)), ../MeasureField/number()) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Measure-Unit};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Measure-Unit}};"));
   }
 
   @Test
@@ -3762,7 +3767,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../DurationField/@unitCode return concat('code', '|', 'name', '|', 'timeperiod', '.', $__item)), ../NumberField/number()) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Duration-Unit;${BT-00-Number}};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Duration-Unit};${BT-00-Number}};"));
   }
 
   @Test
@@ -3773,7 +3778,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01() -> { label(distinct-values(for $__item in ../RepeatableDurationField/@unitCode return concat('code', '|', 'name', '|', 'timeperiod', '.', $__item))) }",
             "MAIN:",
             "for-each(/*/PathNode/TextField).call(body01())"),
-        translateTemplate("WITH BT-00-Text DISPLAY #{BT-00-Repeatable-Duration-Unit};"));
+        translateTemplate("WITH BT-00-Text DISPLAY #{{BT-00-Repeatable-Duration-Unit}};"));
   }
 
   @Test
@@ -3800,7 +3805,9 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testShorthandLabelReferenceFromContext_WithValueLabelTypeAndTextField() {
-    assertSyntaxError(() -> translateTemplate("WITH BT-00-Text DISPLAY #{value};"));
+    var error = assertThrows(InvalidUsageException.class,
+        () -> translateTemplate("WITH BT-00-Text DISPLAY #{value};"));
+    assertEquals(InvalidUsageException.ErrorCode.UNKNOWN_SHORTHAND_LABEL_TYPE, error.getErrorCode());
   }
 
   @Test
@@ -3816,7 +3823,9 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testShorthandLabelReferenceFromContext_WithUnknownLabelType() {
-    assertSyntaxError(() -> translateTemplate("WITH BT-00-Text DISPLAY #{whatever};"));
+    var error = assertThrows(InvalidUsageException.class,
+        () -> translateTemplate("WITH BT-00-Text DISPLAY #{whatever};"));
+    assertEquals(InvalidUsageException.ErrorCode.UNKNOWN_SHORTHAND_LABEL_TYPE, error.getErrorCode());
   }
 
   @Test
@@ -3844,12 +3853,12 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testLabelBlock_ShorthandIndirectLabelReferenceFromContextField_WithUnitContext() {
     assertEquals(
-        lines(
+        this.lines(
             "TEMPLATES:",
-            "let body01() -> { label(distinct-values(for $__item in ../@unitCode return concat('code', '|', 'name', '|', 'timeperiod', '.', $__item)), ../number()) }",
+            "let body01() -> { label(distinct-values(for $__item in . return concat('code', '|', 'name', '|', 'timeperiod', '.', $__item)), ../number()) }",
             "MAIN:",
             "for-each(/*/PathNode/DurationField/@unitCode).call(body01())"),
-        translateTemplate("WITH BT-00-Duration-Unit DISPLAY #value;"));
+        this.translateTemplate("WITH BT-00-Duration-Unit DISPLAY #value;"));
   }
 
   @Test
@@ -3903,7 +3912,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "let body01(string:labelType) -> { label(concat('field', '|', $labelType, '|', 'BT-00-Text'), 2) }",
             "MAIN:",
             "for-each(/*).call(body01(string:labelType='name'))"),
-        translateTemplate("WITH ND-Root, text:$labelType='name' DISPLAY #{${$labelType}|BT-00-Text;${2}};"));
+        translateTemplate("WITH ND-Root, text:$labelType='name' DISPLAY #{field|${$labelType}|BT-00-Text;${2}};"));
   }
 
   @Test
@@ -3936,10 +3945,10 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   // #endregion Labels ---------------------------------------------------------
 
-  // #region Expression block --------------------------------------------------
+  // #region Displaying $value -------------------------------------------------
 
   @Test
-  void testExpressionBlock_ShorthandFieldValueReferenceFromContextField() {
+  void testDisplay_DollarValue() {
     assertEquals(
         lines(
             "TEMPLATES:",
@@ -3950,7 +3959,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testExpressionBlock_ShorthandFieldValueReferenceFromContextField_WithText() {
+  void testDisplay_DollarValue_WithText() {
     assertEquals(
         lines(
             "TEMPLATES:",
@@ -3961,7 +3970,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testExpressionBlock_ShorthandFieldValueReferenceFromContextField_WithNodeContext() {
+  void testDisplay_DollarValue_WithNodeContext() {
     InvalidUsageException exception = assertThrows(InvalidUsageException.class,
         () -> translateTemplate("WITH ND-Root DISPLAY $value;"));
     assertEquals(InvalidUsageException.ErrorCode.SHORTHAND_REQUIRES_FIELD_CONTEXT,
@@ -3970,7 +3979,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
         exception.getMessage());
   }
 
-  // #endregion Expression block -----------------------------------------------
+  // #endregion Displaying $value ----------------------------------------------
 
   // #region Formatting functions ------------------------------------------------
 
@@ -4174,11 +4183,11 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testFormattedExpressionBlock_ContextAttributeFieldValue() {
     assertEquals(
-        lines("TEMPLATES:",
-            "let body01() -> { eval(../@attribute) }",
+        this.lines("TEMPLATES:",
+            "let body01() -> { eval(.) }",
             "MAIN:",
             "for-each(/*/PathNode/CodeField/@attribute).call(body01())"),
-        translateTemplate("WITH BT-00-CodeAttribute DISPLAY $value;"));
+        this.translateTemplate("WITH BT-00-CodeAttribute DISPLAY $value;"));
   }
 
   @Test
@@ -4337,6 +4346,20 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Duration|no-unit};"));
+  }
+
+  @Test
+  void onlyDisplayingTheUnitRequiresItsAttributeField() {
+    var error = assertThrows(SdkInconsistencyException.class,
+        () -> this.translateTemplate("WITH ND-Root DISPLAY ${BT-11-Duration};"));
+    assertTrue(error.getMessage().contains("BT-11-Duration"));
+  }
+
+  @Test
+  void aCodeLabelRequiresACodelist() {
+    var error = assertThrows(SdkInconsistencyException.class,
+        () -> this.translateTemplate("WITH ND-Root DISPLAY #{{BT-195(BT-00)-Text-In-Repeatable-Node}};"));
+    assertTrue(error.getMessage().contains("BT-195(BT-00)-Text-In-Repeatable-Node"));
   }
 
   @Test
@@ -4516,17 +4539,9 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
 
   @Test
   void testFormattedExpressionBlock_RepeatableDurationFieldWithPredicateWithoutUnit_FormatsEachValue() {
-    final String durations = "(for $__F in PathNode/RepeatableDurationField[true()] return (if ($__F/@unitCode='WEEK')"
-        + " then xs:dayTimeDuration(concat('P', $__F/number() * 7, 'D'))"
-        + " else if ($__F/@unitCode='DAY') then xs:dayTimeDuration(concat('P', $__F/number(), 'D'))"
-        + " else if ($__F/@unitCode='YEAR') then xs:yearMonthDuration(concat('P', $__F/number(), 'Y'))"
-        + " else if ($__F/@unitCode='MONTH') then xs:yearMonthDuration(concat('P', $__F/number(), 'M')) else ()))";
-    final String months = "(years-from-duration($__item) * 12 + months-from-duration($__item))";
-    final String number = "round((if (" + months + " != 0) then " + months + " else (xs:dayTimeDuration($__item) div xs:dayTimeDuration('P1D'))), 1)";
     assertEquals(
         lines("TEMPLATES:",
-            "let body01() -> { eval(for $__item in " + durations + " return format-number(" + number
-                + ", '# ##0,#')) }",
+            "let body01() -> { eval(for $__item in PathNode/RepeatableDurationField[true()]/number() return format-number($__item, '# ##0,#########')) }",
             "MAIN:",
             "for-each(/*).call(body01())"),
         translateTemplate("WITH ND-Root DISPLAY ${BT-00-Repeatable-Duration[TRUE]|no-unit};"));
@@ -5325,8 +5340,18 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testDictionaryLookup_NumericKey_Throws() {
     var template = lines(
         "LET $dic INDEX BT-00-Number BY BT-00-Text;",
-        "DISPLAY ${$dic[1]};");
+        "DISPLAY ${$dic[of 1]};");
     assertThrows(TypeMismatchException.class, () -> translateTemplate(template));
+  }
+
+  @Test
+  void testDictionaryLookup_RequiresOfBeforeTheKey() {
+    var template = this.lines(
+        "LET $dic INDEX BT-00-Number BY BT-00-Text;",
+        "DISPLAY ${$dic['key']};");
+    var error = assertThrows(InvalidIdentifierException.class, () -> this.translateTemplate(template));
+    assertEquals(InvalidIdentifierException.ErrorCode.DICTIONARY_WITHOUT_KEY, error.getErrorCode());
+    assertTrue(error.getMessage().contains("$dic[of 'key']"));
   }
 
   @Test
@@ -5340,13 +5365,13 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(InvalidIdentifierException.ErrorCode.DICTIONARY_WITHOUT_KEY,
         exception.getErrorCode());
     assertEquals("line 2:10 Dictionary '$dic' has no value of its own: look up a key in it,"
-        + " as in $dic['key'].", exception.getMessage());
+        + " as in $dic[of 'key'].", exception.getMessage());
   }
 
   @Test
   void testUndeclaredDictionary_NamesItAsWritten() {
     InvalidIdentifierException exception = assertThrows(InvalidIdentifierException.class,
-        () -> translateTemplate("DISPLAY ${$dic['key']};"));
+        () -> this.translateTemplate("DISPLAY ${$dic[of 'key']};"));
     assertEquals(InvalidIdentifierException.ErrorCode.UNDECLARED_IDENTIFIER,
         exception.getErrorCode());
     assertEquals("line 1:10 Dictionary '$dic' is not declared.", exception.getMessage());
@@ -5432,7 +5457,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     assertEquals(InvalidIdentifierException.ErrorCode.DICTIONARY_WITHOUT_KEY,
         exception.getErrorCode());
     assertEquals("line 2:10 Dictionary '$dic' has no value of its own: look up a key in it,"
-        + " as in $dic['key'].", exception.getMessage());
+        + " as in $dic[of 'key'].", exception.getMessage());
   }
 
   @Test
@@ -5547,7 +5572,7 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
     // position is bound first
     var template = lines(
         "LET $d INDEX BT-00-Text BY BT-00-Text;",
-        "WITH ND-Root DISPLAY ${[1, 2][at count($d['x'])]};");
+        "WITH ND-Root DISPLAY ${[1, 2][at count($d[of 'x'])]};");
     assertEquals(
         lines(
             "GLOBALS:",
@@ -5609,16 +5634,16 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   void testTypeErrorMessage_Hyperlink_BeforeTheRestOfTheLine() {
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:24 Type mismatch. Hyperlink cannot take 'number'. Its URL must be 'text'.",
-        "WITH ND-Root DISPLAY a@{1} #{BT-999-Unknown};");
+        "WITH ND-Root DISPLAY a@{1} #{{BT-999-Unknown}};");
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:24 Type mismatch. Hyperlink cannot take 'number'. Its URL must be 'text'.",
         "WITH ND-Root DISPLAY a@{1} b@{TRUE};");
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:47 Type mismatch. Hyperlink cannot take 'number'. Its URL must be 'text'.",
-        "WITH ND-Root DISPLAY #{field|name|BT-00-Text}@{1} #{BT-999-Unknown};");
+        "WITH ND-Root DISPLAY #{field|name|BT-00-Text}@{1} #{{BT-999-Unknown}};");
     assertTypeError(TypeMismatchException.ErrorCode.CANNOT_CONVERT,
         "line 1:36 Type mismatch. Hyperlink cannot take 'number'. Its URL must be 'text'.",
-        "WITH ND-Root DISPLAY ${BT-00-Text}@{1} #{BT-999-Unknown};");
+        "WITH ND-Root DISPLAY ${BT-00-Text}@{1} #{{BT-999-Unknown}};");
   }
 
   @Test
@@ -5813,8 +5838,8 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testUnknownFieldInIndirectLabelReference_IsPlacedAtTheField() {
     SymbolResolutionException ex = assertThrows(SymbolResolutionException.class,
-        () -> translateTemplate("WITH ND-Root DISPLAY #{BT-999-Unknown;${1}};"));
-    assertEquals("line 1:23 Unknown symbol 'BT-999-Unknown'.", ex.getMessage());
+        () -> translateTemplate("WITH ND-Root DISPLAY #{{BT-999-Unknown};${1}};"));
+    assertEquals("line 1:24 Unknown symbol 'BT-999-Unknown'.", ex.getMessage());
   }
 
   @Test
@@ -5825,10 +5850,46 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   }
 
   @Test
-  void testUnknownFieldInShorthandFieldLabelReferenceWithComputedLabelType_IsPlacedAtTheField() {
-    SymbolResolutionException ex = assertThrows(SymbolResolutionException.class,
-        () -> translateTemplate("WITH ND-Root DISPLAY #{${'name'}|BT-999-Unknown};"));
-    assertEquals("line 1:33 Unknown symbol 'BT-999-Unknown'.", ex.getMessage());
+  void contextualLabelsNeedAnIdentifiableContextInCallableTemplates() {
+    for (String label : List.of("#{name}", "#value")) {
+      var failure = assertThrows(InvalidUsageException.class,
+          () -> translateTemplate(lines("--- TEMPLATE caption ---", "DISPLAY " + label + ";",
+              "--- MAIN ---", "INVOKE caption();")));
+      assertTrue(failure.getMessage().contains("context"), failure.getMessage());
+    }
+  }
+
+  @Test
+  void aLabelReferenceMustConsumeItsWholeAssetId() {
+    for (String id : List.of("BT-00-Text//x", "BT-00-Text.", "BT-00-Text[1]", "BT-00-Text$")) {
+      var failure = assertThrows(InvalidUsageException.class,
+          () -> translateTemplate("WITH ND-Root DISPLAY #{field|name|" + id + "};"));
+      assertEquals(InvalidUsageException.ErrorCode.INVALID_SYMBOLIC_ASSET_ID, failure.getErrorCode());
+    }
+  }
+
+  @Test
+  void shorthandDoesNotAcceptComputedParts() {
+    assertSyntaxError(() -> translateTemplate("WITH ND-Root DISPLAY #{${'name'}|BT-00-Text};"));
+    assertSyntaxError(() -> translateTemplate("WITH ND-Root DISPLAY #{name|${'BT-00-Text'}};"));
+  }
+
+  @Test
+  void aLabelPartCannotSpanALineBreak() {
+    for (String lineBreak : List.of("\r", "\n", "\f")) {
+      assertSyntaxError(() -> translateTemplate("WITH ND-Root DISPLAY #{code|name|a" + lineBreak + "b};"));
+    }
+  }
+
+  @Test
+  void customLabelPartsAreOpaqueOnlyInTheFullForm() {
+    var full = translateTemplate("WITH ND-Root DISPLAY #{my-asset|caption|X.y[1]$};");
+    assertTrue(full.contains("concat('my-asset', '|', 'caption', '|', 'X.y[1]$')"), full);
+    for (String id : List.of("caption", "caption|BT-00-Text", "BT-00-Code")) {
+      var failure = assertThrows(InvalidUsageException.class,
+          () -> translateTemplate("WITH ND-Root DISPLAY #{" + id + "};"));
+      assertEquals(InvalidUsageException.ErrorCode.UNKNOWN_SHORTHAND_LABEL_TYPE, failure.getErrorCode());
+    }
   }
 
   // #endregion Errors raised with no position ---------------------------------
@@ -6344,14 +6405,14 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testContextDeclaration_NestedInRepeatingNode_AttributeFieldInIndexedLine() {
     assertEquals(
-        lines(
+        this.lines(
             "TEMPLATES:",
             "let body01() -> { #1: text('a')",
             "for-each((TextField)[2]).call(body0101()) }",
-            "let body0101() -> { eval(./@attribute) }",
+            "let body0101() -> { eval(@attribute) }",
             "MAIN:",
             "for-each(/*/RepeatableNode).call(body01())"),
-        translateTemplate(lines(
+        this.translateTemplate(this.lines(
             "? WITH ND-RepeatableNode DISPLAY a;",
             "  WITH BT-00-Text-In-Repeatable-Node[at 2] DISPLAY ${BT-00-Attribute-In-Repeatable-Node};")));
   }
@@ -6536,12 +6597,12 @@ class EfxTemplateTranslatorV2Test extends EfxTestsBase {
   @Test
   void testContextDeclaration_AttributeFieldInIndexedLine() {
     assertEquals(
-        lines(
+        this.lines(
             "TEMPLATES:",
-            "let body01() -> { eval(./@attribute) }",
+            "let body01() -> { eval(@attribute) }",
             "MAIN:",
             "for-each((/*/RepeatableNode/TextField)[2]).call(body01())"),
-        translateTemplate("WITH BT-00-Text-In-Repeatable-Node[at 2] DISPLAY ${BT-00-Attribute-In-Repeatable-Node};"));
+        this.translateTemplate("WITH BT-00-Text-In-Repeatable-Node[at 2] DISPLAY ${BT-00-Attribute-In-Repeatable-Node};"));
   }
 
   // #endregion Context declarations of nested template lines ------------------

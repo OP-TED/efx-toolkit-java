@@ -148,7 +148,7 @@ class ResolverPathClassesTest {
           sdkVersion, String.format(SDK_1.equals(sdkVersion) ? "{ND-Root} ${%s}"
               : "WITH ND-Root COMPUTE %s", expression), EfxTestsBase.DEFAULT_OPTIONS);
       EfxTestsBase.assertValidXPath(translation);
-      assertEquals(expected, translation);
+      assertEquals(SDK_1.equals(sdkVersion) ? expected : "(/*) ! (" + expected + ")", translation);
     } catch (final InstantiationException e) {
       throw new IllegalStateException(e);
     }

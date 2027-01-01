@@ -27,7 +27,13 @@ public class SdkInconsistencyException extends IllegalStateException {
         UNKNOWN_DATA_TYPE,
         INVALID_WITHHOLDING_CONDITION,
         INVALID_DATE_TIME_PAIR,
-        DATE_TIME_FIELD
+        DATE_TIME_FIELD,
+        ROOT_NODE_NOT_FOUND,
+        UNKNOWN_CODELIST,
+        MISSING_ATTRIBUTE_FIELD,
+        MISSING_CODELIST,
+        MISSING_REFERENCE_TYPE,
+        AMBIGUOUS_DATA_ELEMENT_ID
     }
 
     private static final String MISSING_PRIVACY_CODE_FIELD =
@@ -71,6 +77,11 @@ public class SdkInconsistencyException extends IllegalStateException {
 
     public ErrorCode getErrorCode() {
         return errorCode;
+    }
+
+    public static SdkInconsistencyException ambiguousDataElementId(String id) {
+        return new SdkInconsistencyException(ErrorCode.AMBIGUOUS_DATA_ELEMENT_ID,
+            String.format("A field and a node share the ID '%s'.", id));
     }
 
     public static SdkInconsistencyException missingPrivacyCodeField(String fieldId) {
@@ -125,5 +136,35 @@ public class SdkInconsistencyException extends IllegalStateException {
     public static SdkInconsistencyException unknownDataType(String fieldType) {
         return new SdkInconsistencyException(ErrorCode.UNKNOWN_DATA_TYPE,
                 String.format(UNKNOWN_DATA_TYPE, fieldType));
+    }
+
+    public static SdkInconsistencyException rootNodeNotFound() {
+        return new SdkInconsistencyException(ErrorCode.ROOT_NODE_NOT_FOUND,
+                "The SDK defines no root node.");
+    }
+
+    public static SdkInconsistencyException unknownCodelist(String fieldId, String codelistId) {
+        return new SdkInconsistencyException(ErrorCode.UNKNOWN_CODELIST,
+                String.format("Field '%s' refers to unknown codelist '%s'.", fieldId, codelistId));
+    }
+
+    public static SdkInconsistencyException missingUnitField(String fieldId) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_ATTRIBUTE_FIELD,
+                String.format("Displaying the unit of field '%s' requires a supplementary attribute field.", fieldId));
+    }
+
+    public static SdkInconsistencyException missingCodelistForField(String fieldId) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_CODELIST,
+                String.format("Displaying a code label for field '%s' requires a codelist.", fieldId));
+    }
+
+    public static SdkInconsistencyException missingUnitCodelist(String dataType) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_CODELIST,
+                String.format("Displaying the unit of a calculated '%s' requires a unit codelist.", dataType));
+    }
+
+    public static SdkInconsistencyException missingReferenceType(String property) {
+        return new SdkInconsistencyException(ErrorCode.MISSING_REFERENCE_TYPE,
+                String.format("The identifier reference '%s' has no declared dataType.", property));
     }
 }
