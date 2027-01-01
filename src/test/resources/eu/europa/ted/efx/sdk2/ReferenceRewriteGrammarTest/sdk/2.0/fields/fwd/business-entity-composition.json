@@ -1,0 +1,231 @@
+{
+  "id": "Notice",
+  "properties": [
+    {
+      "name": "books",
+      "type": "entity",
+      "entityType": "Book",
+      "nodeId": "ND-Book",
+      "properties": [
+        {
+          "name": "publicationDate",
+          "type": "primitive",
+          "primitiveType": "date",
+          "fieldId": "BT-24-Book"
+        },
+        {
+          "name": "publicationTime",
+          "type": "primitive",
+          "primitiveType": "time",
+          "fieldId": "BT-25-Book"
+        },
+        {
+          "name": "identifier",
+          "type": "primitive",
+          "primitiveType": "id",
+          "fieldId": "BT-1-Book"
+        },
+        {
+          "name": "tags",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-2-Book"
+        },
+        {
+          "name": "price",
+          "type": "primitive",
+          "primitiveType": "number",
+          "fieldId": "BT-3-Book"
+        },
+        {
+          "name": "title",
+          "type": "primitive",
+          "primitiveType": "text-multilingual",
+          "fieldId": "BT-5-Book"
+        },
+        {
+          "name": "authorReference",
+          "type": "primitive",
+          "primitiveType": "id-ref",
+          "fieldId": "BT-4-Book"
+        },
+        {
+          "name": "_lookup_authorReference_",
+          "type": "entity",
+          "entityType": "Author",
+          "nodeId": "ND-Author"
+        },
+        {
+          "name": "dispatchAddress",
+          "type": "entity",
+          "entityType": "Address",
+          "nodeId": "ND-BookAddress",
+          "properties": [
+            {
+              "name": "city",
+              "type": "primitive",
+              "primitiveType": "text",
+              "fieldId": "BT-9-Book"
+            }
+          ]
+        },
+        {
+          "name": "editionIdentifiers",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-11-Book"
+        },
+        {
+          "name": "dateText",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-12-Book"
+        },
+        {
+          "name": "timeText",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-13-Book"
+        },
+        {
+          "name": "classificationCodes",
+          "type": "primitive",
+          "primitiveType": "code",
+          "fieldId": "BT-14-Book"
+        },
+        {
+          "name": "editions",
+          "type": "entity",
+          "entityType": "Edition",
+          "nodeId": "ND-Edition",
+          "properties": [
+            {
+              "name": "caption",
+              "type": "primitive",
+              "primitiveType": "text",
+              "fieldId": "BT-15-Book"
+            }
+          ]
+        },
+        {
+          "name": "imprintName",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-16-Book"
+        },
+        {
+          "name": "imprintCode",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-21-Book"
+        },
+        {
+          "name": "printingName",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-17-Book"
+        },
+        {
+          "name": "printingCode",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-22-Book"
+        }
+      ]
+    },
+    {
+      "name": "authors",
+      "type": "entity",
+      "entityType": "Author",
+      "nodeId": "ND-Author",
+      "properties": [
+        {
+          "name": "identifier",
+          "type": "primitive",
+          "primitiveType": "id",
+          "fieldId": "BT-6-Author"
+        },
+        {
+          "name": "name",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-7-Author"
+        },
+        {
+          "name": "address",
+          "type": "entity",
+          "entityType": "Address",
+          "nodeId": "ND-AuthorAddress",
+          "properties": [
+            {
+              "name": "city",
+              "type": "primitive",
+              "primitiveType": "text",
+              "fieldId": "BT-10-Author"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "featured",
+      "type": "entity",
+      "entityType": "FeaturedAuthor",
+      "nodeId": "ND-Featured",
+      "properties": [
+        {
+          "name": "_self_",
+          "type": "primitive",
+          "primitiveType": "id-ref",
+          "fieldId": "BT-8-Featured"
+        },
+        {
+          "name": "_lookup_self_",
+          "type": "entity",
+          "entityType": "ListedAuthor",
+          "nodeId": "ND-Author"
+        },
+        {
+          "name": "name",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-7-Author"
+        }
+      ]
+    },
+    {
+      "name": "editions",
+      "type": "entity",
+      "entityType": "Edition",
+      "nodeId": "ND-Edition",
+      "properties": [
+        {
+          "name": "shelfMark",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-23-Book"
+        }
+      ]
+    },
+    {
+      "name": "shelves",
+      "type": "entity",
+      "entityType": "Shelf",
+      "nodeId": "ND-Shelf",
+      "properties": [
+        {
+          "name": "code",
+          "type": "primitive",
+          "primitiveType": "text",
+          "fieldId": "BT-18-Shelf"
+        }
+      ]
+    },
+    {
+      "name": "ticketValues",
+      "type": "primitive",
+      "primitiveType": "text",
+      "fieldId": "BT-20-Catalogue"
+    }
+  ]
+}

@@ -4,12 +4,10 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C01-001",
-        "fields" : [ "BT-00-Text" ],
-        "nodes" : [ "ND-SubNode" ]
+        "fields" : [ "BT-00-Text" ]
       }, {
         "ruleId" : "R-C01-002",
-        "fields" : [ "BT-01-SubSubNode-Text" ],
-        "nodes" : [ "ND-SubNode" ]
+        "fields" : [ "BT-01-SubSubNode-Text" ]
       } ]
     },
     "requiredBy" : {
@@ -22,8 +20,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C01-003",
-        "fields" : [ "BT-00-Repeatable-Text" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Repeatable-Text" ]
       } ]
     }
   }, {
@@ -31,12 +28,10 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C01-004",
-        "fields" : [ "BT-00-Code", "BT-01-SubNode-Text" ],
-        "nodes" : [ "ND-Root", "ND-SubNode" ]
+        "fields" : [ "BT-00-Code", "BT-01-SubNode-Text" ]
       }, {
         "ruleId" : "R-C01-005",
-        "fields" : [ "BT-00-Indicator" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Code", "BT-00-Indicator" ]
       } ]
     },
     "requiredBy" : {
@@ -63,8 +58,7 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C02-002",
-        "fields" : [ "BT-00-StartDate" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-StartDate" ]
       } ]
     }
   }, {
@@ -72,7 +66,6 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C02-003",
-        "nodes" : [ "ND-Root" ],
         "codelists" : [ "accessibility" ]
       } ]
     },
@@ -122,28 +115,12 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-C01-006",
-        "fields" : [ "BT-00-Text-In-Repeatable-Node" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text-In-Repeatable-Node" ]
       } ]
     },
     "requiredBy" : {
       "assert" : {
         "fields" : [ "BT-00-Text-In-Repeatable-Node" ]
-      }
-    }
-  }, {
-    "id" : "ND-SubNode",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-01-SubNode-Text", "BT-00-Text" ]
-      }
-    }
-  }, {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Number", "BT-00-Text", "BT-00-EndDate", "BT-00-Code" ],
-        "nodes" : [ "ND-RepeatableNode" ]
       }
     }
   } ]

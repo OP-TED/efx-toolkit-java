@@ -1,0 +1,49 @@
+{
+  "hierarchy": [
+    {
+      "id": "Notice",
+      "nodeId": "ND-Root",
+      "repeatable": false
+    },
+    {
+      "id": "Book",
+      "nodeId": "ND-Book",
+      "repeatable": true,
+      "instanceIdentifier": {
+        "identifierFieldId": "BT-1-Book"
+      }
+    },
+    {
+      "id": "Author",
+      "nodeId": "ND-Author",
+      "repeatable": true,
+      "instanceIdentifier": {
+        "identifierFieldId": "BT-6-Author"
+      }
+    },
+    {
+      "id": "ListedAuthor",
+      "nodeId": "ND-Author",
+      "parentId": "Author"
+    },
+    {
+      "id": "FeaturedAuthor",
+      "nodeId": "ND-Featured",
+      "repeatable": true,
+      "parentId": "ListedAuthor"
+    },
+    {
+      "id": "Address"
+    },
+    {
+      "id": "Edition",
+      "nodeId": "ND-Edition",
+      "repeatable": true
+    },
+    {
+      "id": "Shelf",
+      "nodeId": "ND-Shelf",
+      "repeatable": true
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "fields": [
+    {
+      "id": "BT-137-Lot", "btId": "BT-137", "name": "Lot identifier",
+      "type": "id", "parentNodeId": "ND-Lot", "repeatable": false,
+      "xpathAbsolute": "/*/cac:ProcurementProjectLot[cbc:ID/@schemeName='Lot']/cbc:ID",
+      "xpathRelative": "cbc:ID"
+    },
+    {
+      "id": "BT-999-Lot-Link", "btId": "BT-999", "name": "Related lot",
+      "type": "id-ref", "parentNodeId": "ND-Lot", "repeatable": false,
+      "xpathAbsolute": "/*/cac:ProcurementProjectLot[cbc:ID/@schemeName='Lot']/cbc:RelatedLotID",
+      "xpathRelative": "cbc:RelatedLotID", "referencedBusinessEntityIds": ["Lot"]
+    },
+    {
+      "id": "BT-999-Lot-Nested", "btId": "BT-999", "name": "Related lot in tendering terms",
+      "type": "id-ref", "parentNodeId": "ND-LotTenderingTerms", "repeatable": false,
+      "xpathAbsolute": "/*/cac:ProcurementProjectLot[cbc:ID/@schemeName='Lot']/cac:TenderingTerms/cbc:RelatedLotID",
+      "xpathRelative": "cbc:RelatedLotID", "referencedBusinessEntityIds": ["Lot"]
+    }
+  ],
+  "hierarchy": [
+    {"id": "Notice", "nodeId": "ND-Root"},
+    {"id": "Lot", "nodeId": "ND-Lot", "instanceIdentifier": {"identifierFieldId": "BT-137-Lot"}},
+    {"id": "LotTenderingTerms"}
+  ],
+  "properties": [
+    {"entityId": "Notice", "name": "lots", "entityType": "Lot", "repeatable": true},
+    {"entityId": "Lot", "name": "identifier", "dataType": "id"},
+    {"entityId": "Lot", "name": "tenderingTerms", "entityType": "LotTenderingTerms"},
+    {"entityId": "Lot", "name": "relatedLot", "dataType": "id-ref", "entityType": "Lot"},
+    {"entityId": "Lot", "name": "_lookup_relatedLot_", "entityType": "Lot"},
+    {"entityId": "LotTenderingTerms", "name": "relatedLot", "dataType": "id-ref", "entityType": "Lot"},
+    {"entityId": "LotTenderingTerms", "name": "_lookup_relatedLot_", "entityType": "Lot"}
+  ],
+  "composition": {
+    "id": "Notice",
+    "properties": [
+      {"name": "lots", "type": "entity", "nodeId": "ND-Lot", "entityType": "Lot", "properties": [
+        {"name": "identifier", "type": "primitive", "primitiveType": "id", "fieldId": "BT-137-Lot"},
+        {"name": "relatedLot", "type": "primitive", "primitiveType": "id-ref", "fieldId": "BT-999-Lot-Link"},
+        {"name": "_lookup_relatedLot_", "type": "entity", "entityType": "Lot", "nodeId": "ND-Lot"},
+        {"name": "tenderingTerms", "type": "entity", "entityType": "LotTenderingTerms", "nodeId": "ND-LotTenderingTerms", "properties": [
+          {"name": "relatedLot", "type": "primitive", "primitiveType": "id-ref", "fieldId": "BT-999-Lot-Nested"},
+          {"name": "_lookup_relatedLot_", "type": "entity", "entityType": "Lot", "nodeId": "ND-Lot"}
+        ]}
+      ]}
+    ]
+  }
+}

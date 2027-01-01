@@ -27,6 +27,7 @@ import eu.europa.ted.efx.model.expressions.scalar.BooleanExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NodePath;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
+import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.expressions.sequence.BooleanSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.NodeSequencePath;
 import eu.europa.ted.efx.model.expressions.sequence.SequencePath;
@@ -69,6 +70,13 @@ class XPathScriptGeneratorTest {
         v1.composeComparisonOperation(
             v1.composeLogicalAnd(new BooleanExpression("a"), new BooleanExpression("b")), "==",
             new BooleanExpression("false()")).getScript());
+  }
+
+  @Test
+  void testSdk1ContextualizesAnExplicitAttributeAxis() {
+    final XPathScriptGeneratorV1 v1 = new XPathScriptGeneratorV1(EfxTranslatorOptions.DEFAULT);
+    assertEquals("attribute::unitCode", v1.contextualizeAttributePath(
+        new StringPath("/*/Item/attribute::unitCode"), new NodePath("/*/Item")).getScript());
   }
 
   @Test

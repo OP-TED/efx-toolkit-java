@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,64 @@ class EfxValidationDependencyExtractorTest extends EfxTestsBase {
   @Test
   void testConditionalRule() throws IOException {
     assertDependencyGraph("testConditionalRule");
+  }
+
+  @Test
+  void otherwiseReportReadsAllConditionsButNoEarlierTests() {
+    var graph = this.extractor.extractDependencyGraph("""
+        ---- STAGE test ----
+        WITH ND-SubNode
+          WHEN BT-00-Code in [...accessibility]
+            ASSERT BT-00-Text is present AS ERROR R-AAA-001 FOR BT-00-Code IN 1;
+          WHEN BT-00-Text-In-Repeatable-Node is present
+            REPORT BT-00-Number > 0 AS ERROR R-AAA-002 FOR BT-00-Phone IN 2;
+          OTHERWISE REPORT BT-00-Indicator == TRUE AS ERROR R-AAA-003 FOR BT-00-Email IN 1;
+        """);
+    var first = graph.getOrCreateFieldEntry("BT-00-Code").getAssertDependencies().getFirst();
+    assertEquals(Set.of("BT-00-Text"), first.getFields());
+    var second = graph.getOrCreateFieldEntry("BT-00-Phone").getAssertDependencies().getFirst();
+    assertEquals(Set.of("BT-00-Text-In-Repeatable-Node", "BT-00-Number"), second.getFields());
+    assertEquals(Set.of(), second.getCodelists());
+    var fallback = graph.getOrCreateFieldEntry("BT-00-Email").getAssertDependencies().getFirst();
+    assertEquals(Set.of("BT-00-Code", "BT-00-Text-In-Repeatable-Node", "BT-00-Indicator"), fallback.getFields());
+    assertEquals(Set.of("ND-RepeatableNode"), fallback.getNodes());
+    assertEquals(Set.of("accessibility"), fallback.getCodelists());
+  }
+
+  @Test
+  void onlyConditionsOfTheSameRuleSetReachASemanticFallback() {
+    var graph = this.extractor.extractDependencyGraph("""
+        ---- STAGE test ----
+        WITH ND-Root
+          WHEN BT-00-Text is present
+            ASSERT TRUE AS ERROR R-AAA-001 FOR BT-00-Number IN * SCOPE @POST;
+          OTHERWISE ASSERT IS NOT EMPTY AS ERROR R-AAA-002 FOR BT-00-Text-In-Repeatable-Node IN *;
+        WITH ND-Root
+          WHEN BT-00-Indicator == TRUE
+            ASSERT TRUE AS ERROR R-AAA-003 FOR BT-00-Phone IN *;
+          OTHERWISE ASSERT IS NOT PRESENT AS ERROR R-AAA-004 FOR BT-00-Email IN *;
+        """);
+    var first = graph.getOrCreateFieldEntry("BT-00-Text-In-Repeatable-Node").getAssertDependencies().getFirst();
+    assertEquals(Set.of("BT-00-Text"), first.getFields());
+    assertEquals(Set.of("ND-RepeatableNode"), first.getNodes());
+    assertEquals(Set.of("BT-00-Text-In-Repeatable-Node"),
+        graph.getOrCreateFieldEntry("BT-00-Text").getRequiredByAssertFields());
+    var second = graph.getOrCreateFieldEntry("BT-00-Email").getAssertDependencies().getFirst();
+    assertEquals(Set.of("BT-00-Indicator"), second.getFields());
+    assertEquals(Set.of(), second.getNodes());
+  }
+
+  @Test
+  void aFixedNodeCanBeAValidationTargetWithoutBeingATrigger() {
+    var graph = this.extractor.extractDependencyGraph("""
+        ---- STAGE test ----
+        WITH ND-Root
+          ASSERT ND-NonRepeatableSubNode is present AS ERROR R-AAA-001 FOR ND-SubNode IN *;
+        """);
+    var target = graph.getOrCreateNodeEntry("ND-SubNode");
+    assertEquals(Set.of("ND-RepeatableNode"), target.getAssertDependencies().getFirst().getNodes());
+    assertEquals(Set.of("ND-SubNode"), graph.getOrCreateNodeEntry("ND-RepeatableNode").getRequiredByAssertNodes());
+    assertEquals(2, graph.getNodeEntries().size());
   }
 
   @Test

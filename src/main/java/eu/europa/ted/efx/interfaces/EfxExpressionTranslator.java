@@ -23,7 +23,10 @@ package eu.europa.ted.efx.interfaces;
 public interface EfxExpressionTranslator {
 
   /**
-   * Translate the given EFX expression,
+   * Translate a standalone expression or selector. In EFX 2 the caller evaluates the script
+   * once against the notice. A calculation returns the values computed for each occurrence
+   * selected by WITH. A selector returns each matching element or attribute once in document
+   * order. EFX 1 keeps the declared occurrence as the starting point for relative references.
    * 
    * @param expression A string containing the EFX expression to be translated.
    * @param expressionParameters The values of any parameters that the given expression expects.

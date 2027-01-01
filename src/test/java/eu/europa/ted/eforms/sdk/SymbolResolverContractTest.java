@@ -22,13 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException;
 import eu.europa.ted.efx.exceptions.SymbolResolutionException.ErrorCode;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
@@ -94,13 +92,21 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
-  @DisplayName("getRootCodelistOfField throws NO_CODELIST_FOR_FIELD for non-code field")
-  protected void getRootCodelistOfField_nonCodeField_throwsException() {
-    SymbolResolutionException ex = assertThrows(
-        SymbolResolutionException.class,
-        () -> resolver.getRootCodelistOfField("BT-12-Text"));
+  @DisplayName("A field without a codelist has no root codelist")
+  protected void getRootCodelistOfField_nonCodeField_returnsNull() {
+    assertNull(this.resolver.getRootCodelistOfField("BT-12-Text"));
+  }
 
-    assertEquals(ErrorCode.NO_CODELIST_FOR_FIELD, ex.getErrorCode());
+  @Test
+  protected void optionalLookupsStillRejectUnknownFields() {
+    String unknown = "BT-999-Unknown";
+    assertAll(
+        () -> assertEquals(ErrorCode.UNKNOWN_SYMBOL, assertThrows(SymbolResolutionException.class,
+            () -> this.resolver.getRootCodelistOfField(unknown)).getErrorCode()),
+        () -> assertEquals(ErrorCode.UNKNOWN_SYMBOL, assertThrows(SymbolResolutionException.class,
+            () -> this.resolver.getAttributeFieldIdOfField(unknown)).getErrorCode()),
+        () -> assertEquals(ErrorCode.UNKNOWN_SYMBOL, assertThrows(SymbolResolutionException.class,
+            () -> this.resolver.getAttributeFieldIdOfField(unknown, "currencyID")).getErrorCode()));
   }
 
   // Repeatability
@@ -288,24 +294,26 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
+  @SuppressWarnings("removal")
   @DisplayName("Non-repeatable attribute field without attribute returns ScalarPath")
   protected void nonRepeatableAttributeField_withoutAttribute_shouldReturnScalarPath() {
-    assertFalse(resolver.isFieldRepeatableFromContext("BT-00-Attribute", null),
+    assertFalse(this.resolver.isFieldRepeatableFromContext("BT-00-Attribute", null),
         "Precondition: attribute field should NOT be repeatable from root");
 
-    PathExpression path = resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute");
+    PathExpression path = this.resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute");
 
     assertTrue(path instanceof ScalarPath,
         "Non-repeatable attribute field without @attribute should return ScalarPath, got: " + path.getClass().getSimpleName());
   }
 
   @Test
+  @SuppressWarnings("removal")
   @DisplayName("Attribute field in repeatable node without attribute returns SequencePath")
   protected void attributeInRepeatableNode_withoutAttribute_shouldReturnSequencePath() {
-    assertTrue(resolver.isFieldRepeatableFromContext("BT-00-Attribute-In-Repeatable-Node", null),
+    assertTrue(this.resolver.isFieldRepeatableFromContext("BT-00-Attribute-In-Repeatable-Node", null),
         "Precondition: attribute field in repeatable node should be repeatable from root");
 
-    PathExpression path = resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute-In-Repeatable-Node");
+    PathExpression path = this.resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute-In-Repeatable-Node");
 
     assertTrue(path instanceof SequencePath,
         "Attribute field in repeatable node without @attribute should return SequencePath, got: " + path.getClass().getSimpleName());
@@ -525,9 +533,9 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
-  @DisplayName("getAttributeNameFromAttributeField returns attribute name")
-  protected void getAttributeNameFromAttributeField_returnsAttributeName() {
-    String attrName = resolver.getAttributeNameFromAttributeField("BT-00-Attribute");
+  @DisplayName("getAttributeNameOfAttributeField returns attribute name")
+  protected void getAttributeNameOfAttributeField_returnsAttributeName() {
+    String attrName = this.resolver.getAttributeNameOfAttributeField("BT-00-Attribute");
     assertEquals("Attribute", attrName);
   }
 
@@ -547,9 +555,10 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
+  @SuppressWarnings("removal")
   @DisplayName("Attribute field without attribute returns StringPath")
   protected void getAbsolutePathOfFieldWithoutTheAttribute_returnsStringPath() {
-    PathExpression path = resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute");
+    PathExpression path = this.resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-Attribute");
 
     assertEquals(StringPath.class, path.getClass(),
         "Attribute field without attribute should return StringPath");
@@ -557,9 +566,10 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
+  @SuppressWarnings("removal")
   @DisplayName("Code attribute field without attribute returns StringPath")
   protected void getAbsolutePathOfFieldWithoutTheAttribute_codeAttribute_returnsStringPath() {
-    PathExpression path = resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-CodeAttribute");
+    PathExpression path = this.resolver.getAbsolutePathOfFieldWithoutTheAttribute("BT-00-CodeAttribute");
 
     assertEquals(StringPath.class, path.getClass(),
         "Code attribute field without attribute should return StringPath");
@@ -573,28 +583,40 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
-  @DisplayName("getAttributeFieldIdOfField throws for a field without an attribute field")
-  protected void getAttributeFieldIdOfField_fieldWithoutAttributeField_throws() {
-    assertThrows(SymbolResolutionException.class,
-        () -> resolver.getAttributeFieldIdOfField("BT-00-Text"));
+  @DisplayName("A known field can have no attribute name or supplementary attribute")
+  protected void absentAttributeMetadataReturnsNull() {
+    assertNull(this.resolver.getAttributeNameOfAttributeField("BT-00-Text"));
+    assertNull(this.resolver.getAttributeFieldIdOfField("BT-00-Text"));
+    assertNull(this.resolver.getAttributeFieldIdOfField("BT-00-Text", "listName"));
+    assertEquals("BT-00-Amount-Currency", this.resolver.getAttributeFieldIdOfField("BT-00-Amount", "currencyID"));
   }
 
   @Test
-  @DisplayName("getAttributeFieldCodelistIdFromDataType returns the root codelist of the supplementary component")
-  protected void getAttributeFieldCodelistIdFromDataType_duration_returnsTimeperiod() {
-    assertEquals("timeperiod", resolver.getAttributeFieldCodelistIdFromDataType("duration"));
+  @SuppressWarnings("removal")
+  @DisplayName("The deprecated attribute lookups delegate to the renamed methods")
+  protected void deprecatedAttributeLookupsDelegateToTheRenamedMethods() {
+    assertEquals(this.resolver.getAttributeNameOfAttributeField("BT-00-Attribute"),
+        this.resolver.getAttributeNameFromAttributeField("BT-00-Attribute"));
+    assertEquals(this.resolver.getAttributeFieldCodelistIdOfDataType("duration"),
+        this.resolver.getAttributeFieldCodelistIdFromDataType("duration"));
   }
 
   @Test
-  @DisplayName("getAttributeFieldCodelistIdFromDataType returns null for a data type without supplementary component")
-  protected void getAttributeFieldCodelistIdFromDataType_text_returnsNull() {
-    assertNull(resolver.getAttributeFieldCodelistIdFromDataType("text"));
+  @DisplayName("getAttributeFieldCodelistIdOfDataType returns the root codelist of the supplementary component")
+  protected void getAttributeFieldCodelistIdOfDataType_duration_returnsTimeperiod() {
+    assertEquals("timeperiod", this.resolver.getAttributeFieldCodelistIdOfDataType("duration"));
   }
 
   @Test
-  @DisplayName("getAttributeFieldCodelistIdFromDataType returns null for a supplementary component without codes")
-  protected void getAttributeFieldCodelistIdFromDataType_code_returnsNull() {
-    assertNull(resolver.getAttributeFieldCodelistIdFromDataType("code"));
+  @DisplayName("getAttributeFieldCodelistIdOfDataType returns null for a data type without supplementary component")
+  protected void getAttributeFieldCodelistIdOfDataType_text_returnsNull() {
+    assertNull(this.resolver.getAttributeFieldCodelistIdOfDataType("text"));
+  }
+
+  @Test
+  @DisplayName("getAttributeFieldCodelistIdOfDataType returns null for a supplementary component without codes")
+  protected void getAttributeFieldCodelistIdOfDataType_code_returnsNull() {
+    assertNull(this.resolver.getAttributeFieldCodelistIdOfDataType("code"));
   }
 
   @Test
@@ -630,13 +652,10 @@ public abstract class SymbolResolverContractTest {
   }
 
   @Test
-  @DisplayName("getAllNoticeSubtypes returns notice types")
-  protected void getAllNoticeSubtypes_returnsNoticeTypes() {
-    var noticeTypes = resolver.getAllNoticeSubtypes();
-
-    assertNotNull(noticeTypes, "Should return list of notice types");
+  @DisplayName("getNoticeSubtypeIds returns all notice subtype IDs")
+  protected void getNoticeSubtypeIds_returnsNoticeSubtypeIds() {
     assertEquals(List.of("1", "10", "11", "2", "3", "4", "5", "9", "E1", "E2", "X01"),
-        noticeTypes.stream().map(SdkNoticeSubtype::getId).sorted().collect(Collectors.toList()));
+        this.resolver.getNoticeSubtypeIds().stream().sorted().toList());
   }
 
   // Privacy settings

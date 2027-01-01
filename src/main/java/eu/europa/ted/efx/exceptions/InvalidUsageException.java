@@ -33,7 +33,14 @@ public class InvalidUsageException extends EfxCompilationException {
     public enum ErrorCode {
         SHORTHAND_REQUIRES_CODE_OR_INDICATOR,
         SHORTHAND_REQUIRES_FIELD_CONTEXT,
+        SHORTHAND_REQUIRES_CONTEXT,
+        LABEL_REQUIRES_FIELD,
+        LABEL_REQUIRES_NODE,
+        LABEL_REQUIRES_INDICATOR,
+        INVALID_SYMBOLIC_ASSET_ID,
+        UNKNOWN_SHORTHAND_LABEL_TYPE,
         INVALID_NOTICE_SUBTYPE_RANGE_ORDER,
+        ATTRIBUTE_ON_ATTRIBUTE,
         FIELD_NOT_WITHHOLDABLE,
         TEMPLATE_ONLY_FUNCTION,
         UNSUPPORTED_REGEX_CONSTRUCT,
@@ -60,9 +67,15 @@ public class InvalidUsageException extends EfxCompilationException {
         DATE_TIME_API_PARAMETER
     }
 
-    private static final String SHORTHAND_REQUIRES_CODE_OR_INDICATOR = "'#{%1$s}' needs a field of type 'code' or 'indicator', but '%1$s' is of type '%2$s'.";
+    private static final String SHORTHAND_REQUIRES_CODE_OR_INDICATOR = "'%s' needs a field of type 'code' or 'indicator', but '%s' is of type '%s'.";
+    private static final String INVALID_SYMBOLIC_ASSET_ID = "Invalid label reference '%s'. Expected a field or node ID or an entity path.";
+    private static final String UNKNOWN_SHORTHAND_LABEL_TYPE = "Unknown shorthand label type '%s'. Use #{asset-type|label-type|asset-id} for a custom label, or #{{field}} for the label of a field value.";
+    private static final String LABEL_REQUIRES_FIELD = "The label requires a field, but '%s' refers to a node.";
+    private static final String LABEL_REQUIRES_NODE = "The label requires a node, but '%s' refers to a field.";
+    private static final String LABEL_REQUIRES_INDICATOR = "An indicator label requires an indicator field, but '%s' has type '%s'.";
     private static final String SHORTHAND_REQUIRES_FIELD_CONTEXT = "'%s' can only be used when the context is a field.";
     private static final String INVALID_NOTICE_SUBTYPE_RANGE_ORDER = "Notice subtype range '%s-%s' is not in ascending order.";
+    private static final String ATTRIBUTE_ON_ATTRIBUTE = "Cannot read '%s' from field '%s' because it already represents an attribute.";
     private static final String FIELD_NOT_WITHHOLDABLE = "Field '%s' is always published and cannot be withheld from publication.";
     private static final String TEMPLATE_ONLY_FUNCTION = "%s can only be used in templates, not in expressions or validation rules.";
     private static final String UNSUPPORTED_REGEX_CONSTRUCT = "Invalid regex pattern %s at position %d: %s";
@@ -110,7 +123,38 @@ public class InvalidUsageException extends EfxCompilationException {
     }
 
     public static InvalidUsageException shorthandRequiresCodeOrIndicator(ParserRuleContext ctx, String fieldName, String fieldType) {
-        return new InvalidUsageException(ErrorCode.SHORTHAND_REQUIRES_CODE_OR_INDICATOR, ctx, SHORTHAND_REQUIRES_CODE_OR_INDICATOR, fieldName, fieldType);
+        return indirectLabelRequiresCodeOrIndicator(ctx, "#{" + fieldName + "}", fieldName, fieldType);
+    }
+
+    public static InvalidUsageException indirectLabelRequiresCodeOrIndicator(ParserRuleContext ctx,
+            String label, String fieldName, String fieldType) {
+        return new InvalidUsageException(ErrorCode.SHORTHAND_REQUIRES_CODE_OR_INDICATOR, ctx,
+                SHORTHAND_REQUIRES_CODE_OR_INDICATOR, label, fieldName, fieldType);
+    }
+
+    public static InvalidUsageException invalidSymbolicAssetId(Token id) {
+        return new InvalidUsageException(ErrorCode.INVALID_SYMBOLIC_ASSET_ID, id, INVALID_SYMBOLIC_ASSET_ID, id.getText());
+    }
+
+    public static InvalidUsageException shorthandRequiresContext(ParserRuleContext ctx) {
+        return new InvalidUsageException(ErrorCode.SHORTHAND_REQUIRES_CONTEXT, ctx,
+                "A contextual label needs a field or node context. Name the asset explicitly.");
+    }
+
+    public static InvalidUsageException unknownShorthandLabelType(Token type) {
+        return new InvalidUsageException(ErrorCode.UNKNOWN_SHORTHAND_LABEL_TYPE, type, UNKNOWN_SHORTHAND_LABEL_TYPE, type.getText());
+    }
+
+    public static InvalidUsageException labelRequiresField(ParserRuleContext ctx, String name) {
+        return new InvalidUsageException(ErrorCode.LABEL_REQUIRES_FIELD, ctx, LABEL_REQUIRES_FIELD, name);
+    }
+
+    public static InvalidUsageException labelRequiresNode(ParserRuleContext ctx, String name) {
+        return new InvalidUsageException(ErrorCode.LABEL_REQUIRES_NODE, ctx, LABEL_REQUIRES_NODE, name);
+    }
+
+    public static InvalidUsageException labelRequiresIndicator(ParserRuleContext ctx, String name, String type) {
+        return new InvalidUsageException(ErrorCode.LABEL_REQUIRES_INDICATOR, ctx, LABEL_REQUIRES_INDICATOR, name, type);
     }
 
     public static InvalidUsageException shorthandRequiresFieldContext(ParserRuleContext ctx, String shorthandType) {
@@ -119,6 +163,11 @@ public class InvalidUsageException extends EfxCompilationException {
 
     public static InvalidUsageException invalidNoticeSubtypeRangeOrder(String start, String end) {
         return new InvalidUsageException(ErrorCode.INVALID_NOTICE_SUBTYPE_RANGE_ORDER, INVALID_NOTICE_SUBTYPE_RANGE_ORDER, start, end);
+    }
+
+    public static InvalidUsageException attributeOnAttribute(ParserRuleContext attribute, String fieldId) {
+        return new InvalidUsageException(ErrorCode.ATTRIBUTE_ON_ATTRIBUTE, attribute, ATTRIBUTE_ON_ATTRIBUTE,
+                attribute.getText(), fieldId);
     }
 
     public static InvalidUsageException fieldNotWithholdable(ParserRuleContext ctx, String fieldId) {

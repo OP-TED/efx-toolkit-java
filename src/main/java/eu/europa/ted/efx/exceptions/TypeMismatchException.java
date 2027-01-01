@@ -53,7 +53,7 @@ public class TypeMismatchException extends EfxCompilationException {
     private static final String FIELD_IS_MULTILINGUAL = "Field '%s' is multilingual and has one value per language: use :preferredLanguageText to select the preferred language, or an index [at n] to select a specific value.";
     private static final String NODE_CONTEXT_AS_VALUE = "%s refers to node '%s', which has no value: only field context variables can be used as values.";
     private static final String IDENTIFIER_IS_SEQUENCE = "%s is declared as a sequence.";
-    private static final String DICTIONARY_IS_SEQUENCE = "Dictionary lookup '$%s' returns a sequence: use an index to select a single value, as in $%s['key'][at 1].";
+    private static final String DICTIONARY_IS_SEQUENCE = "Dictionary lookup '$%s' returns a sequence: use an index to select a single value, as in $%s[of 'key'][at 1].";
 
     private final ErrorCode errorCode;
 
@@ -64,6 +64,12 @@ public class TypeMismatchException extends EfxCompilationException {
 
     public ErrorCode getErrorCode() {
         return this.errorCode;
+    }
+
+    /** A property of a field cannot be applied to a node. */
+    public static TypeMismatchException fieldMentionRequired(ParserRuleContext ctx) {
+        return new TypeMismatchException(ErrorCode.CANNOT_CONVERT, ctx, CANNOT_CONVERT,
+                "a field name", "a node name");
     }
 
     /**

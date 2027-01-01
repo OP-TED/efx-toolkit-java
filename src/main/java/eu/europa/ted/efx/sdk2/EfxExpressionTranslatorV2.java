@@ -22,8 +22,6 @@ import java.util.function.Function;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.ParserRuleContext;
-import org.antlr.v4.runtime.tree.TerminalNode;
 
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
@@ -32,17 +30,22 @@ import eu.europa.ted.efx.exceptions.TypeMismatchException;
 import eu.europa.ted.efx.interfaces.EfxExpressionTranslator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
+import eu.europa.ted.efx.model.Context;
+import eu.europa.ted.efx.model.ParsedEntity;
 import eu.europa.ted.efx.model.constructs.ParameterType;
 import eu.europa.ted.efx.model.expressions.Expression;
 import eu.europa.ted.efx.model.expressions.PathExpression;
 import eu.europa.ted.efx.model.expressions.TypedExpression;
-import eu.europa.ted.efx.model.expressions.scalar.StringPath;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
-import eu.europa.ted.efx.sdk2.EfxParser.AttributeReferenceContext;
 import eu.europa.ted.efx.sdk2.EfxParser.ParameterDeclarationContext;
 import eu.europa.ted.efx.sdk2.EfxParser.ParameterValueContext;
-import eu.europa.ted.efx.sdk2.EfxParser.SelectionContext;
+import eu.europa.ted.efx.sdk2.EfxParser.QualifiedReferenceContext;
 import eu.europa.ted.efx.sdk2.EfxParser.SingleExpressionContext;
+import eu.europa.ted.efx.model.constructs.Clause;
+import eu.europa.ted.efx.parser.EfxErrorReportingLexer;
+import eu.europa.ted.efx.translation.Translation;
+import eu.europa.ted.efx.translation.TranslatorListener;
+import eu.europa.ted.efx.translation.EfxExpressionVisitor;
 
 /**
  * The goal of the EfxExpressionTranslator is to take an EFX expression and translate it to a
@@ -104,19 +107,36 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
   }
 
   @Override
-  EfxExpressionVisitor visitorOf(final Translation translation) {
+  protected EfxExpressionVisitor visitorOf(final Translation translation) {
     return this.visitors.apply(translation);
   }
 
   @Override
   public String translateExpression(final String expression, final String... arguments) {
+    var compiled = this.compile(expression, arguments);
+    return compiled.render(this.translation.script());
+  }
+
+  /** The body is read in the scope of one occurrence. The generator combines it with the complete context path. */
+  record StandaloneExpression(PathExpression context, TypedExpression body, boolean selector) implements ParsedEntity {
+    String render(ScriptGenerator script) {
+      // A non-throwing listener can leave an empty expression after a parameter error.
+      if (body.getScript().isEmpty()) {
+        return "";
+      }
+      return selector ? script.composeSelection(context, (PathExpression) body)
+          : script.composeComputation(context, body);
+    }
+  }
+
+  StandaloneExpression compile(final String expression, final String... arguments) {
     final SingleExpressionContext tree =
         this.parserOf(CharStreams.fromString(expression)).singleExpression();
 
     this.expressionArguments = new LinkedList<>(Arrays.asList(arguments));
     this.translate(tree);
 
-    return this.getTranslatedScript();
+    return this.translation.stack().pop(StandaloneExpression.class);
   }
 
   /**
@@ -156,45 +176,22 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
         declaration).at(0, parameterType);
   }
 
-  /**
-   * Used to get the translated target language script, after the walker finished its walk.
-   *
-   * @return The translated code, trimmed
-   */
-  private String getTranslatedScript() {
-    final StringBuilder sb = new StringBuilder(this.translation.stack().size() * 100);
-    while (!this.translation.stack().empty()) {
-      sb.insert(0, '\n').insert(0, this.translation.stack().pop(Expression.class).getScript());
-    }
-    return sb.toString().trim();
-  }
-
   // #region Single expression ------------------------------------------------
 
   @Override
-  public void enterSingleExpression(SingleExpressionContext ctx) {
-    final TerminalNode fieldContext = ctx.FieldId();
-    if (fieldContext != null) {
-      this.translation.efxContext().pushFieldContext(fieldContext.getText());
-    } else {
-      final TerminalNode nodeContext = ctx.NodeId();
-      if (nodeContext != null) {
-        this.translation.efxContext().pushNodeContext(nodeContext.getText());
-      }
-    }
-  }
-
-  /**
-   * Translates the expression after {@code Compute}, once the parameters are declared, and then
-   * leaves the context of the single expression.
-   */
-  @Override
   public void exitSingleExpression(SingleExpressionContext ctx) {
-    if (ctx.expression() != null) {
-      this.translation.stack().push(
-          this.expressions.valueOf(ctx.expression(), COMPUTE).at(0, TypedExpression.class));
+    // The parameter declarations have already been visited, including parameters
+    // used as a position or key in the header itself.
+    Context context = this.expressions.contextOf(ctx.context);
+    this.translation.efxContext().push(context);
+    try {
+      var body = ctx.selection == null
+          ? this.expressions.valueOf(ctx.expression(), COMPUTE).at(0, TypedExpression.class)
+          : this.selection(ctx.selection);
+      this.translation.stack().push(new StandaloneExpression(context.relativePath(), body, ctx.selection != null));
+    } finally {
+      this.translation.efxContext().pop();
     }
-    this.translation.efxContext().pop();
   }
 
   /**
@@ -203,24 +200,12 @@ public class EfxExpressionTranslatorV2 extends TranslatorListener
    * exactly as it would be in an expression, relative to the declared context unless the author
    * wrote it as an absolute reference.
    */
-  @Override
-  public void exitSelection(final SelectionContext ctx) {
-    final AttributeReferenceContext attribute = ctx.attributeReference();
-    if (attribute != null) {
-      this.translation.stack().push(this.translation.script().composeFieldAttributeReference(
-          this.pathOf(attribute.fieldContext()), attribute.attributeName.getText(),
-          StringPath.class));
-    } else {
-      this.translation.stack().push(this.pathOf(ctx.getRuleContext(ParserRuleContext.class, 0)));
+  private PathExpression selection(final QualifiedReferenceContext selection) {
+    if (selection.reference().attributeReference() != null && selection.qualifier().isEmpty()) {
+      // SELECT can read an attribute without a corresponding SDK field.
+      return (PathExpression) this.expressions.visit(selection).expression();
     }
-  }
-
-  /**
-   * @param reference a field or a node, with its predicates
-   * @return the path to the elements it selects
-   */
-  private PathExpression pathOf(final ParserRuleContext reference) {
-    return this.expressions.contextOf(reference).relativePath();
+    return this.expressions.contextOf(selection).relativePath();
   }
 
   // #endregion Single expression ---------------------------------------------

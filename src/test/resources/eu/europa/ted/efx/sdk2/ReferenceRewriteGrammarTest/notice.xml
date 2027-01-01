@@ -1,0 +1,18 @@
+<Notice>
+  <Book><ID>B1</ID><PublicationDate>2024-05-03</PublicationDate><PublicationTime>17:25:30</PublicationTime><DateText>2024-05-03</DateText><TimeText>17:25:30</TimeText><Edition><ID>E1</ID><Caption>Hardback</Caption><ShelfMark>North</ShelfMark><Detail/></Edition><Edition><ID>E2</ID><Caption>Paperback</Caption><ShelfMark>South</ShelfMark><Detail/></Edition><Tag languageID="ENG">red</Tag><Tag languageID="FRA">blue</Tag><Price currencyID="EUR">3</Price><Address><City>Rome</City></Address><AuthorID>A2</AuthorID><Title languageID="ENG">First</Title><Title languageID="FRA">Premier</Title>
+    <Imprint><Name>North</Name><Code>N</Code></Imprint><Printing><Name>First</Name><Code>1</Code></Printing><Printing><Name>Second</Name><Code>2</Code></Printing>
+    <ClassificationCode listName="first-scheme">A1</ClassificationCode>
+    <ClassificationCode listName="second-scheme" source="catalogue" rank="07">B2</ClassificationCode>
+  </Book>
+  <Book><ID>B2</ID><Imprint><Name>South</Name><Code>S</Code></Imprint><Tag languageID="ENG">red</Tag><Price currencyID="GBP">5</Price><AuthorID>A2</AuthorID><Title languageID="ENG">Second</Title></Book>
+  <Book><ID>B3</ID><Price>7</Price><AuthorID>absent</AuthorID></Book>
+  <Author><ID>A1</ID><Name>Ada</Name></Author>
+  <Author><ID>A2</ID><Name>Bo</Name><Address><City>Oslo</City></Address></Author>
+  <Featured><AuthorID>A2</AuthorID></Featured>
+  <Featured><AuthorID>A1</AuthorID></Featured>
+  <Catalogue>
+    <Desk/><Desk/>
+    <Shelf><Code>S1</Code></Shelf><Shelf><Code>S2</Code></Shelf>
+    <Ticket><Key>K1</Key><Value>First</Value></Ticket><Ticket><Key>K2</Key><Value>Second</Value></Ticket>
+  </Catalogue>
+</Notice>

@@ -1,0 +1,11 @@
+{
+  "noticeSubTypes": [
+    {
+      "subTypeId": "1",
+      "documentType": "CN",
+      "formType": "competition",
+      "type": "library",
+      "description": "Library notice"
+    }
+  ]
+}

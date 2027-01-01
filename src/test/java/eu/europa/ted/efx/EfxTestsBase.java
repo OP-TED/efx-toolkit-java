@@ -53,7 +53,11 @@ public abstract class EfxTestsBase {
 
   protected void testExpressionTranslationWithContext(final String expectedTranslation,
       final String context, final String expression) {
-    assertEquals(expectedTranslation, translateExpressionWithContext(context, expression));
+    if (getSdkVersion().startsWith("eforms-sdk-1")) {
+      assertEquals(expectedTranslation, translateExpressionWithContext(context, expression));
+    } else {
+      testComputeExpressionWithContext(expectedTranslation, context, expression);
+    }
   }
 
   protected void testExpressionTranslation(final String expectedTranslation,
@@ -74,7 +78,14 @@ public abstract class EfxTestsBase {
 
   protected void testComputeExpressionWithContext(final String expectedTranslation,
       final String context, final String expression) {
-    assertEquals(expectedTranslation, translateComputeExpressionWithContext(context, expression));
+    var symbols = DependencyFactoryMock.INSTANCE.createSymbolResolver(getSdkVersion(), "");
+    var element = symbols.getDataElement(context);
+    var path = switch (element.kind()) {
+      case NODE -> symbols.getAbsolutePathOfNode(context);
+      case FIELD -> symbols.getAbsolutePathOfField(context);
+    };
+    assertEquals("(" + path.getScript() + ") ! (" + expectedTranslation + ")",
+        translateComputeExpressionWithContext(context, expression));
   }
 
   protected String translateComputeExpressionWithContext(final String context,

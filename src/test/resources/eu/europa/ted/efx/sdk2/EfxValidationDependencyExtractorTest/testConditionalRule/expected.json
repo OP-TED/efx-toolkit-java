@@ -4,11 +4,10 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-T04-001",
-        "fields" : [ "BT-00-Text" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text" ]
       }, {
         "ruleId" : "R-T04-002",
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text" ]
       } ]
     }
   }, {
@@ -19,12 +18,5 @@
       }
     }
   } ],
-  "nodes" : [ {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "fields" : [ "BT-00-Number" ]
-      }
-    }
-  } ]
+  "nodes" : [ ]
 }

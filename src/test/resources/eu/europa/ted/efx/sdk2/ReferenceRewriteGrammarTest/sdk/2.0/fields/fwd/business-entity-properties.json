@@ -1,0 +1,215 @@
+{
+  "properties": [
+    {
+      "entityId": "Book",
+      "name": "publicationDate",
+      "dataType": "date",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "publicationTime",
+      "dataType": "time",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "identifier",
+      "dataType": "id"
+    },
+    {
+      "entityId": "Book",
+      "name": "tags",
+      "dataType": "text",
+      "repeatable": true
+    },
+    {
+      "entityId": "Book",
+      "name": "price",
+      "dataType": "number"
+    },
+    {
+      "entityId": "Book",
+      "name": "title",
+      "dataType": "text-multilingual"
+    },
+    {
+      "entityId": "Book",
+      "name": "authorReference",
+      "dataType": "id-ref",
+      "entityType": "Author"
+    },
+    {
+      "entityId": "Book",
+      "name": "_lookup_authorReference_",
+      "entityType": "Author",
+      "repeatable": false
+    },
+    {
+      "entityId": "Notice",
+      "name": "books",
+      "entityType": "Book",
+      "repeatable": true
+    },
+    {
+      "entityId": "Author",
+      "name": "identifier",
+      "dataType": "id"
+    },
+    {
+      "entityId": "Author",
+      "name": "name",
+      "dataType": "text"
+    },
+    {
+      "entityId": "Notice",
+      "name": "authors",
+      "entityType": "Author",
+      "repeatable": true
+    },
+    {
+      "entityId": "ListedAuthor",
+      "name": "identifier",
+      "dataType": "id",
+      "inherits": "Author"
+    },
+    {
+      "entityId": "ListedAuthor",
+      "name": "name",
+      "dataType": "text",
+      "inherits": "Author"
+    },
+    {
+      "entityId": "ListedAuthor",
+      "name": "address",
+      "entityType": "Address",
+      "inherits": "Author"
+    },
+    {
+      "entityId": "FeaturedAuthor",
+      "name": "_self_",
+      "dataType": "id-ref",
+      "entityType": "ListedAuthor"
+    },
+    {
+      "entityId": "FeaturedAuthor",
+      "name": "_lookup_self_",
+      "entityType": "ListedAuthor",
+      "repeatable": false
+    },
+    {
+      "entityId": "FeaturedAuthor",
+      "name": "name",
+      "dataType": "text",
+      "inherits": "Author"
+    },
+    {
+      "entityId": "Notice",
+      "name": "featured",
+      "entityType": "FeaturedAuthor",
+      "repeatable": true
+    },
+    {
+      "entityId": "Address",
+      "name": "city",
+      "dataType": "text"
+    },
+    {
+      "entityId": "Book",
+      "name": "dispatchAddress",
+      "entityType": "Address"
+    },
+    {
+      "entityId": "Author",
+      "name": "address",
+      "entityType": "Address"
+    },
+    {
+      "entityId": "Book",
+      "name": "editionIdentifiers",
+      "dataType": "text",
+      "repeatable": true
+    },
+    {
+      "entityId": "Book",
+      "name": "dateText",
+      "dataType": "text",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "timeText",
+      "dataType": "text",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "classificationCodes",
+      "dataType": "code",
+      "repeatable": true
+    },
+    {
+      "entityId": "Book",
+      "name": "editions",
+      "entityType": "Edition",
+      "repeatable": true
+    },
+    {
+      "entityId": "Notice",
+      "name": "editions",
+      "entityType": "Edition",
+      "repeatable": true
+    },
+    {
+      "entityId": "Edition",
+      "name": "shelfMark",
+      "dataType": "text"
+    },
+    {
+      "entityId": "Edition",
+      "name": "caption",
+      "dataType": "text"
+    },
+    {
+      "entityId": "Book",
+      "name": "imprintName",
+      "dataType": "text",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "imprintCode",
+      "dataType": "text",
+      "repeatable": false
+    },
+    {
+      "entityId": "Book",
+      "name": "printingName",
+      "dataType": "text",
+      "repeatable": true
+    },
+    {
+      "entityId": "Book",
+      "name": "printingCode",
+      "dataType": "text",
+      "repeatable": true
+    },
+    {
+      "entityId": "Notice",
+      "name": "shelves",
+      "entityType": "Shelf",
+      "repeatable": true
+    },
+    {
+      "entityId": "Shelf",
+      "name": "code",
+      "dataType": "text"
+    },
+    {
+      "entityId": "Notice",
+      "name": "ticketValues",
+      "dataType": "text",
+      "repeatable": true
+    }
+  ]
+}

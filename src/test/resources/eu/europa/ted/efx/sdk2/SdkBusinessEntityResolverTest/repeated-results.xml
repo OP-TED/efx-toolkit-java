@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<Notice
+    xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+    xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+    xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1"
+    xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1">
+  <ext:UBLExtensions>
+    <ext:UBLExtension>
+      <ext:ExtensionContent>
+        <efext:EformsExtension>
+          <efac:NoticeResult>
+            <efac:LotResult>
+              <efac:LotTender>
+                <cbc:ID>T1</cbc:ID>
+              </efac:LotTender>
+              <efac:TenderLot>
+                <cbc:ID>L1</cbc:ID>
+              </efac:TenderLot>
+            </efac:LotResult>
+            <efac:LotTender>
+              <cbc:ID>T1</cbc:ID>
+              <efac:TenderLot>
+                <cbc:ID>L1</cbc:ID>
+              </efac:TenderLot>
+            </efac:LotTender>
+          </efac:NoticeResult>
+          <efac:NoticeResult>
+            <efac:LotTender>
+              <cbc:ID>T1</cbc:ID>
+              <efac:TenderLot>
+                <cbc:ID>L2</cbc:ID>
+              </efac:TenderLot>
+            </efac:LotTender>
+          </efac:NoticeResult>
+        </efext:EformsExtension>
+      </ext:ExtensionContent>
+    </ext:UBLExtension>
+  </ext:UBLExtensions>
+</Notice>

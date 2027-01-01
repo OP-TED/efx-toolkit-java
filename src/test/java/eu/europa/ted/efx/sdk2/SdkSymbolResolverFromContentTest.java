@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,12 +32,15 @@ import eu.europa.ted.eforms.sdk.SdkSymbolResolver;
 import eu.europa.ted.eforms.sdk.SdkVersion;
 import eu.europa.ted.eforms.sdk.entity.SdkCodelist;
 import eu.europa.ted.eforms.sdk.entity.SdkEntityFactory;
-import eu.europa.ted.eforms.sdk.entity.SdkNoticeSubtype;
 import eu.europa.ted.eforms.sdk.repository.SdkFieldRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkNodeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
 import eu.europa.ted.efx.EfxTranslator;
 import eu.europa.ted.efx.EfxTranslatorOptions;
+import eu.europa.ted.efx.exceptions.SymbolResolutionException;
+import eu.europa.ted.efx.references.BusinessEntityResolver;
+import eu.europa.ted.efx.model.references.EntityReference;
+import eu.europa.ted.efx.interfaces.SymbolResolver.DataElement;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
 import eu.europa.ted.efx.model.DecimalFormat;
 import eu.europa.ted.efx.model.PrivacySetting;
@@ -66,10 +68,12 @@ class SdkSymbolResolverFromContentTest {
       new EfxTranslatorOptions("udf", DecimalFormat.EFX_DEFAULT);
 
   private static SdkSymbolResolver fromContent;
+  private static BusinessEntityResolver businessEntities;
 
   private static SdkSymbolResolver fromFolder;
 
   private static Set<String> fieldIds;
+  private static Set<String> nodeIds;
 
   private static JsonNode read(final Path file) throws IOException {
     return new ObjectMapper().readTree(Files.readString(file));
@@ -91,14 +95,31 @@ class SdkSymbolResolverFromContentTest {
     final Map<String, SdkCodelist> codelists = Map.of(TAILORED_CODELIST,
         SdkEntityFactory.getSdkCodelist(version, TAILORED_CODELIST, "2.0.0-alpha.6",
             List.of("no", "not-known", "yes"), Optional.of("applicability")));
-    fromContent = new SdkSymbolResolver(nodes, fields, codelists,
-        SdkRepositoryFactory.getSdkNoticeTypeRepositoryFromJson(version,
-            read(corpus.getSdkRoot().resolve("2.0").resolve("notice-types")
-                .resolve("notice-types.json"))),
-        SdkRepositoryFactory.getSdkDataTypeRepositoryFromJson(version,
-            read(fwd.resolve("data-types.json"))));
+    final var noticeTypes = SdkRepositoryFactory.getSdkNoticeTypeRepositoryFromJson(version,
+        read(corpus.getSdkRoot().resolve("2.0").resolve("notice-types").resolve("notice-types.json")));
+    final var dataTypes = SdkRepositoryFactory.getSdkDataTypeRepositoryFromJson(version,
+        read(fwd.resolve("data-types.json")));
+    fromContent = new SdkSymbolResolver(nodes, fields, codelists, noticeTypes, dataTypes);
+    businessEntities = new BusinessEntityResolver(new SdkSymbolResolver(nodes, fields, codelists, noticeTypes, dataTypes,
+        SdkRepositoryFactory.getSdkBusinessEntityRepositoryFromJson(version,
+            read(fwd.resolve("business-entity-hierarchy.json")),
+            read(fwd.resolve("business-entity-properties.json")),
+            read(fwd.resolve("business-entity-composition.json")), fields, nodes)));
     fromFolder = new SdkSymbolResolver(SDK_VERSION, corpus.getSdkRoot());
     fieldIds = fields.keySet();
+    nodeIds = nodes.keySet();
+  }
+
+  @Test
+  void businessEntityReferencesAreTheSameAsFromTheFolder() {
+    var buyerName = new EntityReference(List.of("buyers"), List.of("name"));
+    var folderEntities = new BusinessEntityResolver(fromFolder);
+    var ids = folderEntities.toFieldReference(buyerName);
+    assertEquals(ids, businessEntities.toFieldReference(buyerName));
+    assertEquals(folderEntities.toEntityReferences(ids),
+        businessEntities.toEntityReferences(ids));
+    assertEquals(SymbolResolutionException.ErrorCode.BUSINESS_ENTITIES_UNAVAILABLE,
+        assertThrows(SymbolResolutionException.class, () -> new BusinessEntityResolver(fromContent)).getErrorCode());
   }
 
   @Test
@@ -119,12 +140,8 @@ class SdkSymbolResolverFromContentTest {
 
   @Test
   void testTheNoticeSubtypes_AreTheSameAsFromTheFolder() {
-    assertEquals(idsOf(fromFolder.getAllNoticeSubtypes()),
-        idsOf(fromContent.getAllNoticeSubtypes()));
-  }
-
-  private static List<String> idsOf(final List<SdkNoticeSubtype> subtypes) {
-    return subtypes.stream().map(SdkNoticeSubtype::getId).collect(Collectors.toList());
+    assertEquals(fromFolder.getNoticeSubtypeIds().stream().sorted().toList(),
+        fromContent.getNoticeSubtypeIds().stream().sorted().toList());
   }
 
   /** A code list built by the application, without the folder, is used as the one read from it. */
@@ -148,6 +165,18 @@ class SdkSymbolResolverFromContentTest {
   void testMissingRepositories_AreRefused() {
     assertThrows(NullPointerException.class,
         () -> new SdkSymbolResolver(null, null, Map.of(), null, null));
+  }
+
+  @Test
+  void suppliedRepositoriesGiveTheSameSequenceOrderAsTheSdkFolder() {
+    for (var id : fieldIds) {
+      var element = DataElement.field(id);
+      assertEquals(fromFolder.getSequenceOrder(element), fromContent.getSequenceOrder(element), id);
+    }
+    for (var id : nodeIds) {
+      var element = DataElement.node(id);
+      assertEquals(fromFolder.getSequenceOrder(element), fromContent.getSequenceOrder(element), id);
+    }
   }
 
   @Test

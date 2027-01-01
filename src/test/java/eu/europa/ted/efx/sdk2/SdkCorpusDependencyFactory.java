@@ -16,7 +16,10 @@ package eu.europa.ted.efx.sdk2;
 import org.antlr.v4.runtime.BaseErrorListener;
 
 import eu.europa.ted.eforms.sdk.ComponentFactory;
+import eu.europa.ted.efx.EfxTranslatorOptions;
+import eu.europa.ted.efx.component.EfxTranslatorFactory;
 import eu.europa.ted.efx.exceptions.ThrowingErrorListener;
+import eu.europa.ted.efx.model.references.Notation;
 import eu.europa.ted.efx.interfaces.MarkupGenerator;
 import eu.europa.ted.efx.interfaces.ScriptGenerator;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
@@ -75,5 +78,39 @@ class SdkCorpusDependencyFactory implements TranslatorDependencyFactory {
   @Override
   public BaseErrorListener createErrorListener() {
     return ThrowingErrorListener.INSTANCE;
+  }
+
+  /** For tests that supply a particular XML item and check the body in that occurrence. */
+  String bodyAtOccurrence(String version, String expression, String... parameters) {
+    var script = this.createScriptGenerator(version, "", EfxTranslatorOptions.DEFAULT);
+    var translator = new EfxExpressionTranslatorV2(this.symbolResolver, script, this.createErrorListener());
+    return translator.compile(expression, parameters).body().getScript();
+  }
+
+  String simplifyExpression(String version, String expression, Notation notation) {
+    try {
+      return EfxTranslatorFactory.getEfxExpressionRewriter(version, this)
+          .simplifyExpression(expression, notation);
+    } catch (InstantiationException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  String simplifyRules(String version, String source, Notation notation) {
+    try {
+      return EfxTranslatorFactory.getEfxRulesRewriter(version, this, EfxTranslatorOptions.DEFAULT)
+          .simplifyRules(source, notation);
+    } catch (InstantiationException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  String simplifyTemplate(String version, String source, Notation notation) {
+    try {
+      return EfxTranslatorFactory.getEfxTemplateRewriter(version, this, EfxTranslatorOptions.DEFAULT)
+          .simplifyTemplate(source, notation);
+    } catch (InstantiationException e) {
+      throw new AssertionError(e);
+    }
   }
 }

@@ -12,16 +12,8 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-T05-001",
-        "fields" : [ "BT-00-Text" ],
-        "nodes" : [ "ND-Root" ]
+        "fields" : [ "BT-00-Text" ]
       } ]
-    }
-  }, {
-    "id" : "ND-Root",
-    "requiredBy" : {
-      "assert" : {
-        "nodes" : [ "ND-SubNode" ]
-      }
     }
   } ]
 }

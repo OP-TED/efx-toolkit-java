@@ -564,15 +564,13 @@ class EfxInvalidOperationV2Test extends EfxTestsBase {
         // A raw value is read from a field
         typeError("ND-SubNode:rawValue", CANNOT_CONVERT,
             "Operator ':rawValue' cannot take 'node'"),
-        typeError("'a':rawValue", CANNOT_CONVERT,
-            "Operator ':rawValue' cannot take 'text'"),
+        syntaxError("'a':rawValue"),
 
         // A date-time is read from a field. It can be subtracted from another, moved by a duration
         // and compared, but not combined otherwise
         typeError("ND-SubNode:dateTime", CANNOT_CONVERT,
             "Operator ':dateTime' cannot take 'node'"),
-        typeError("current-date():dateTime", CANNOT_CONVERT,
-            "Operator ':dateTime' cannot take 'date'"),
+        syntaxError("current-date():dateTime"),
         typeError("current-date-time() + current-date-time()", INCOMPATIBLE_OPERANDS,
             "Operator '+' cannot take 'date-time' and 'date-time'"),
         typeError("P1D - current-date-time()", INCOMPATIBLE_OPERANDS,
@@ -823,14 +821,10 @@ class EfxInvalidOperationV2Test extends EfxTestsBase {
   static Stream<Arguments> invalidReferences() {
     return Stream.of(
         // An attribute and the language properties are read from a field
-        typeError("ND-SubNode/@listName", CANNOT_CONVERT,
-            "Operator '/@listName' cannot take 'node'"),
-        typeError("'a'/@listName", CANNOT_CONVERT,
-            "Operator '/@listName' cannot take 'text'"),
-        typeError("1:preferredLanguage", CANNOT_CONVERT,
-            "Operator ':preferredLanguage' cannot take 'number'"),
-        typeError("1:preferredLanguageText", CANNOT_CONVERT,
-            "Operator ':preferredLanguageText' cannot take 'number'"),
+        syntaxError("'a'@listName"),
+        syntaxError("(BT-00-Code)@listName"),
+        syntaxError("1:preferredLanguage"),
+        syntaxError("1:preferredLanguageText"),
 
         // A node has no value, so it cannot stand in parentheses
         typeError("(ND-SubNode) is present", CANNOT_CONVERT,

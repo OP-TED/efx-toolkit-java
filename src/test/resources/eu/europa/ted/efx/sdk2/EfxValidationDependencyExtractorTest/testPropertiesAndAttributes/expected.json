@@ -4,8 +4,8 @@
     "dependsOn" : {
       "assert" : [ {
         "ruleId" : "R-T10-001",
-        "fields" : [ "BT-195-notice", "BT-198-notice", "BT-00-Text-In-Repeatable-Node", "BT-00-Amount-In-Repeatable-Node-Currency", "BT-00-Amount-In-Repeatable-Node" ],
-        "nodes" : [ "ND-RepeatableNode" ]
+        "fields" : [ "BT-195-notice", "BT-198-notice", "BT-00-Text-In-Repeatable-Node", "BT-00-Amount-In-Repeatable-Node-Currency" ],
+        "nodes" : [ "ND-RepeatableNode", "ND-UndisclosedGroupReference" ]
       } ]
     }
   }, {
@@ -36,16 +36,16 @@
         "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
       }
     }
-  }, {
-    "id" : "BT-00-Amount-In-Repeatable-Node",
+  } ],
+  "nodes" : [ {
+    "id" : "ND-RepeatableNode",
     "requiredBy" : {
       "assert" : {
         "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]
       }
     }
-  } ],
-  "nodes" : [ {
-    "id" : "ND-RepeatableNode",
+  }, {
+    "id" : "ND-UndisclosedGroupReference",
     "requiredBy" : {
       "assert" : {
         "fields" : [ "BT-00-Conditional-In-Repeatable-Node" ]

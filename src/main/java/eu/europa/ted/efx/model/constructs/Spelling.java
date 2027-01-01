@@ -28,11 +28,11 @@ package eu.europa.ted.efx.model.constructs;
 public final class Spelling {
 
   /**
-   * What is written: a function or a template, whose arguments are numbered, or an operator,
+   * What is written: a function, template or clause, whose arguments are numbered, or an operator,
    * whose operands are named by their side.
    */
   private enum Kind {
-    FUNCTION("Function", "argument"), TEMPLATE("Template", "argument"),
+    FUNCTION("Function", "argument"), TEMPLATE("Template", "argument"), CLAUSE("Clause", "argument"),
     OPERATOR("Operator", "operand");
 
     private final String noun;
@@ -67,6 +67,11 @@ public final class Spelling {
    */
   public static Spelling template(final String name) {
     return new Spelling(name, Kind.TEMPLATE);
+  }
+
+  /** The keyword of a clause that reads a reference, such as {@code INDEX}. */
+  public static Spelling clause(final String keyword) {
+    return new Spelling(keyword, Kind.CLAUSE);
   }
 
   /**

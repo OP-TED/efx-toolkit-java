@@ -1,0 +1,106 @@
+{
+  "nodes": [
+    {
+      "id": "ND-Root",
+      "xpathAbsolute": "/*",
+      "xpathRelative": "/*",
+      "repeatable": false
+    },
+    {
+      "id": "ND-Book",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/Book",
+      "xpathRelative": "Book",
+      "xsdSequenceOrder": [{"Book": 1}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-Author",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/Author",
+      "xpathRelative": "Author",
+      "xsdSequenceOrder": [{"Author": 2}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-Featured",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/Featured",
+      "xpathRelative": "Featured",
+      "xsdSequenceOrder": [{"Featured": 3}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-BookAddress",
+      "parentId": "ND-Book",
+      "xpathAbsolute": "/*/Book/Address",
+      "xpathRelative": "Address",
+      "xsdSequenceOrder": [{"Address": 9}],
+      "repeatable": false
+    },
+    {
+      "id": "ND-AuthorAddress",
+      "parentId": "ND-Author",
+      "xpathAbsolute": "/*/Author/Address",
+      "xpathRelative": "Address",
+      "xsdSequenceOrder": [{"Address": 3}],
+      "repeatable": false
+    },
+    {
+      "id": "ND-Edition",
+      "parentId": "ND-Book",
+      "xpathAbsolute": "/*/Book/Edition",
+      "xpathRelative": "Edition",
+      "xsdSequenceOrder": [{"Edition": 6}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-EditionDetail",
+      "parentId": "ND-Edition",
+      "xpathAbsolute": "/*/Book/Edition/Detail",
+      "xpathRelative": "Detail",
+      "xsdSequenceOrder": [{"Detail": 4}],
+      "repeatable": false
+    },
+    {
+      "id": "ND-Imprint",
+      "parentId": "ND-Book",
+      "xpathAbsolute": "/*/Book/Imprint",
+      "xpathRelative": "Imprint",
+      "xsdSequenceOrder": [{"Imprint": 12}],
+      "repeatable": false
+    },
+    {
+      "id": "ND-Printing",
+      "parentId": "ND-Book",
+      "xpathAbsolute": "/*/Book/Printing",
+      "xpathRelative": "Printing",
+      "xsdSequenceOrder": [{"Printing": 13}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-Catalogue",
+      "parentId": "ND-Root",
+      "xpathAbsolute": "/*/Catalogue",
+      "xpathRelative": "Catalogue",
+      "xsdSequenceOrder": [{"Catalogue": 4}],
+      "repeatable": false
+    },
+    {
+      "id": "ND-Desk",
+      "parentId": "ND-Catalogue",
+      "xpathAbsolute": "/*/Catalogue/Desk",
+      "xpathRelative": "Desk",
+      "xsdSequenceOrder": [{"Desk": 1}],
+      "repeatable": true
+    },
+    {
+      "id": "ND-Shelf",
+      "parentId": "ND-Catalogue",
+      "xpathAbsolute": "/*/Catalogue/Shelf",
+      "xpathRelative": "Shelf",
+      "xsdSequenceOrder": [{"Shelf": 2}],
+      "repeatable": true
+    }
+  ]
+}

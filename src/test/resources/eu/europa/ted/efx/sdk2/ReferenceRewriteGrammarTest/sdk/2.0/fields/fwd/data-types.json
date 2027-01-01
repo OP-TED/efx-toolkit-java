@@ -1,0 +1,81 @@
+{
+  "dataTypes": [
+    {
+      "type": "id",
+      "description": "Identifier value",
+      "valueType": "string",
+      "maskingValue": "unpublished",
+      "displayTypes": [
+        "TEXTBOX"
+      ],
+      "attribute": {
+        "name": "schemeName",
+        "description": "Identifier scheme name",
+        "type": "text"
+      }
+    },
+    {
+      "type": "id-ref",
+      "description": "Reference to an identifier",
+      "valueType": "string",
+      "maskingValue": "unpublished",
+      "displayTypes": [
+        "COMBOBOX"
+      ],
+      "attribute": {
+        "name": "schemeName",
+        "description": "Identifier scheme name",
+        "type": "text"
+      }
+    },
+    {
+      "type": "number",
+      "description": "Numeric value with optional decimals",
+      "valueType": "decimal",
+      "maskingValue": "-1",
+      "displayTypes": [
+        "TEXTBOX"
+      ]
+    },
+    {
+      "type": "text",
+      "description": "Language-independent string value",
+      "valueType": "string",
+      "maskingValue": "unpublished",
+      "displayTypes": [
+        "TEXTBOX",
+        "TEXTAREA"
+      ]
+    },
+    {
+      "type": "text-multilingual",
+      "description": "Translatable string with language indicator",
+      "valueType": "string",
+      "maskingValue": "unpublished",
+      "displayTypes": [
+        "TEXTBOX",
+        "TEXTAREA"
+      ],
+      "attribute": {
+        "name": "languageID",
+        "description": "ISO 639-1 language code",
+        "type": "language"
+      }
+    },
+    {
+      "type": "code",
+      "description": "Value from a codelist",
+      "valueType": "string",
+      "maskingValue": "unpublished",
+      "displayTypes": [
+        "COMBOBOX",
+        "RADIO"
+      ],
+      "attribute": {
+        "name": "listName",
+        "description": "Codelist identifier",
+        "type": "text"
+      }
+    }
+  ]
+}

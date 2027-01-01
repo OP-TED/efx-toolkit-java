@@ -3,7 +3,6 @@ package eu.europa.ted.eforms.sdk;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 import eu.europa.ted.eforms.sdk.component.SdkComponentFactory;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
@@ -20,53 +19,20 @@ public class ComponentFactory extends SdkComponentFactory {
     super();
   }
 
-  class VersionQualifier {
-    private final String sdkVersion;
-    private final String qualifier;
-
-    VersionQualifier(String sdkVersion, String qualifier) {
-      this.sdkVersion = sdkVersion;
-      this.qualifier = qualifier;
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(sdkVersion, qualifier);
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-      if (this == obj)
-        return true;
-      if (obj == null)
-        return false;
-      if (getClass() != obj.getClass())
-        return false;
-      VersionQualifier other = (VersionQualifier) obj;
-      if (!getEnclosingInstance().equals(other.getEnclosingInstance()))
-        return false;
-      return Objects.equals(sdkVersion, other.sdkVersion)
-          && Objects.equals(qualifier, other.qualifier);
-    }
-
-    private ComponentFactory getEnclosingInstance() {
-      return ComponentFactory.this;
+  private record ResolverKey(String sdkVersion, String qualifier, Path sdkRoot) {
+    ResolverKey {
+      sdkRoot = (sdkRoot == null ? SdkConstants.DEFAULT_SDK_ROOT : sdkRoot).toAbsolutePath().normalize();
     }
   }
 
-  /**
-   * Symbol resolver is a "kind-of" singleton. One instance per version of the
-   * eForms SDK and per qualifier.
-   */
-  private static final Map<VersionQualifier, SymbolResolver> instances = new HashMap<>();
+  private static final Map<ResolverKey, SymbolResolver> instances = new HashMap<>();
 
   /**
-   * Gets the single instance containing the symbols defined in the given version of the eForms SDK.
+   * Reuses the resolver for the same SDK version, qualifier and normalised absolute SDK root.
    *
    * @param sdkVersion Version of the SDK
-   * @param sdkRootPath Path to the root of the SDK
-   * @return The single instance containing the symbols defined in the given version of the eForms
-   *        SDK.
+   * @param sdkRootPath Root folder containing the SDK versions, or null for the default root
+   * @return The resolver for this copy of the SDK.
    * @throws InstantiationException If the SDK version is not supported.
    */
   public static SymbolResolver getSymbolResolver(final String sdkVersion, final Path sdkRootPath)
@@ -75,18 +41,17 @@ public class ComponentFactory extends SdkComponentFactory {
   }
 
   /**
-   * Gets the single instance containing the symbols defined in the given version of the eForms SDK.
+   * Reuses the resolver for the same SDK version, qualifier and normalised absolute SDK root.
    *
    * @param sdkVersion Version of the SDK
    * @param qualifier Qualifier to choose between several implementations
-   * @param sdkRootPath Path to the root of the SDK
-   * @return The single instance containing the symbols defined in the given version of the eForms
-   *        SDK.
+   * @param sdkRootPath Root folder containing the SDK versions, or null for the default root
+   * @return The resolver for this copy of the SDK.
    * @throws InstantiationException If the SDK version is not supported.
    */
   public static synchronized SymbolResolver getSymbolResolver(final String sdkVersion, final String qualifier,
       final Path sdkRootPath) throws InstantiationException {
-    VersionQualifier key = ComponentFactory.INSTANCE.new VersionQualifier(sdkVersion, qualifier);
+    ResolverKey key = new ResolverKey(sdkVersion, qualifier, sdkRootPath);
 
     // Check if already exists
     SymbolResolver existing = instances.get(key);

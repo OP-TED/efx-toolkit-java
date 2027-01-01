@@ -13,6 +13,9 @@
  */
 package eu.europa.ted.eforms.sdk;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
+
+import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -38,6 +43,7 @@ import eu.europa.ted.eforms.sdk.entity.v2.SdkNodeV2;
 import eu.europa.ted.eforms.sdk.entity.v2.SdkNoticeSubtypeV2;
 import eu.europa.ted.eforms.sdk.repository.SdkDataTypeRepository;
 import eu.europa.ted.eforms.sdk.repository.SdkRepositoryFactory;
+import eu.europa.ted.efx.exceptions.SdkInconsistencyException;
 import eu.europa.ted.efx.interfaces.SymbolResolver;
 
 /** Runs the shared contract with freshly loaded, unwired entities. */
@@ -49,6 +55,22 @@ class XPathSymbolResolverTest extends SymbolResolverContractTest {
 
   private static final Path FIXTURE_FWD =
       SDK_ROOT.resolve(Path.of(SDK_VERSION.toString(), "fields", "fwd"));
+
+  @Test
+  void aMissingRootIsInconsistentMetadata() throws InstantiationException {
+    var empty = new MapBackedSymbolResolver();
+    assertThrows(SdkInconsistencyException.class, empty::getRootNodeId);
+  }
+
+  @Test
+  void aFieldThatNamesAnUnknownCodelistIsInconsistent() throws Exception {
+    var incomplete = new MapBackedSymbolResolver();
+    incomplete.loadFixture();
+    var error = assertThrows(SdkInconsistencyException.class,
+        () -> incomplete.getRootCodelistOfField("BT-00-Code"));
+    assertTrue(error.getMessage().contains("BT-00-Code"));
+    assertTrue(error.getMessage().contains("authority-activity"));
+  }
 
   // Shared with the hook tests without inheriting the contract test lifecycle.
   static class MapBackedSymbolResolver extends XPathSymbolResolver {

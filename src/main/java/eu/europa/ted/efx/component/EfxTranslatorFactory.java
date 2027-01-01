@@ -3,6 +3,9 @@ package eu.europa.ted.efx.component;
 import eu.europa.ted.eforms.sdk.SdkVersion;
 import eu.europa.ted.eforms.sdk.component.SdkComponentFactory;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
+import eu.europa.ted.efx.interfaces.EfxExpressionRewriter;
+import eu.europa.ted.efx.interfaces.EfxRulesRewriter;
+import eu.europa.ted.efx.interfaces.EfxTemplateRewriter;
 import eu.europa.ted.efx.interfaces.EfxExpressionTranslator;
 import eu.europa.ted.efx.interfaces.EfxRulesTranslator;
 import eu.europa.ted.efx.interfaces.EfxTemplateTranslator;
@@ -73,6 +76,129 @@ public class EfxTranslatorFactory extends SdkComponentFactory {
     return EfxTranslatorFactory.INSTANCE.getComponentImpl(new SdkVersion(sdkVersion),
         SdkComponentType.EFX_RULES_TRANSLATOR, qualifier, EfxRulesTranslator.class,
         validatorGenerator, symbolResolver, scriptGenerator, factory.createErrorListener());
+  }
+
+  /**
+   * Choose the default expression rewriter for this SDK.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param factory supplies the SDK symbols and error listener
+   * @return the expression rewriter for this SDK
+   * @throws UnsupportedOperationException if the SDK has no default expression rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxExpressionRewriter getEfxExpressionRewriter(String sdkVersion,
+      TranslatorDependencyFactory factory) throws InstantiationException {
+    return getEfxExpressionRewriter(sdkVersion, "", factory);
+  }
+
+  /**
+   * Choose an expression rewriter independently of the translator.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param qualifier the component variant, or an empty string for the default
+   * @param factory supplies the SDK symbols and error listener
+   * @return the expression rewriter for this SDK
+   * @throws IllegalArgumentException if the qualifier is null or the named variant is unavailable
+   * @throws UnsupportedOperationException if the SDK has no default expression rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxExpressionRewriter getEfxExpressionRewriter(String sdkVersion, String qualifier,
+      TranslatorDependencyFactory factory) throws InstantiationException {
+    var type = SdkComponentType.EFX_EXPRESSION_REWRITER;
+    var version = rewriterVersion(sdkVersion, type, qualifier);
+    return INSTANCE.getComponentImpl(version, type, qualifier, EfxExpressionRewriter.class,
+        factory.createSymbolResolver(sdkVersion, qualifier),
+        factory.createErrorListener());
+  }
+
+  /**
+   * Choose the default rules rewriter for this SDK.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param factory supplies the SDK symbols, script generator and error listener
+   * @param options settings for the script generator and included files
+   * @return the rules rewriter for this SDK
+   * @throws UnsupportedOperationException if the SDK has no default rules rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxRulesRewriter getEfxRulesRewriter(String sdkVersion,
+      TranslatorDependencyFactory factory, TranslatorOptions options) throws InstantiationException {
+    return getEfxRulesRewriter(sdkVersion, "", factory, options);
+  }
+
+  /**
+   * Choose a rules rewriter independently of the translator.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param qualifier the component variant, or an empty string for the default
+   * @param factory supplies the SDK symbols, script generator and error listener
+   * @param options settings for the script generator and included files
+   * @return the rules rewriter for this SDK
+   * @throws IllegalArgumentException if the qualifier is null or the named variant is unavailable
+   * @throws UnsupportedOperationException if the SDK has no default rules rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxRulesRewriter getEfxRulesRewriter(String sdkVersion, String qualifier,
+      TranslatorDependencyFactory factory, TranslatorOptions options) throws InstantiationException {
+    var type = SdkComponentType.EFX_RULES_REWRITER;
+    var version = rewriterVersion(sdkVersion, type, qualifier);
+    return INSTANCE.getComponentImpl(version, type, qualifier, EfxRulesRewriter.class,
+        factory.createSymbolResolver(sdkVersion, qualifier),
+        factory.createScriptGenerator(sdkVersion, qualifier, options),
+        factory.createErrorListener(), options);
+  }
+
+  /**
+   * Choose the default template rewriter for this SDK.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param factory supplies the SDK symbols, script generator and error listener
+   * @param options settings for the script generator and included files
+   * @return the template rewriter for this SDK
+   * @throws UnsupportedOperationException if the SDK has no default template rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxTemplateRewriter getEfxTemplateRewriter(String sdkVersion,
+      TranslatorDependencyFactory factory, TranslatorOptions options) throws InstantiationException {
+    return getEfxTemplateRewriter(sdkVersion, "", factory, options);
+  }
+
+  /**
+   * Choose a template rewriter independently of the translator.
+   *
+   * @param sdkVersion the SDK version used to resolve references
+   * @param qualifier the component variant, or an empty string for the default
+   * @param factory supplies the SDK symbols, script generator and error listener
+   * @param options settings for the script generator and included files
+   * @return the template rewriter for this SDK
+   * @throws IllegalArgumentException if the qualifier is null or the named variant is unavailable
+   * @throws UnsupportedOperationException if the SDK has no default template rewriter
+   * @throws InstantiationException if the registered component cannot be created
+   */
+  public static EfxTemplateRewriter getEfxTemplateRewriter(String sdkVersion, String qualifier,
+      TranslatorDependencyFactory factory, TranslatorOptions options) throws InstantiationException {
+    var type = SdkComponentType.EFX_TEMPLATE_REWRITER;
+    var version = rewriterVersion(sdkVersion, type, qualifier);
+    return INSTANCE.getComponentImpl(version, type, qualifier, EfxTemplateRewriter.class,
+        factory.createSymbolResolver(sdkVersion, qualifier),
+        factory.createScriptGenerator(sdkVersion, qualifier, options),
+        factory.createErrorListener(), options);
+  }
+
+  private static SdkVersion rewriterVersion(String sdkVersion, SdkComponentType type, String qualifier) {
+    var version = new SdkVersion(sdkVersion);
+    if (qualifier == null) {
+      throw new IllegalArgumentException("Use an empty qualifier for the default rewriter.");
+    }
+    if (INSTANCE.isSupported(version, type, qualifier)) {
+      return version;
+    }
+    if (qualifier.isEmpty()) {
+      throw new UnsupportedOperationException("No " + type + " is registered for SDK " + sdkVersion + ".");
+    }
+    throw new IllegalArgumentException("No " + type + " is registered for SDK " + sdkVersion
+        + " and qualifier '" + qualifier + "'.");
   }
 
   public static EfxComputeDependencyExtractor getEfxComputeDependencyExtractor(final String sdkVersion,

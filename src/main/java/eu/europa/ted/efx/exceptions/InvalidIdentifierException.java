@@ -40,7 +40,7 @@ public class InvalidIdentifierException extends EfxCompilationException {
     private static final String IDENTIFIER_IS_RESERVED = "%s is reserved: the translator generates the names that start with '%s'.";
     private static final String IDENTIFIER_IS_KEYWORD = "%s cannot be declared: its name is a keyword of EFX expressions, so it could not be invoked.";
     private static final String NAME_IS_GENERATED = "%s cannot be declared: the translator would give the same name to two of the templates and template lines it translates.";
-    private static final String DICTIONARY_WITHOUT_KEY = "Dictionary '$%1$s' has no value of its own: look up a key in it, as in $%1$s['key'].";
+    private static final String DICTIONARY_WITHOUT_KEY = "Dictionary '$%1$s' has no value of its own: look up a key in it, as in $%1$s[of 'key'].";
 
     private final ErrorCode errorCode;
 
@@ -129,8 +129,8 @@ public class InvalidIdentifierException extends EfxCompilationException {
     }
 
     /**
-     * A declaration of a name that EFX expressions read as a keyword, as a template named
-     * {@code date}, which no invocation could name.
+     * A declaration that conflicts with a keyword in an expression.
+     * EFX 2 reads template names as identifiers in both declarations and invocations.
      *
      * @param ctx the declaration
      * @param identifier the identifier as an error names it, such as "Template 'date'"

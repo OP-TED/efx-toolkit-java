@@ -69,7 +69,6 @@ import eu.europa.ted.efx.model.expressions.sequence.StringSequenceExpression;
 import eu.europa.ted.efx.model.expressions.sequence.TimeSequenceExpression;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeLattice;
-import eu.europa.ted.efx.model.types.FieldTypes;
 import eu.europa.ted.efx.model.identifiers.ParsedParameter;
 import eu.europa.ted.efx.model.identifiers.Variable;
 import eu.europa.ted.efx.sdk1.EfxParser.*;
@@ -1126,33 +1125,29 @@ public class EfxExpressionTranslatorV1 extends EfxBaseListener
 
   @Override
   public void exitScalarFromFieldReference(ScalarFromFieldReferenceContext ctx) {
-
-    PathExpression path = this.stack.pop(PathExpression.class);
-    String fieldId = getFieldId(ctx.fieldReference());
-    if (this.symbols.isAttributeField(fieldId)) {
-      this.stack.push(this.script.composeFieldAttributeReference(
-          this.script.contextualizePath(
-              this.symbols.getAbsolutePathOfFieldWithoutTheAttribute(fieldId), this.efxContext.peek().absolutePath()),
-          this.symbols.getAttributeNameFromAttributeField(fieldId),
-          ScalarPath.fromFieldType.get(FieldTypes.fromString(this.symbols.getTypeOfField(fieldId)))));
-    } else {
-      this.stack.push(this.script.composeFieldValueReference(path));
-    }
+    this.pushFieldValue(ctx.fieldReference());
   }
 
   @Override
   public void exitSequenceFromFieldReference(SequenceFromFieldReferenceContext ctx) {
-    PathExpression path = this.stack.pop(PathExpression.class);
-    String fieldId = getFieldId(ctx.fieldReference());
-    if (this.symbols.isAttributeField(fieldId)) {
-      this.stack.push(this.script.composeFieldAttributeReference(
-          this.script.contextualizePath(
-              this.symbols.getAbsolutePathOfFieldWithoutTheAttribute(fieldId), this.efxContext.peek().absolutePath()),
-          this.symbols.getAttributeNameFromAttributeField(fieldId),
-          ScalarPath.fromFieldType.get(FieldTypes.fromString(this.symbols.getTypeOfField(fieldId)))));
-    } else {
-      this.stack.push(this.script.composeFieldValueReference(path));
-    }
+    this.pushFieldValue(ctx.fieldReference());
+  }
+
+  private void pushFieldValue(final FieldReferenceContext reference) {
+    final PathExpression path = this.stack.pop(PathExpression.class);
+    final String fieldId = getFieldId(reference);
+    this.stack.push(this.symbols.isAttributeField(fieldId)
+        ? this.attributeFieldValue(fieldId)
+        : this.script.composeFieldValueReference(path));
+  }
+
+  /**
+   * EFX 1 reads an attribute field from the current context even when the reference starts
+   * at the root or has a predicate. Keep that behaviour for existing expressions and labels.
+   */
+  ScalarPath attributeFieldValue(final String fieldId) {
+    return this.script.contextualizeAttributePath(this.symbols.getAbsolutePathOfField(fieldId),
+        this.efxContext.peek().absolutePath()).asScalar();
   }
 
   /**
